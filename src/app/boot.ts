@@ -9,7 +9,7 @@ import { buildMenu, buildName, buildTitle } from '../ui/cover'
 import { buildDialog, openAchievements, openScores } from '../ui/dialog'
 import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
-import { clearNotes } from '../ui/notify'
+import { clearNotes, refreshNotes } from '../ui/notify'
 import { renderShop } from '../ui/shop'
 import { createPopups, clearPopups } from '../vfx/popups'
 import { preloadVfx } from '../vfx/preload'
@@ -17,7 +17,6 @@ import { clearStickers, createStickers } from '../vfx/stickers'
 import { continueRun, showScreen, startNewRun, syncChrome } from './flow'
 import { createModel } from './model'
 import { bakeCenter, chaosBurst, clickAt, pointerWorld, purchase, resetFx, tickPlay, type PlayFx } from './play'
-import { installQa } from './qa'
 
 export function boot(): void {
   const root = document.getElementById('app')
@@ -50,7 +49,6 @@ export function boot(): void {
   }
   ensureSceneSprites(1)
   wire(model, fx)
-  installQa(model)
   showScreen(model, 'title')
   const loop = (now: number) => {
     const dt = Math.min(50, now - model.lastNow)
@@ -85,6 +83,8 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     if (model.save.lang === 'ru') input.value = stripDashes(input.value)
   })
   document.getElementById('again')?.addEventListener('click', () => showScreen(model, 'name'))
+  document.getElementById('winMenu')?.addEventListener('click', () => showScreen(model, 'menu'))
+  document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
   document.getElementById('menuBtn')?.addEventListener('click', () => {
     persistSave(model.save)
     showScreen(model, 'menu')
@@ -96,6 +96,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
       model.save.lang = b.dataset.lang === 'ru' ? 'ru' : 'en'
       persistSave(model.save)
       syncChrome(model)
+      refreshNotes(model.save.lang)
       if (model.screen === 'play') renderShop(model.save.lang, model.save.run)
     })
   })

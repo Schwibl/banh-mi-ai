@@ -1,7 +1,7 @@
 import { getSprite, loadSprite, spriteSize } from '../art/raster'
 import { liveKind, sceneOf } from '../scenes/catalog'
 import { paintBg } from '../scenes/paint'
-import { squashScale } from './motion'
+import { sceneScale, squashScale } from './motion'
 
 export type SquashState = {
   index: number
@@ -35,8 +35,7 @@ export function drawScene(
     ctx.globalAlpha = 0.4 + 0.6 * zoom
   }
   paintBg(ctx, scene.bg, worldW, worldH, destruction)
-  const sx = worldW / 1200
-  const sy = worldH / 720
+  const { sx, sy, us } = sceneScale(worldW, worldH)
   for (let i = 0; i < scene.items.length; i++) {
     const it = scene.items[i]
     const kind = liveKind(it, destruction)
@@ -57,7 +56,7 @@ export function drawScene(
     ctx.save()
     ctx.translate(it.x * sx, it.y * sy)
     ctx.rotate(it.r * Math.PI / 180)
-    ctx.scale(it.s * sx * scx, it.s * sy * scy)
+    ctx.scale(it.s * us * scx, it.s * us * scy)
     ctx.drawImage(img, -size.w / 2, -size.h / 2, size.w, size.h)
     ctx.restore()
   }

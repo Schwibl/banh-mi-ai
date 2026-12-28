@@ -13,6 +13,7 @@ export type StickerPool = {
   sy: Float32Array
   rot: Float32Array
   delay: Float32Array
+  cursor: number
 }
 
 export function createStickers(layer: HTMLElement): StickerPool {
@@ -35,7 +36,8 @@ export function createStickers(layer: HTMLElement): StickerPool {
     sx: new Float32Array(MAX),
     sy: new Float32Array(MAX),
     rot: new Float32Array(MAX),
-    delay: new Float32Array(MAX)
+    delay: new Float32Array(MAX),
+    cursor: 0
   }
 }
 
@@ -58,7 +60,8 @@ export function spawnStickers(pool: StickerPool, level: number, x: number, y: nu
   const count = chaos ? 10 : 3 + Math.floor(Math.random() * 3)
   const chosen = pick(level, chaos, count)
   for (let i = 0; i < chosen.length; i++) {
-    const slot = i % MAX
+    const slot = pool.cursor
+    pool.cursor = (pool.cursor + 1) % MAX
     const name = chosen[i]
     const im = pool.nodes[slot]
     const size = (chaos ? (mobile ? 62 : 104) : (mobile ? 58 : 94)) + Math.round(Math.random() * (mobile ? 12 : 24))

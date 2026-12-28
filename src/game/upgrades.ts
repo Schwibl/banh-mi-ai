@@ -39,7 +39,7 @@ for (let i = 0; i < 20; i++) {
 }
 
 export function upgradeCost(def: UpgradeDef, owned: number): number {
-  return Math.ceil(def.baseCost * Math.pow(1.15, owned))
+  return Math.ceil(def.baseCost * Math.pow(1.22, owned))
 }
 
 export function unlockedUpgrades(level: number): UpgradeDef[] {

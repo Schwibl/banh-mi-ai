@@ -43,4 +43,13 @@ describe('achievements', () => {
     expect(unlocked).toContain('upgrade')
     expect(ACHIEVEMENTS.length).toBeGreaterThan(10)
   })
+
+  it('refuses a 256th purchase of the same upgrade', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    save.run.total = 1e12
+    save.run.upgrades[0] = 255
+    expect(buyUpgrade(save, 0, 0)).toBeNull()
+    expect(save.run.upgrades[0]).toBe(255)
+  })
 })

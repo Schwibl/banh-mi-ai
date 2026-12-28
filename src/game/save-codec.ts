@@ -1,9 +1,10 @@
 import { crc32 } from './crc'
 import { fromBase64Url, Reader, toBase64Url, Writer } from './codec-bytes'
+import { validSave } from './save-check'
 import { emptyRun, emptySave, type SaveState, type ScoreRow } from './state'
 import { UPGRADES } from './upgrades'
 
-export const SAVE_VERSION = 1
+export const SAVE_VERSION = 2
 export const SAVE_KEY = 'bm1'
 
 function writeRun(w: Writer, save: SaveState): void {
@@ -15,6 +16,7 @@ function writeRun(w: Writer, save: SaveState): void {
   w.u32(r.clicks)
   w.u32(r.elapsedMs)
   w.f32(r.peakBps)
+  w.f32(r.peakDest)
   w.u8(r.upgrades.length)
   w.bytes(r.upgrades)
 }
@@ -28,6 +30,7 @@ function readRun(r: Reader, now: number) {
   run.clicks = r.u32()
   run.elapsedMs = r.u32()
   run.peakBps = r.f32()
+  run.peakDest = r.f32()
   const n = r.u8()
   const ups = r.bytes(n)
   run.upgrades = new Uint8Array(UPGRADES.length)
@@ -82,26 +85,33 @@ export function encodeSave(save: SaveState): string {
 }
 
 export function decodeSave(text: string, reduced: boolean, now: number): SaveState | null {
-  const raw = fromBase64Url(text)
-  if (!raw || raw.length < 12) return null
-  const body = raw.subarray(0, raw.length - 4)
-  const got = raw[raw.length - 4] | (raw[raw.length - 3] << 8) | (raw[raw.length - 2] << 16) | (raw[raw.length - 1] << 24)
-  if ((got >>> 0) !== crc32(body)) return null
-  const r = new Reader(body)
-  if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
-  if (r.u8() !== SAVE_VERSION) return null
-  const flags = r.u8()
-  const save = emptySave(reduced)
-  save.lang = flags & 1 ? 'ru' : 'en'
-  save.reduced = (flags & 2) !== 0
-  save.hasRun = (flags & 4) !== 0
-  save.name = r.utf8()
-  save.achievements = r.u32()
-  const n = r.u8()
-  save.scores = []
-  for (let i = 0; i < n; i++) save.scores.push(readScore(r))
-  if (save.hasRun) save.run = readRun(r, now)
-  return save
+  try {
+    const raw = fromBase64Url(text)
+    if (!raw || raw.length < 12) return null
+    const body = raw.subarray(0, raw.length - 4)
+    const got = raw[raw.length - 4] | (raw[raw.length - 3] << 8) | (raw[raw.length - 2] << 16) | (raw[raw.length - 1] << 24)
+    if ((got >>> 0) !== crc32(body)) return null
+    const r = new Reader(body)
+    if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
+    if (r.u8() !== SAVE_VERSION) return null
+    const flags = r.u8()
+    const save = emptySave(reduced)
+    save.lang = flags & 1 ? 'ru' : 'en'
+    save.reduced = (flags & 2) !== 0
+    save.hasRun = (flags & 4) !== 0
+    save.name = r.utf8()
+    save.achievements = r.u32()
+    const n = r.u8()
+    if (n > 10) return null
+    save.scores = []
+    for (let i = 0; i < n; i++) save.scores.push(readScore(r))
+    if (save.hasRun) save.run = readRun(r, now)
+    if (r.pos !== body.length) return null
+    if (!validSave(save)) return null
+    return save
+  } catch {
+    return null
+  }
 }
 
 export function encodedByteLength(text: string): number {

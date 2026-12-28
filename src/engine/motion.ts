@@ -11,6 +11,12 @@ export function sceneSize(): { w: number; h: number } {
   return { w: 1200, h: 720 }
 }
 
+export function sceneScale(worldW: number, worldH: number): { sx: number; sy: number; us: number } {
+  const sx = worldW / 1200
+  const sy = worldH / 720
+  return { sx, sy, us: Math.min(sx, sy) }
+}
+
 export function squashScale(t: number): { x: number; y: number } {
   if (t <= 0 || t >= 1) return { x: 1, y: 1 }
   if (t < 0.25) {

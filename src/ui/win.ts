@@ -26,7 +26,15 @@ export function buildWin(main: HTMLElement): void {
   const again = el('button', 'primary big')
   again.type = 'button'
   again.id = 'again'
-  right.append(h2, p, table, again)
+  const row = el('div', 'menu-buttons')
+  const menu = el('button', 'big')
+  menu.type = 'button'
+  menu.id = 'winMenu'
+  const ach = el('button', 'big')
+  ach.type = 'button'
+  ach.id = 'winAch'
+  row.append(menu, ach)
+  right.append(h2, p, table, again, row)
   sec.append(left, right)
   main.append(sec)
 }
@@ -41,15 +49,26 @@ export function renderWin(lang: Lang, name: string, scores: ScoreRow[]): void {
   set('winCongrats', t(lang, 'winCongrats').split('{name}').join(name))
   set('winText', t(lang, 'winText'))
   set('again', t(lang, 'again'))
+  set('winMenu', t(lang, 'menu'))
+  set('winAch', t(lang, 'achievements'))
   fillScores(document.getElementById('winTable'), lang, scores, name)
+}
+
+export function formatScoreDate(seconds: number): string {
+  const d = new Date(seconds * 1000)
+  const dd = String(d.getUTCDate()).padStart(2, '0')
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0')
+  return dd + '.' + mm + '.' + d.getUTCFullYear()
 }
 
 export function fillScores(table: HTMLElement | null, lang: Lang, scores: ScoreRow[], me: string): void {
   if (!table) return
   table.replaceChildren()
+  table.classList.add('score-table')
+  const keys = ['player', 'score', 'peak', 'clicks', 'date']
   const thead = document.createElement('thead')
   const hr = document.createElement('tr')
-  for (const key of ['player', 'score', 'peak', 'clicks', 'date']) {
+  for (const key of keys) {
     const th = document.createElement('th')
     th.textContent = t(lang, key)
     hr.append(th)
@@ -72,11 +91,12 @@ export function fillScores(table: HTMLElement | null, lang: Lang, scores: ScoreR
       formatTime(row.clearMs),
       formatInt(row.peakBps, lang),
       formatInt(row.clicks, lang),
-      new Date(row.date).toLocaleDateString(lang === 'ru' ? 'ru' : 'en')
+      formatScoreDate(row.date)
     ]
-    for (const v of vals) {
+    for (let i = 0; i < vals.length; i++) {
       const td = document.createElement('td')
-      td.textContent = v
+      td.dataset.label = t(lang, keys[i])
+      td.textContent = vals[i]
       tr.append(td)
     }
     body.append(tr)

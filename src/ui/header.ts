@@ -44,7 +44,7 @@ export function buildHeader(root: HTMLElement): void {
   root.append(header)
 }
 
-export function syncHeader(lang: Lang, reduced: boolean, level: number, levelName: string, playing: boolean): void {
+export function syncHeader(lang: Lang, reduced: boolean, level: number, levelName: string, playing: boolean, menuOpen = playing): void {
   const brand = document.getElementById('brandName')
   if (brand) brand.textContent = t(lang, 'brand')
   document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
@@ -62,7 +62,7 @@ export function syncHeader(lang: Lang, reduced: boolean, level: number, levelNam
   const menu = document.getElementById('menuBtn')
   if (chip) chip.hidden = !playing
   if (menu) {
-    menu.hidden = !playing
+    menu.hidden = !menuOpen
     menu.textContent = t(lang, 'menu')
   }
   const num = document.getElementById('levelNum')

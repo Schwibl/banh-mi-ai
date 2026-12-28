@@ -16,6 +16,7 @@ export type RunState = {
   clickTimes: Float64Array
   clickHead: number
   chaosReadyAt: number
+  peakDest: number
 }
 
 export type SaveState = {
@@ -50,7 +51,8 @@ export function emptyRun(now: number): RunState {
     upgrades: new Uint8Array(UPGRADES.length),
     clickTimes: new Float64Array(CLICK_CAP),
     clickHead: 0,
-    chaosReadyAt: 0
+    chaosReadyAt: 0,
+    peakDest: 0
   }
 }
 
@@ -79,6 +81,7 @@ export function cloneRun(run: RunState): RunState {
     upgrades: new Uint8Array(run.upgrades),
     clickTimes: new Float64Array(run.clickTimes),
     clickHead: run.clickHead,
-    chaosReadyAt: run.chaosReadyAt
+    chaosReadyAt: run.chaosReadyAt,
+    peakDest: run.peakDest
   }
 }

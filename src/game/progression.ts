@@ -16,6 +16,7 @@ export function tryAdvance(run: RunState, now: number): 'stay' | 'next' | 'win' 
   if (run.level >= LEVEL_COUNT) return 'win'
   run.level = clampLevel(run.level + 1)
   run.peakBps = Math.max(run.peakBps, currentRate(run, now))
+  run.peakDest = 0
   return 'next'
 }
 
@@ -29,8 +30,15 @@ export function levelProgress(run: RunState, now: number): number {
   return progressRatio(currentRate(run, now), targetOf(run.level))
 }
 
+export function latchDestruction(run: RunState, now: number): number {
+  const live = destructionRatio(run.level, currentRate(run, now), targetOf(run.level))
+  if (live > run.peakDest) run.peakDest = live
+  return run.peakDest
+}
+
 export function levelDestruction(run: RunState, now: number): number {
-  return destructionRatio(run.level, currentRate(run, now), targetOf(run.level))
+  if (run.level <= 1) return 0
+  return Math.max(run.peakDest, destructionRatio(run.level, currentRate(run, now), targetOf(run.level)))
 }
 
 export function isOneWay(from: number, to: number): boolean {

@@ -30,12 +30,13 @@ export class Reader {
     this.view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
     this.pos = 0
   }
-  u8(): number { return this.buf[this.pos++] }
-  u16(): number { const v = this.view.getUint16(this.pos, true); this.pos += 2; return v }
-  u32(): number { const v = this.view.getUint32(this.pos, true); this.pos += 4; return v }
-  f32(): number { const v = this.view.getFloat32(this.pos, true); this.pos += 4; return v }
-  f64(): number { const v = this.view.getFloat64(this.pos, true); this.pos += 8; return v }
-  bytes(n: number): Uint8Array { const v = this.buf.subarray(this.pos, this.pos + n); this.pos += n; return v }
+  need(n: number): void { if (this.pos + n > this.buf.length) throw new Error('eof') }
+  u8(): number { this.need(1); return this.buf[this.pos++] }
+  u16(): number { this.need(2); const v = this.view.getUint16(this.pos, true); this.pos += 2; return v }
+  u32(): number { this.need(4); const v = this.view.getUint32(this.pos, true); this.pos += 4; return v }
+  f32(): number { this.need(4); const v = this.view.getFloat32(this.pos, true); this.pos += 4; return v }
+  f64(): number { this.need(8); const v = this.view.getFloat64(this.pos, true); this.pos += 8; return v }
+  bytes(n: number): Uint8Array { this.need(n); const v = this.buf.subarray(this.pos, this.pos + n); this.pos += n; return v }
   utf8(): string {
     const n = this.u8()
     return new TextDecoder().decode(this.bytes(n))

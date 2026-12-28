@@ -1,6 +1,6 @@
 import { evaluateAchievements, type AchId } from './achievements'
 import { recordClick } from './math'
-import { currentRate, tryAdvance } from './progression'
+import { currentRate, latchDestruction, tryAdvance } from './progression'
 import { UPGRADES, upgradeCost } from './upgrades'
 import type { SaveState, ScoreRow } from './state'
 
@@ -38,8 +38,9 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, des
   run.clickHead = recordClick(run.clickTimes, run.clickHead, now)
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
+  const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction, won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
   return { advanced, unlocked }
 }
 
@@ -49,8 +50,9 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   run.total += run.autoBps * (dt / 1000)
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
+  const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction, won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
   return { advanced, unlocked }
 }
 
@@ -58,6 +60,7 @@ export function buyUpgrade(save: SaveState, index: number, now: number): AchId[]
   const def = UPGRADES[index]
   if (!def || def.unlock > save.run.level) return null
   const owned = save.run.upgrades[index]
+  if (owned >= 255) return null
   const cost = upgradeCost(def, owned)
   if (save.run.total < cost) return null
   save.run.total -= cost
@@ -75,8 +78,9 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, des
   save.run.clickHead = recordClick(save.run.clickTimes, save.run.clickHead, now)
   const rate = currentRate(save.run, now)
   if (rate > save.run.peakBps) save.run.peakBps = rate
+  const peak = latchDestruction(save.run, now)
   const advanced = tryAdvance(save.run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction, won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
   return { advanced, unlocked }
 }
 
@@ -86,7 +90,7 @@ export function finishWin(save: SaveState, now: number): ScoreRow {
     clearMs: save.run.elapsedMs,
     peakBps: save.run.peakBps,
     clicks: save.run.clicks,
-    date: now,
+    date: Math.floor(now / 1000),
     total: save.run.total
   }
   save.scores = [row, ...save.scores].sort((a, b) => a.clearMs - b.clearMs).slice(0, 10)

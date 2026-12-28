@@ -1,7 +1,7 @@
 import { applyChaos, applyClick, applyTick, buyUpgrade } from '../game/actions'
 import { levelDestruction, levelProgress } from '../game/progression'
 import { persistSave } from '../game/storage'
-import { monoLine, pops } from '../i18n'
+import { pops } from '../i18n'
 import { beginFrame, fitCanvas, pointerToWorld, type ViewMap } from '../engine/canvas'
 import { drawScene, ensureSceneSprites } from '../engine/draw'
 import { hitItem } from '../engine/hit'
@@ -9,7 +9,7 @@ import { burstParticles, clearParticles, drawParticles, stepParticles, type Part
 import { isMobile, sceneSize } from '../engine/motion'
 import { sceneOf } from '../scenes/catalog'
 import { renderHud } from '../ui/hud'
-import { renderShop } from '../ui/shop'
+import { refreshShop, renderShop } from '../ui/shop'
 import { showMono, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups, type PopupPool } from '../vfx/popups'
 import { spawnStickers, stepStickers, type StickerPool } from '../vfx/stickers'
@@ -67,7 +67,7 @@ function fireBurst(model: AppModel, fx: PlayFx, x: number, y: number, chaos: boo
   const mobile = isMobile()
   const words = pops(model.save.lang)
   const kind = idx >= 0 ? sceneOf(model.save.run.level).items[idx].kind : 'bread'
-  burstParticles(fx.particles, x, y, chaos ? (mobile ? 30 : 60) : (mobile ? 12 : 22), mobile)
+  if (!model.save.reduced) burstParticles(fx.particles, x, y, chaos ? (mobile ? 30 : 60) : (mobile ? 12 : 22), mobile)
   spawnStickers(fx.stickers, model.save.run.level, x, y, fx.view.cssW, fx.view.cssH, chaos, model.save.reduced)
   if (chaos) {
     words.forEach((word, i) => spawnPopup(fx.popups, word, fx.view.cssW * (0.2 + (i % 3) * 0.3), fx.view.cssH * (0.3 + Math.floor(i / 3) * 0.35), fx.view.cssW, fx.view.cssH, i, i * 0.035))
@@ -90,18 +90,20 @@ function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', unlocke
   }
   if (advanced === 'win') completeWin(model)
   persistSave(model.save)
+  refreshShop(model.save.lang, model.save.run)
 }
 
 export function speak(model: AppModel, slot: 0 | 1 | 2): void {
-  showMono(model.save.lang, monoLine(model.save.lang, model.save.run.level, slot))
+  showMono(model.save.lang, model.save.run.level, slot)
 }
 
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
-  const dest = levelDestruction(model.save.run, now)
-  const result = applyTick(model.save, now, dt, model.chaosCount, dest)
+  const destNow = levelDestruction(model.save.run, now)
+  const result = applyTick(model.save, now, dt, model.chaosCount, destNow)
   if (result.advanced === 'next' || result.advanced === 'win') afterAction(model, result.advanced, result.unlocked)
   else for (const id of result.unlocked) showToast(model.save.lang, id)
+  const dest = levelDestruction(model.save.run, now)
   if (model.squashT < 1) model.squashT = Math.min(1, model.squashT + dt / 380)
   if (model.zoom < 1) model.zoom = Math.min(1, model.zoom + dt / 450)
   stepParticles(fx.particles, dt / 1000)
@@ -112,7 +114,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   drawScene(ctx, model.save.run.level, dest, fx.view.worldW, fx.view.worldH, { index: model.squashIndex, t: model.squashT }, model.save.reduced, model.zoom)
   ctx.restore()
   const css = fx.canvas.getContext('2d')
-  if (css) {
+  if (css && !model.save.reduced) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     css.setTransform(dpr, 0, 0, dpr, 0, 0)
     drawParticles(css, fx.particles)
@@ -120,6 +122,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   if (now - model.hudAt > 100) {
     model.hudAt = now
     renderHud(model.save.lang, model.save.run, now)
+    refreshShop(model.save.lang, model.save.run)
     maybeMono(model, now)
   }
   if (now - model.saveAt > 2000) {

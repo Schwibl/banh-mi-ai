@@ -26,7 +26,7 @@ export function syncChrome(model: AppModel): void {
   document.title = t(lang, 'brand')
   document.body.classList.toggle('reduced', model.save.reduced)
   const key = LEVEL_KEYS[model.save.run.level - 1]
-  syncHeader(lang, model.save.reduced, model.save.run.level, levelTitle(lang, key), model.screen === 'play')
+  syncHeader(lang, model.save.reduced, model.save.run.level, levelTitle(lang, key), model.screen === 'play', model.screen === 'play' || model.screen === 'win')
   syncCover(lang, model.save.hasRun)
   syncPlayChrome(lang)
   if (model.screen === 'play') renderShop(lang, model.save.run)
