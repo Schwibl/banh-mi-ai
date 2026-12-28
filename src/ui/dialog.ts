@@ -1,0 +1,52 @@
+import { ACHIEVEMENTS, hasAch } from '../game/achievements'
+import type { ScoreRow } from '../game/state'
+import { t, type Lang } from '../i18n'
+import { el } from './dom'
+import { fillScores } from './win'
+
+export function buildDialog(root: HTMLElement): void {
+  const dialog = el('dialog')
+  dialog.id = 'dialog'
+  const h2 = el('h2')
+  h2.id = 'dialogTitle'
+  const content = el('div')
+  content.id = 'dialogContent'
+  const close = el('button', 'primary big')
+  close.type = 'button'
+  close.id = 'closeDialog'
+  dialog.append(h2, content, close)
+  root.append(dialog)
+}
+
+export function openAchievements(lang: Lang, bits: number): void {
+  const dialog = document.getElementById('dialog') as HTMLDialogElement
+  const title = document.getElementById('dialogTitle')
+  const content = document.getElementById('dialogContent')
+  const close = document.getElementById('closeDialog')
+  if (title) title.textContent = t(lang, 'achievements')
+  if (close) close.textContent = t(lang, 'close')
+  const list = document.createElement('ul')
+  list.className = 'achievement-list'
+  for (const id of ACHIEVEMENTS) {
+    const li = document.createElement('li')
+    const on = hasAch(bits, id)
+    li.className = on ? '' : 'locked'
+    li.textContent = t(lang, id) + ' ' + (on ? t(lang, 'done') : t(lang, 'locked'))
+    list.append(li)
+  }
+  content?.replaceChildren(list)
+  dialog.showModal()
+}
+
+export function openScores(lang: Lang, scores: ScoreRow[], name: string): void {
+  const dialog = document.getElementById('dialog') as HTMLDialogElement
+  const title = document.getElementById('dialogTitle')
+  const content = document.getElementById('dialogContent')
+  const close = document.getElementById('closeDialog')
+  if (title) title.textContent = t(lang, 'highscores')
+  if (close) close.textContent = t(lang, 'close')
+  const table = document.createElement('table')
+  fillScores(table, lang, scores, name)
+  content?.replaceChildren(table)
+  dialog.showModal()
+}
