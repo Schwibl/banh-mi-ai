@@ -65,6 +65,24 @@ input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .intro .cover-art { max-height: 280px; }
 .intro-card h2 { font-size: 32px; line-height: 1.12; }
 .intro-card p { font-size: 18px; line-height: 1.45; color: #4A3728; }
+.intro-hints {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.intro-hints li {
+  padding: 10px 14px;
+  border: 2px solid #4A3728;
+  border-radius: 18px;
+  background: #FFF1C9;
+  font-size: 15px;
+  font-weight: 800;
+  color: #4A3728;
+  line-height: 1.3;
+}
+.intro-hints li:nth-child(2) { background: #E8F8F0; }
 #introStartBtn { min-height: 58px; }
 #introStartBtn:hover { background: #FFD99F; }
 #introStartBtn:focus-visible { outline: 3px solid var(--color-border-focus); outline-offset: 3px; }

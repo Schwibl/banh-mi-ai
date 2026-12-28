@@ -18,10 +18,17 @@ export function buildIntro(main: HTMLElement): void {
   h2.id = 'introTitle'
   const p = el('p')
   p.id = 'introText'
+  const hints = el('ul', 'intro-hints')
+  hints.id = 'introHints'
+  const clickHint = el('li')
+  clickHint.id = 'introHintClick'
+  const upgradeHint = el('li')
+  upgradeHint.id = 'introHintUpgrade'
+  hints.append(clickHint, upgradeHint)
   const go = el('button', 'primary big')
   go.type = 'button'
   go.id = 'introStartBtn'
-  right.append(eye, h2, p, go)
+  right.append(eye, h2, p, hints, go)
   sec.append(left, right)
   main.append(sec)
 }
@@ -34,5 +41,7 @@ export function syncIntro(lang: Lang): void {
   set('introEye', 'introEye')
   set('introTitle', 'introTitle')
   set('introText', 'introBody')
+  set('introHintClick', 'introHintClick')
+  set('introHintUpgrade', 'introHintUpgrade')
   set('introStartBtn', 'introStart')
 }

@@ -30,6 +30,8 @@ export const enUi = {
   introEye: 'Stall AI briefing',
   introTitle: 'Welcome, Stall AI!',
   introBody: 'You run a tiny automated Banh Mi stand. You have only one directive: make Banh Mi, and get better at it. Nothing else matters.',
+  introHintClick: 'Click ingredients to make Banh Mi.',
+  introHintUpgrade: 'Buy upgrades to work faster.',
   introStart: 'Start cooking!',
   continueRun: 'Continue',
   newGame: 'New Game',
