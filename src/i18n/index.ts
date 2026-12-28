@@ -1,18 +1,16 @@
 import { enLevels } from './en-levels'
-import { enMonoA } from './en-mono-a'
-import { enMonoB } from './en-mono-b'
+import { enMono } from './en-mono'
 import { enShop } from './en-shop'
 import { enUi } from './en-ui'
 import { ruLevels } from './ru-levels'
-import { ruMonoA } from './ru-mono-a'
-import { ruMonoB } from './ru-mono-b'
+import { ruMono } from './ru-mono'
 import { ruShop } from './ru-shop'
 import { ruUi } from './ru-ui'
 
 export type Lang = 'en' | 'ru'
 
-const EN = { ...enUi, ...enLevels, ...enShop, ...enMonoA, ...enMonoB }
-const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruMonoA, ...ruMonoB }
+const EN = { ...enUi, ...enLevels, ...enShop, ...enMono }
+const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruMono }
 
 export type CopyKey = keyof typeof EN
 
@@ -27,7 +25,7 @@ export function t(lang: Lang, key: string): string {
 
 export function pops(lang: Lang): string[] {
   const d = dict(lang)
-  return [d.popDead, d.popBan, d.popPlus, d.popCrispy, d.popYum, d.popCrunch]
+  return [d.popDead, d.popBan, d.popHappy, d.popLunch, d.popWorry, d.popFill, d.popHome, d.popTuck, d.popTaste, d.popThanks, d.popPlanet, d.popStar]
 }
 
 export function monoLine(lang: Lang, level: number, slot: 0 | 1 | 2): string {
@@ -42,6 +40,10 @@ export function levelTitle(lang: Lang, key: string): string {
 export function hintFor(lang: Lang, key: string): string {
   const cap = key.charAt(0).toUpperCase() + key.slice(1)
   return t(lang, 'hint' + cap)
+}
+
+export function levelLabel(lang: Lang, level: number): string {
+  return t(lang, 'levelOf').split('{n}').join(String(level))
 }
 
 export const EN_COPY = EN

@@ -20,11 +20,15 @@ export function buildPlay(main: HTMLElement): void {
   total.append(icon, box)
   const prog = el('div', 'panel progress-panel')
   const top = el('div', 'progress-top')
+  const levelLab = el('span', 'mono')
+  levelLab.id = 'levelOf'
   const rate = el('span', 'mono')
   rate.id = 'rate'
   const target = el('span', 'mono')
   target.id = 'target'
-  top.append(rate, target)
+  const baked = el('span', 'mono')
+  baked.id = 'bakedPct'
+  top.append(levelLab, rate, target, baked)
   const bar = el('div', 'progress')
   bar.id = 'progress'
   bar.setAttribute('role', 'progressbar')
@@ -35,6 +39,16 @@ export function buildPlay(main: HTMLElement): void {
   bar.append(fill)
   prog.append(top, bar)
   hud.append(total, prog)
+  const caption = el('div', 'caption-strip')
+  caption.id = 'captionStrip'
+  const capText = el('strong')
+  capText.id = 'captionText'
+  const capStatus = el('small')
+  capStatus.id = 'captionStatus'
+  caption.append(capText, capStatus)
+  const toastHost = el('div', 'toast-dock')
+  toastHost.id = 'toastHost'
+  toastHost.setAttribute('aria-live', 'polite')
   const grid = el('div', 'play-grid')
   const col = el('div', 'scene-column')
   const scene = el('div', 'scene')
@@ -46,13 +60,7 @@ export function buildPlay(main: HTMLElement): void {
   const fx = el('div', 'fx-layer')
   fx.id = 'fx'
   fx.setAttribute('aria-hidden', 'true')
-  const toastHost = el('div')
-  toastHost.id = 'toastHost'
-  toastHost.setAttribute('aria-live', 'polite')
-  const monoHost = el('div')
-  monoHost.id = 'monoHost'
-  monoHost.setAttribute('aria-live', 'polite')
-  scene.append(canvas, fx, toastHost, monoHost)
+  scene.append(canvas, fx)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
@@ -66,29 +74,30 @@ export function buildPlay(main: HTMLElement): void {
   chaos.append(chaosLabel)
   actions.append(bake, chaos)
   tools.append(actions)
-  col.append(scene, tools)
+  col.append(caption, scene, tools)
   const shop = el('aside', 'shop')
   shop.id = 'shop'
-  const clickG = el('section', 'panel shop-group click')
-  const clickH = el('div', 'shop-head')
-  const clickT = el('h2')
-  clickT.id = 'clickTitle'
-  clickH.append(clickT)
-  const clickItems = el('div', 'shop-items')
-  clickItems.id = 'clickShop'
-  clickG.append(clickH, clickItems)
-  const autoG = el('section', 'panel shop-group auto')
-  const autoH = el('div', 'shop-head')
-  const autoT = el('h2')
-  autoT.id = 'autoTitle'
-  autoH.append(autoT)
-  const autoItems = el('div', 'shop-items')
-  autoItems.id = 'autoShop'
-  autoG.append(autoH, autoItems)
-  shop.append(clickG, autoG)
+  shop.append(shopGroup('click', 'clickTitle', 'clickShop'), shopGroup('auto', 'autoTitle', 'autoShop'))
   grid.append(col, shop)
-  sec.append(hud, grid)
+  sec.append(hud, toastHost, grid)
   main.append(sec)
+}
+
+function shopGroup(kind: string, titleId: string, itemsId: string): HTMLElement {
+  const g = el('section', 'panel shop-group ' + kind)
+  const head = el('div', 'shop-head')
+  const h = el('h2')
+  h.id = titleId
+  head.append(h)
+  const items = el('div', 'shop-items')
+  items.id = itemsId
+  const cue = el('div', 'shop-cue')
+  const fade = el('div', 'shop-fade')
+  fade.setAttribute('aria-hidden', 'true')
+  const hint = el('div', 'shop-hint')
+  cue.append(fade, hint)
+  g.append(head, items, cue)
+  return g
 }
 
 export function syncPlayChrome(lang: Lang): void {

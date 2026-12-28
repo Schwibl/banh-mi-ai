@@ -28,13 +28,10 @@ export function progressRatio(rate: number, target: number): number {
 }
 
 export function destructionRatio(level: number, rate: number, target: number): number {
-  if (level <= 1) return 0
-  const local = progressRatio(rate, target)
-  const across = (level - 2) / 18
-  const mixed = across * 0.45 + local * 0.55
-  if (mixed < 0) return 0
-  if (mixed > 1) return 1
-  return mixed
+  void level
+  void rate
+  void target
+  return 0
 }
 
 export function formatInt(n: number, lang: string): string {

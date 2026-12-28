@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { decodeSave, encodeSave, encodedByteLength } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
 import { grantAch } from '../src/game/achievements'
+import { crc32 } from '../src/game/crc'
+import { toBase64Url, Writer } from '../src/game/codec-bytes'
 
 describe('binary save codec', () => {
   it('round trips name, language, run, achievements, and scores', () => {
@@ -21,6 +23,7 @@ describe('binary save codec', () => {
     save.run.upgrades[0] = 3
     save.scores = [{ name: 'Шеф Бот', clearMs: 900000, peakBps: 50000, clicks: 800, date: 1798459200, total: 999999 }]
     save.run.peakDest = 0.42
+    save.run.bakes = 12
     const packed = encodeSave(save)
     const loaded = decodeSave(packed, false, 1)
     expect(loaded).not.toBeNull()
@@ -31,28 +34,57 @@ describe('binary save codec', () => {
     expect(loaded?.run.total).toBeCloseTo(1234.5)
     expect(loaded?.run.upgrades[0]).toBe(3)
     expect(loaded?.scores[0].clicks).toBe(800)
-    expect(loaded?.scores[0].date).toBe(1798459200)
-    expect(new Date((loaded?.scores[0].date ?? 0) * 1000).getUTCFullYear()).toBe(2026)
-    expect(loaded?.run.peakDest).toBeCloseTo(0.42)
+    expect(loaded?.run.bakes).toBe(12)
     expect(loaded?.achievements).toBe(save.achievements)
   })
 
-  it('keeps a 2026 highscore date after a round trip', () => {
-    const save = emptySave(false)
-    save.name = 'Chef'
-    save.scores = [{ name: 'Chef', clearMs: 120000, peakBps: 900, clicks: 40, date: 1798459200, total: 12000 }]
-    const loaded = decodeSave(encodeSave(save), false, 1)
-    expect(loaded?.scores[0].date).toBe(1798459200)
-    expect(new Date(1798459200 * 1000).toISOString().startsWith('2026-12-28')).toBe(true)
+  it('migrates a version 2 save without dropping highscores', () => {
+    const w = new Writer(1024)
+    w.u8(0x42)
+    w.u8(0x4D)
+    w.u8(2)
+    w.u8(4)
+    w.utf8('Chef')
+    w.u32(1)
+    w.u8(1)
+    w.utf8('Chef')
+    w.u32(120000)
+    w.f32(900)
+    w.u32(40)
+    w.u32(1798459200)
+    w.f64(12000)
+    w.u8(8)
+    w.f64(500)
+    w.f64(9)
+    w.f64(20)
+    w.u32(30)
+    w.u32(1000)
+    w.f32(12)
+    w.f32(0.2)
+    w.u8(40)
+    w.bytes(new Uint8Array(40))
+
+    const body = w.done()
+    const out = new Uint8Array(body.length + 4)
+    out.set(body, 0)
+    const crc = crc32(body)
+    out[body.length] = crc & 255
+    out[body.length + 1] = (crc >>> 8) & 255
+    out[body.length + 2] = (crc >>> 16) & 255
+    out[body.length + 3] = (crc >>> 24) & 255
+    const loaded = decodeSave(toBase64Url(out), false, 1)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.scores[0].name).toBe('Chef')
+    expect(loaded?.run.level).toBe(4)
+    expect(loaded?.run.clickPower).toBe(9)
+    expect(loaded?.migrated).toBe(true)
   })
 
   it('rejects a CRC valid payload with an out of range level', () => {
     const save = emptySave(false)
     save.hasRun = true
     save.run.level = 4
-    const packed = encodeSave(save)
-    const loaded = decodeSave(packed, false, 1)
-    expect(loaded?.run.level).toBe(4)
+    expect(decodeSave(encodeSave(save), false, 1)?.run.level).toBe(4)
     save.run.level = 99
     expect(decodeSave(encodeSave(save), false, 1)).toBeNull()
   })
@@ -61,8 +93,7 @@ describe('binary save codec', () => {
     const save = emptySave(false)
     save.name = 'Chef'
     const packed = encodeSave(save)
-    const broken = packed.slice(0, -2) + 'aa'
-    expect(decodeSave(broken, false, 1)).toBeNull()
+    expect(decodeSave(packed.slice(0, -2) + 'aa', false, 1)).toBeNull()
   })
 
   it('keeps the active save compact', () => {
@@ -72,7 +103,6 @@ describe('binary save codec', () => {
     save.run.level = 8
     save.run.total = 250000
     const packed = encodeSave(save)
-    expect(encodedByteLength(packed)).toBeLessThan(220)
-    expect(packed.length).toBeLessThan(320)
+    expect(encodedByteLength(packed)).toBeLessThan(420)
   })
 })

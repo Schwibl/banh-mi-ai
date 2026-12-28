@@ -1,7 +1,6 @@
-import { ensureSceneSprites } from '../engine/draw'
-import { createParticles } from '../engine/particles'
 import { fitCanvas } from '../engine/canvas'
-import { sceneSize } from '../engine/motion'
+import { createParticles } from '../engine/particles'
+import { preloadMaps } from '../engine/maps'
 import { persistSave } from '../game/storage'
 import { t } from '../i18n'
 import { buildHeader } from '../ui/header'
@@ -11,12 +10,14 @@ import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
 import { clearNotes, refreshNotes } from '../ui/notify'
 import { renderShop } from '../ui/shop'
+import { renderHud } from '../ui/hud'
 import { createPopups, clearPopups } from '../vfx/popups'
 import { preloadVfx } from '../vfx/preload'
 import { clearStickers, createStickers } from '../vfx/stickers'
-import { continueRun, showScreen, startNewRun, syncChrome } from './flow'
+import { continueRun, persistWorld, showScreen, startNewRun, syncChrome } from './flow'
 import { createModel } from './model'
-import { bakeCenter, chaosBurst, clickAt, pointerWorld, purchase, resetFx, tickPlay, type PlayFx } from './play'
+import { bakeCenter, chaosBurst, clickAt, hoverAt, pointerCss, purchase, type PlayFx } from './play'
+import { bootWorld, resetFx, tickPlay } from './play-tick'
 
 export function boot(): void {
   const root = document.getElementById('app')
@@ -38,16 +39,18 @@ export function boot(): void {
   preload.setAttribute('aria-hidden', 'true')
   root.append(preload)
   preloadVfx(preload)
+  preloadMaps()
   const canvas = document.getElementById('world') as HTMLCanvasElement
   const layer = document.getElementById('fx') as HTMLElement
   const fx: PlayFx = {
     canvas,
-    view: fitCanvas(canvas, sceneSize().w, sceneSize().h),
+    view: fitCanvas(canvas, canvas.clientWidth || 1, canvas.clientHeight || 1),
     particles: createParticles(),
     stickers: createStickers(layer),
     popups: createPopups(layer)
   }
-  ensureSceneSprites(1)
+  bootWorld(model)
+  if (model.save.migrated) model.save.migrated = false
   wire(model, fx)
   showScreen(model, 'title')
   const loop = (now: number) => {
@@ -64,7 +67,6 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   document.getElementById('continueBtn')?.addEventListener('click', () => {
     continueRun(model)
     renderShop(model.save.lang, model.save.run)
-    ensureSceneSprites(model.save.run.level)
   })
   document.getElementById('newGameBtn')?.addEventListener('click', () => showScreen(model, 'name'))
   document.getElementById('achievementsBtn')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
@@ -76,7 +78,6 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     if (model.save.lang === 'ru') name = stripDashes(name)
     startNewRun(model, name)
     renderShop(model.save.lang, model.save.run)
-    ensureSceneSprites(1)
   })
   document.getElementById('nameInput')?.addEventListener('input', (e) => {
     const input = e.target as HTMLInputElement
@@ -86,7 +87,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   document.getElementById('winMenu')?.addEventListener('click', () => showScreen(model, 'menu'))
   document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
   document.getElementById('menuBtn')?.addEventListener('click', () => {
-    persistSave(model.save)
+    persistWorld(model)
     showScreen(model, 'menu')
   })
   document.getElementById('closeDialog')?.addEventListener('click', () => (document.getElementById('dialog') as HTMLDialogElement).close())
@@ -97,11 +98,15 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
       persistSave(model.save)
       syncChrome(model)
       refreshNotes(model.save.lang)
-      if (model.screen === 'play') renderShop(model.save.lang, model.save.run)
+      if (model.screen === 'play') {
+        renderShop(model.save.lang, model.save.run)
+        renderHud(model.save.lang, model.save.run, performance.now(), Math.min(100, model.save.run.bakes * 1.2))
+      }
     })
   })
   document.getElementById('motion')?.addEventListener('click', () => {
     model.save.reduced = !model.save.reduced
+    model.world.reduced = model.save.reduced
     clearStickers(fx.stickers)
     clearPopups(fx.popups)
     resetFx(fx)
@@ -111,8 +116,13 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   })
   fx.canvas.addEventListener('pointerdown', (ev) => {
     if (model.screen !== 'play') return
-    const p = pointerWorld(fx, ev)
-    clickAt(model, fx, p.x, p.y, p.wx, p.wy)
+    const p = pointerCss(fx, ev)
+    clickAt(model, fx, p.x, p.y)
+  })
+  fx.canvas.addEventListener('pointermove', (ev) => {
+    if (model.screen !== 'play') return
+    const p = pointerCss(fx, ev)
+    hoverAt(model, fx, p.x, p.y)
   })
   fx.canvas.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {

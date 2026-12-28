@@ -18,7 +18,7 @@ export function fitCanvas(canvas: HTMLCanvasElement, worldW: number, worldH: num
     canvas.width = pw
     canvas.height = ph
   }
-  const scale = Math.min(cssW / worldW, cssH / worldH)
+  const scale = Math.max(cssW / worldW, cssH / worldH)
   const ox = (cssW - worldW * scale) / 2
   const oy = (cssH - worldH * scale) / 2
   return { cssW, cssH, worldW, worldH, scale, ox, oy }
@@ -30,8 +30,6 @@ export function beginFrame(canvas: HTMLCanvasElement, view: ViewMap): CanvasRend
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
   ctx.clearRect(0, 0, view.cssW, view.cssH)
   ctx.save()
-  ctx.translate(view.ox, view.oy)
-  ctx.scale(view.scale, view.scale)
   return ctx
 }
 

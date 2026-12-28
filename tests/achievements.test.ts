@@ -18,9 +18,9 @@ describe('achievements', () => {
 
   it('unlocks upgrade, destruction, speed, and win flags', () => {
     const result = evaluateAchievements(0, {
-      clicks: 10, level: 15, clickPower: 40, autoBps: 10, rate: 1000, destruction: 0.8, chaos: 8, won: true, boughtClick: true, boughtAuto: true
+      clicks: 10, level: 8, clickPower: 20, autoBps: 10, rate: 400, destruction: 0.8, chaos: 8, won: true, boughtClick: true, boughtAuto: true
     })
-    for (const id of ['upgrade', 'auto', 'destroy', 'speed', 'power', 'win', 'crumb', 'level15'] as const) {
+    for (const id of ['upgrade', 'auto', 'destroy', 'speed', 'power', 'win', 'crumb', 'level8'] as const) {
       expect(result.unlocked).toContain(id)
     }
   })

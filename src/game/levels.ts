@@ -1,17 +1,13 @@
-export const LEVEL_COUNT = 20
+export const LEVEL_COUNT = 10
 
 export const TARGETS = [
-  16, 92, 220, 410, 700,
-  1100, 1640, 2360, 3320, 4540,
-  6080, 8000, 10400, 13300, 16800,
-  21000, 26000, 32000, 39000, 44500
+  18, 46, 90, 155, 250,
+  380, 540, 740, 980, 1520
 ] as const
 
 export const LEVEL_KEYS = [
-  'stand', 'sidewalk', 'market', 'block', 'avenue',
-  'street', 'hood', 'city', 'region', 'country',
-  'continent', 'ocean', 'sky', 'orbit', 'planet',
-  'moons', 'system', 'stars', 'arm', 'galaxy'
+  'stand', 'street', 'block', 'city', 'country',
+  'asia', 'orbit', 'system', 'cluster', 'galaxy'
 ] as const
 
 export type LevelKey = typeof LEVEL_KEYS[number]
@@ -29,8 +25,8 @@ export function clampLevel(level: number): number {
 
 export function biomeOf(level: number): 'stand' | 'street' | 'land' | 'planet' | 'galaxy' {
   if (level <= 1) return 'stand'
-  if (level <= 6) return 'street'
-  if (level <= 12) return 'land'
-  if (level <= 16) return 'planet'
+  if (level <= 3) return 'street'
+  if (level <= 6) return 'land'
+  if (level <= 8) return 'planet'
   return 'galaxy'
 }

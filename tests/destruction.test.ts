@@ -1,31 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { applyClick, applyTick } from '../src/game/actions'
-import { latchDestruction, levelDestruction } from '../src/game/progression'
-import { emptySave } from '../src/game/state'
-import { targetOf } from '../src/game/levels'
+import { createWorld } from '../src/game/world'
+import { resetWorld } from '../src/game/spawn'
+import { damageAt } from '../src/game/combat'
+import { applyCam } from '../src/game/camera'
+import { ST_DEAD, ST_LIVE } from '../src/game/kinds'
 
-describe('scenery destruction latch', () => {
-  it('keeps peak destruction after clicking stops', () => {
-    const save = emptySave(false)
-    save.hasRun = true
-    save.run.level = 2
-    save.run.autoBps = targetOf(2) * 0.8
-    applyTick(save, 1000, 16, 0, 0)
-    const peak = latchDestruction(save.run, 1000)
-    expect(peak).toBeGreaterThan(0.2)
-    save.run.autoBps = 0
-    applyTick(save, 4000, 16, 0, 0)
-    expect(levelDestruction(save.run, 4000)).toBeGreaterThanOrEqual(peak)
-    expect(save.run.peakDest).toBeGreaterThanOrEqual(peak)
-  })
-
-  it('resets the latch when the next level begins', () => {
-    const save = emptySave(false)
-    save.hasRun = true
-    save.run.level = 2
-    save.run.autoBps = targetOf(2)
-    applyClick(save, 500, 0, 0)
-    expect(save.run.level).toBe(3)
-    expect(save.run.peakDest).toBe(0)
+describe('per entity destruction', () => {
+  it('turns a clicked live target into persistent aftermath', () => {
+    const w = createWorld(false, true)
+    resetWorld(w, 1)
+    applyCam(w, 1, 0)
+    let i = -1
+    for (let n = 0; n < w.count; n++) if (w.state[n] === ST_LIVE) { i = n; break }
+    expect(i).toBeGreaterThanOrEqual(0)
+    while (w.hp[i] > 0) damageAt(w, i, 1)
+    expect(w.state[i] === 2 || w.state[i] === ST_DEAD).toBe(true)
+    expect(w.baked).toBeGreaterThan(0)
   })
 })

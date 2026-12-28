@@ -17,6 +17,9 @@ export type RunState = {
   clickHead: number
   chaosReadyAt: number
   peakDest: number
+  bakes: number
+  levelBakes: number
+  deadIds: Uint8Array
 }
 
 export type SaveState = {
@@ -27,6 +30,7 @@ export type SaveState = {
   hasRun: boolean
   run: RunState
   scores: ScoreRow[]
+  migrated: boolean
 }
 
 export type ScoreRow = {
@@ -52,7 +56,10 @@ export function emptyRun(now: number): RunState {
     clickTimes: new Float64Array(CLICK_CAP),
     clickHead: 0,
     chaosReadyAt: 0,
-    peakDest: 0
+    peakDest: 0,
+    bakes: 0,
+    levelBakes: 0,
+    deadIds: new Uint8Array(256)
   }
 }
 
@@ -64,7 +71,8 @@ export function emptySave(reduced: boolean): SaveState {
     achievements: 0,
     hasRun: false,
     run: emptyRun(0),
-    scores: []
+    scores: [],
+    migrated: false
   }
 }
 
@@ -82,6 +90,9 @@ export function cloneRun(run: RunState): RunState {
     clickTimes: new Float64Array(run.clickTimes),
     clickHead: run.clickHead,
     chaosReadyAt: run.chaosReadyAt,
-    peakDest: run.peakDest
+    peakDest: run.peakDest,
+    bakes: run.bakes,
+    levelBakes: run.levelBakes,
+    deadIds: new Uint8Array(run.deadIds)
   }
 }

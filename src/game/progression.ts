@@ -1,5 +1,5 @@
 import { LEVEL_COUNT, clampLevel, targetOf } from './levels'
-import { combinedRate, destructionRatio, progressRatio } from './math'
+import { combinedRate, progressRatio } from './math'
 import type { RunState } from './state'
 
 export function currentRate(run: RunState, now: number): number {
@@ -7,7 +7,7 @@ export function currentRate(run: RunState, now: number): number {
 }
 
 export function canAdvance(run: RunState, now: number): boolean {
-  if (run.level >= LEVEL_COUNT) return currentRate(run, now) >= targetOf(LEVEL_COUNT)
+  if (run.levelBakes < 5) return false
   return currentRate(run, now) >= targetOf(run.level)
 }
 
@@ -17,6 +17,7 @@ export function tryAdvance(run: RunState, now: number): 'stay' | 'next' | 'win' 
   run.level = clampLevel(run.level + 1)
   run.peakBps = Math.max(run.peakBps, currentRate(run, now))
   run.peakDest = 0
+  run.levelBakes = 0
   return 'next'
 }
 
@@ -31,14 +32,14 @@ export function levelProgress(run: RunState, now: number): number {
 }
 
 export function latchDestruction(run: RunState, now: number): number {
-  const live = destructionRatio(run.level, currentRate(run, now), targetOf(run.level))
+  const live = Math.min(1, run.bakes / 80)
   if (live > run.peakDest) run.peakDest = live
+  void now
   return run.peakDest
 }
 
 export function levelDestruction(run: RunState, now: number): number {
-  if (run.level <= 1) return 0
-  return Math.max(run.peakDest, destructionRatio(run.level, currentRate(run, now), targetOf(run.level)))
+  return Math.max(run.peakDest, latchDestruction(run, now))
 }
 
 export function isOneWay(from: number, to: number): boolean {

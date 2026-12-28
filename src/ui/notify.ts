@@ -1,7 +1,6 @@
 import { monoLine, t, type Lang } from '../i18n'
 
 let toastTimer = 0
-let monoTimer = 0
 let toastKey = ''
 let monoLevel = 0
 let monoSlot: 0 | 1 | 2 | -1 = -1
@@ -29,25 +28,12 @@ export function showToast(lang: Lang, key: string): void {
 }
 
 export function showMono(lang: Lang, level: number, slot: 0 | 1 | 2): void {
-  const host = document.getElementById('monoHost')
-  if (!host) return
   monoLevel = level
   monoSlot = slot
-  host.replaceChildren()
-  const card = document.createElement('div')
-  card.className = 'monologue'
-  card.id = 'monoCard'
-  const small = document.createElement('small')
-  small.textContent = t(lang, 'innerVoice')
-  const strong = document.createElement('strong')
-  strong.textContent = monoLine(lang, level, slot)
-  card.append(small, strong)
-  host.append(card)
-  window.clearTimeout(monoTimer)
-  monoTimer = window.setTimeout(() => {
-    host.replaceChildren()
-    monoSlot = -1
-  }, 4200)
+  const main = document.getElementById('captionText')
+  const status = document.getElementById('captionStatus')
+  if (main) main.textContent = monoLine(lang, level, 0)
+  if (status) status.textContent = slot === 0 ? t(lang, 'innerVoice') : monoLine(lang, level, slot)
 }
 
 export function refreshNotes(lang: Lang): void {
@@ -59,5 +45,4 @@ export function clearNotes(): void {
   toastKey = ''
   monoSlot = -1
   document.getElementById('toastHost')?.replaceChildren()
-  document.getElementById('monoHost')?.replaceChildren()
 }

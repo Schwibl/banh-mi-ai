@@ -33,10 +33,9 @@
 }
 .popup span { display: inline-block; white-space: pre; color: var(--c); text-shadow: 0 1px 0 #fff; }
 .toast {
-  position: absolute;
+  position: relative;
   z-index: 12;
-  right: 14px;
-  bottom: 14px;
+  margin: 0 0 8px auto;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -62,10 +61,8 @@
 .toast small { display: block; font-size: 12px; font-weight: 800; color: var(--color-text-secondary); }
 .toast strong { display: block; font-size: 17px; line-height: 1.2; }
 .monologue {
-  position: absolute;
+  position: relative;
   z-index: 11;
-  left: 14px;
-  top: 14px;
   max-width: min(420px, calc(100% - 28px));
   padding: 12px 14px;
   background: #FFF8EC;
