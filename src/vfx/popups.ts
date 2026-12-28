@@ -51,10 +51,13 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   paintWord(el, text, index)
   el.hidden = false
   const half = 70
-  const jx = (Math.random() - 0.5) * 16
-  const jy = (Math.random() - 0.5) * 10
+  let live = 0
+  for (let i = 0; i < MAX; i++) if (!pool.nodes[i].hidden) live++
+  const step = (live - 1 + 6) % 6
+  const jx = ((step % 3) - 1) * 26 + (Math.random() - 0.5) * 6
+  const jy = step * 28 + (Math.random() - 0.5) * 4
   pool.x[slot] = Math.max(half, Math.min(w - half, x + jx))
-  pool.y[slot] = Math.max(28, Math.min(h - 28, y + jy))
+  pool.y[slot] = Math.max(28, Math.min(h - 28, y - jy))
   pool.rot[slot] = [-9, 7, -4, 10, -6, 4][index % 6]
   pool.life[slot] = 0
   pool.delay[slot] = delay

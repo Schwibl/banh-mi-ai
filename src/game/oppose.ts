@@ -19,7 +19,7 @@ export function stepOppose(w: World, dt: number, cues: EnemyCue[]): void {
     shown++
     cueWait = 0.55
     cues.push({ x: w.x[i], y: w.y[i], word: i % 3 })
-    if (!w.reduced) {
+    if (!w.reduced && w.kind[i] !== 36) {
       w.x[i] += (w.homeX[i] < 720 ? 6 : -6) * dt * 8
     }
   }

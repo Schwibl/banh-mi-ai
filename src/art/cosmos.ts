@@ -2,16 +2,23 @@ import { box, halo, oval, smile, INK } from './ink'
 import { K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_SUN, K_UFO, K_BOAT } from '../game/kinds'
 
 export function drawCosmos(ctx: CanvasRenderingContext2D, kind: number, panic: boolean, t: number, reduced: boolean): void {
+  const craft = kind === K_SAT || kind === K_JET || kind === K_FIGHTER || kind === K_UFO || kind === K_DREAD || kind === K_FORT || kind === K_FLAG || kind === K_CARRIER || kind === K_BOAT
+  const bob = reduced || !craft ? 0 : Math.sin(t * (kind === K_SAT ? 5 : 8)) * (kind === K_JET || kind === K_FIGHTER || kind === K_UFO ? 3.2 : 1.8)
+  ctx.save()
+  ctx.translate(0, bob)
+  if (!reduced && (kind === K_JET || kind === K_FIGHTER)) ctx.rotate(Math.sin(t * 9) * 0.08)
   if (kind === K_EARTH) {
     oval(ctx, 0, 0, 54, 54, '#B5E2F0', 3)
     oval(ctx, -16, -8, 18, 22, '#BDE5A8', 1.6)
     oval(ctx, 18, 10, 16, 14, '#F5D49B', 1.6)
     smile(ctx, 0, 4, 1.3, true, panic)
+    ctx.restore()
     return
   }
   if (kind === K_MOON) {
     oval(ctx, 0, 0, 28, 28, '#F3E6CF', 2.6)
     smile(ctx, 0, 2, 0.9, true, panic)
+    ctx.restore()
     return
   }
   if (kind === K_SUN) {
@@ -25,11 +32,13 @@ export function drawCosmos(ctx: CanvasRenderingContext2D, kind: number, panic: b
     }
     oval(ctx, 0, 0, 28, 28, '#FFE99C', 2.6)
     smile(ctx, 0, 2, 1, true, panic)
+    ctx.restore()
     return
   }
   if (kind === K_PLANET) {
     oval(ctx, 0, 0, 22, 22, '#CDB9EB')
     smile(ctx, 0, 2, 0.8, true, panic)
+    ctx.restore()
     return
   }
   if (kind === K_STAR) {
@@ -48,6 +57,7 @@ export function drawCosmos(ctx: CanvasRenderingContext2D, kind: number, panic: b
     ctx.strokeStyle = INK
     ctx.stroke()
     smile(ctx, 0, 2, 0.5, true, panic)
+    ctx.restore()
     return
   }
   if (kind === K_SAT) {
@@ -55,11 +65,13 @@ export function drawCosmos(ctx: CanvasRenderingContext2D, kind: number, panic: b
     box(ctx, 8, -8, 14, 16, 3, '#C9E8F2', 1.5)
     oval(ctx, 0, 0, 10, 8, '#F5C982')
     smile(ctx, 0, 0, 0.45, true, false)
+    ctx.restore()
     return
   }
   if (kind === K_JET || kind === K_FIGHTER || kind === K_UFO || kind === K_DREAD || kind === K_FORT || kind === K_FLAG || kind === K_CARRIER || kind === K_BOAT) {
     drawCraft(ctx, kind, panic)
   }
+  ctx.restore()
 }
 
 function drawCraft(ctx: CanvasRenderingContext2D, kind: number, panic: boolean): void {

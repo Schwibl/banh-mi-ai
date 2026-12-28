@@ -137,15 +137,23 @@ function lerpRect(w: World, a: CamRect, b: CamRect, t: number): void {
   w.camY = cy - hgt / 2
 }
 
+export function camScale(w: World, cssW: number, cssH: number): number {
+  const cover = Math.max(cssW / w.camW, cssH / w.camH)
+  const contain = Math.min(cssW / w.camW, cssH / w.camH)
+  if (cssW > 0 && cssW <= 430 && (w.level === 8 || w.level === 10)) return contain
+  if (w.level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return contain
+  return cover
+}
+
 export function worldToScreen(w: World, x: number, y: number, cssW: number, cssH: number): { x: number; y: number; s: number } {
-  const s = Math.max(cssW / w.camW, cssH / w.camH)
+  const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   return { x: ox + (x - w.camX) * s, y: oy + (y - w.camY) * s, s }
 }
 
 export function screenToWorld(w: World, sx: number, sy: number, cssW: number, cssH: number): { x: number; y: number } {
-  const s = Math.max(cssW / w.camW, cssH / w.camH)
+  const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   return { x: w.camX + (sx - ox) / s, y: w.camY + (sy - oy) / s }

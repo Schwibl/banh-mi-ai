@@ -5,6 +5,7 @@ import { persistSave } from '../game/storage'
 import { t } from '../i18n'
 import { buildHeader } from '../ui/header'
 import { buildMenu, buildName, buildTitle } from '../ui/cover'
+import { buildIntro } from '../ui/intro'
 import { buildDialog, openAchievements, openScores } from '../ui/dialog'
 import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
@@ -30,6 +31,7 @@ export function boot(): void {
   buildTitle(main)
   buildMenu(main)
   buildName(main)
+  buildIntro(main)
   buildPlay(main)
   buildWin(main)
   buildDialog(root)
@@ -77,6 +79,9 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     let name = input.value.trim() || t(model.save.lang, 'defaultName')
     if (model.save.lang === 'ru') name = stripDashes(name)
     startNewRun(model, name)
+  })
+  document.getElementById('introStartBtn')?.addEventListener('click', () => {
+    showScreen(model, 'play')
     renderShop(model.save.lang, model.save.run)
   })
   document.getElementById('nameInput')?.addEventListener('input', (e) => {

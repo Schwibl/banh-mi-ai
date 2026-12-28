@@ -12,7 +12,7 @@ export function stepWorld(w: World, dt: number, cues: EnemyCue[]): void {
   stepPanic(w, dt)
   finishPops(w, dt)
   stepOppose(w, dt, cues)
-  if (liveInside(w) < minLive(w.level, w.mobile)) replenish(w, true)
+  if (w.level <= 1 || liveInside(w) < minLive(w.level, w.mobile)) replenish(w, true)
   else if (Math.floor(w.time * 4) !== Math.floor((w.time - dt) * 4)) replenish(w, false)
   recount(w)
 }

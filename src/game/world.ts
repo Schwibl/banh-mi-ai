@@ -1,4 +1,5 @@
 import { HP_OF, MAX_ENT, ST_GONE, ST_HIT, ST_LIVE } from './kinds'
+import { MAX_FALLEN } from './fallen'
 
 export type World = {
   mapId: number
@@ -32,6 +33,13 @@ export type World = {
   homeY: Float32Array
   cool: Float32Array
   deadIds: Uint8Array
+  fallenN: number
+  fallenHead: number
+  fallenKind: Uint8Array
+  fallenFace: Int8Array
+  fallenSeed: Uint16Array
+  fallenX: Float32Array
+  fallenY: Float32Array
 }
 
 export function createWorld(mobile: boolean, reduced: boolean): World {
@@ -66,7 +74,14 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     homeX: new Float32Array(MAX_ENT),
     homeY: new Float32Array(MAX_ENT),
     cool: new Float32Array(MAX_ENT),
-    deadIds: new Uint8Array(256)
+    deadIds: new Uint8Array(256),
+    fallenN: 0,
+    fallenHead: 0,
+    fallenKind: new Uint8Array(MAX_FALLEN),
+    fallenFace: new Int8Array(MAX_FALLEN),
+    fallenSeed: new Uint16Array(MAX_FALLEN),
+    fallenX: new Float32Array(MAX_FALLEN),
+    fallenY: new Float32Array(MAX_FALLEN)
   }
 }
 

@@ -1,26 +1,30 @@
 import { getMapImage, loadMapImage } from './maps'
-import { worldToScreen } from '../game/camera'
-import { isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
+import { camScale, worldToScreen } from '../game/camera'
+import { isFood, isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
+import { isFallenKind } from '../game/fallen'
 import type { World } from '../game/world'
 import { drawFolk, drawRuinFolk } from '../art/folk'
 import { drawRide, drawRideRuin } from '../art/ride'
 import { drawProp, drawPropRuin } from '../art/props'
 import { drawCosmos, drawCosmosRuin } from '../art/cosmos'
+import { drawFood, drawFoodPop, drawFoodRuin, foodPopScale } from '../art/food'
 import { K_BOAT, K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_SUN, K_UFO } from '../game/kinds'
 import { paintAmbient } from './ambient'
+import { paintFallen } from './fallen-paint'
 
 export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean): void {
   ctx.fillStyle = w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
   ctx.fillRect(0, 0, cssW, cssH)
   loadMapImage(w.mapId)
   const img = getMapImage(w.mapId)
-  const s = Math.max(cssW / w.camW, cssH / w.camH)
+  const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   if (img) {
     ctx.drawImage(img, w.camX, w.camY, w.camW, w.camH, ox, oy, w.camW * s, w.camH * s)
   }
   paintAmbient(ctx, w, cssW, cssH, reduced)
+  paintFallen(ctx, w, cssW, cssH)
   const order = sortIdx(w)
   for (const i of order) drawEnt(ctx, w, i, cssW, cssH, reduced)
 }
@@ -53,6 +57,11 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     scx *= pop
     scy *= pop
   }
+  if (!dead && isFood(kind) && !reduced) {
+    const pop = foodPopScale(w.cool[i])
+    scx *= pop
+    scy *= pop
+  }
   ctx.scale(scx, scy)
   if (w.hover === i && !dead) {
     ctx.beginPath()
@@ -66,17 +75,12 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   }
   const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10
   if (dead) {
-    if (scenic) {
-      ctx.beginPath()
-      ctx.ellipse(0, 4, 42, 24, 0, 0, Math.PI * 2)
-      ctx.fillStyle = '#F5D49B'
-      ctx.fill()
-      ctx.strokeStyle = '#E8AC62'
-      ctx.lineWidth = 2
-      ctx.stroke()
+    if (!(w.level >= 2 && isFallenKind(kind))) {
+      if (scenic) coverScenic(ctx, kind)
+      drawDead(ctx, kind)
     }
-    drawDead(ctx, kind)
   } else if (!scenic) drawLive(ctx, w, i, reduced)
+  if (!dead && isFood(kind) && w.cool[i] > 0 && !reduced) drawFoodPop(ctx, w.cool[i])
   if (!dead && w.maxHp[i] > 1 && (w.hover === i || w.hp[i] < w.maxHp[i])) drawPips(ctx, w.hp[i], w.maxHp[i])
   ctx.restore()
 }
@@ -84,17 +88,41 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
 function drawLive(ctx: CanvasRenderingContext2D, w: World, i: number, reduced: boolean): void {
   const kind = w.kind[i]
   const panic = w.panic[i] > 0
-  if (isPerson(kind) || kind <= 9) drawFolk(ctx, kind, panic, w.id[i])
-  else if (isVehicle(kind) || kind === 50) drawRide(ctx, kind, w.face[i], panic, w.id[i])
+  if (isFood(kind)) drawFood(ctx, kind, w.time, w.id[i], reduced)
+  else if (isPerson(kind) || kind <= 9) drawFolk(ctx, kind, panic, w.id[i], w.time, w.face[i], reduced)
+  else if (isVehicle(kind) || kind === 50) drawRide(ctx, kind, w.face[i], panic, w.id[i], w.time, reduced)
   else if (kind >= K_BOAT && kind !== 31 && kind !== 32 || kind >= K_EARTH) drawCosmos(ctx, kind, panic, w.time, reduced)
   else drawProp(ctx, kind, w.time, reduced)
 }
 
 function drawDead(ctx: CanvasRenderingContext2D, kind: number): void {
-  if (isPerson(kind) || kind <= 9) drawRuinFolk(ctx)
+  if (isFood(kind)) drawFoodRuin(ctx)
+  else if (isPerson(kind) || kind <= 9) drawRuinFolk(ctx)
   else if (isVehicle(kind) || kind === 50) drawRideRuin(ctx)
   else if (kind >= K_EARTH || kind === K_JET || kind === K_FIGHTER || kind === K_DREAD || kind === K_FORT || kind === K_FLAG || kind === K_UFO || kind === K_SAT || kind === K_CARRIER || kind === K_BOAT || kind === K_STAR || kind === K_PLANET || kind === K_SUN || kind === K_MOON) drawCosmosRuin(ctx)
   else drawPropRuin(ctx, kind)
+}
+
+function coverScenic(ctx: CanvasRenderingContext2D, kind: number): void {
+  let rx = 46
+  let ry = 34
+  if (kind === 38) { rx = 172; ry = 172 }
+  else if (kind === 40) { rx = 96; ry = 96 }
+  else if (kind === 39) { rx = 62; ry = 62 }
+  else if (kind === 41) { rx = 42; ry = 42 }
+  else if (kind === 16) { rx = 42; ry = 56 }
+  else if (kind === 11) { rx = 54; ry = 42 }
+  else if (kind === 32) { rx = 50; ry = 42 }
+  else if (kind === 29) { rx = 58; ry = 30 }
+  else if (kind === 28) { rx = 38; ry = 34 }
+  else if (kind === 14 || kind === 15) { rx = 30; ry = 40 }
+  ctx.beginPath()
+  ctx.ellipse(0, 2, rx, ry, 0, 0, Math.PI * 2)
+  ctx.fillStyle = '#F5D49B'
+  ctx.fill()
+  ctx.strokeStyle = '#E8AC62'
+  ctx.lineWidth = 2
+  ctx.stroke()
 }
 
 function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void {

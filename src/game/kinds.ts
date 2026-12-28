@@ -147,8 +147,12 @@ export function isRoadVehicle(kind: number): boolean {
   return kind === K_SCOOTER || kind === K_CAR || kind === K_BUS || kind === K_TAXI || kind === K_VAN || kind === K_BIKE || kind === K_POLICE || kind === K_SWATVAN
 }
 
+export function isFood(kind: number): boolean {
+  return kind >= 51 && kind <= 59
+}
+
 export function isMinorRemain(kind: number): boolean {
-  return isMobile(kind) || kind === K_STOOL || kind === K_JAR
+  return isMobile(kind) || kind === K_STOOL || kind === K_JAR || isFood(kind)
 }
 
 export function isMobile(kind: number): boolean {

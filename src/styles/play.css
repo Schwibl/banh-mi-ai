@@ -67,18 +67,19 @@
 }
 .chaos:hover { background: var(--color-surface-hover); }
 .shop { display: flex; flex-direction: column; gap: 14px; min-width: 0; min-height: 0; }
-.shop-group { padding: 14px; display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; overflow: auto; position: relative; }
+.shop-group { padding: 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; overflow: hidden; position: relative; }
 .shop-cue {
   pointer-events: none;
-  position: sticky;
-  bottom: 0;
+  position: relative;
+  flex: none;
   z-index: 2;
-  margin-top: auto;
+  margin-top: 0;
+  background: inherit;
 }
 .shop-fade {
   pointer-events: none;
-  height: 42px;
-  margin-bottom: -42px;
+  height: 16px;
+  margin-bottom: 0;
   background: linear-gradient(180deg, transparent, rgba(255, 248, 236, 0.92));
 }
 .shop-hint {
@@ -86,16 +87,18 @@
   font-size: 12px;
   font-weight: 800;
   color: #5C4432;
-  padding: 6px 0 2px;
-  background: linear-gradient(180deg, transparent, rgba(255, 248, 236, 0.96));
+  padding: 6px 8px 4px;
+  background: rgba(255, 248, 236, 0.96);
+  border-radius: 12px;
 }
 .shop-group.click { background: var(--color-surface-click); }
 .shop-group.auto { background: var(--color-surface-auto); }
 .shop-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .shop h2 { font-size: 21px; line-height: 1.1; }
-.shop-items { display: flex; flex-direction: column; gap: 12px; }
+.shop-items { display: flex; flex-direction: column; gap: 12px; flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 28px; scroll-padding-bottom: 28px; }
 .upgrade {
   width: 100%;
+  flex: none;
   text-align: left;
   display: grid;
   grid-template-columns: 54px minmax(0, 1fr);

@@ -71,7 +71,7 @@ describe('entity click rules', () => {
     const w = boot(1)
     let target = -1
     for (let i = 0; i < w.count; i++) {
-      if (w.state[i] === ST_LIVE) { target = i; break }
+      if (w.state[i] === ST_LIVE && w.kind[i] === 11) { target = i; break }
     }
     expect(target).toBeGreaterThanOrEqual(0)
     const id = w.id[target]
@@ -107,7 +107,7 @@ describe('entity click rules', () => {
     save.run.total = 40
     save.run.autoBps = 8
     save.run.clickPower = 3
-    const w = boot(1)
+    const w = boot(2)
     const cues: { x: number; y: number; word: number }[] = []
     for (let n = 0; n < 40; n++) stepWorld(w, 0.1, cues)
     expect(enemyHarmless()).toBe(0)
