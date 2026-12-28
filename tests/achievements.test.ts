@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest'
+import { ACHIEVEMENTS, evaluateAchievements, hasAch } from '../src/game/achievements'
+import { buyUpgrade } from '../src/game/actions'
+import { emptySave } from '../src/game/state'
+
+describe('achievements', () => {
+  it('unlocks first click and click milestones', () => {
+    const first = evaluateAchievements(0, {
+      clicks: 1, level: 1, clickPower: 1, autoBps: 0, rate: 1, destruction: 0, chaos: 0, won: false, boughtClick: false, boughtAuto: false
+    })
+    expect(first.unlocked).toContain('first')
+    const later = evaluateAchievements(first.bits, {
+      clicks: 50, level: 1, clickPower: 1, autoBps: 0, rate: 1, destruction: 0, chaos: 0, won: false, boughtClick: false, boughtAuto: false
+    })
+    expect(later.unlocked).toContain('clicks50')
+    expect(hasAch(later.bits, 'first')).toBe(true)
+  })
+
+  it('unlocks upgrade, destruction, speed, and win flags', () => {
+    const result = evaluateAchievements(0, {
+      clicks: 10, level: 15, clickPower: 40, autoBps: 10, rate: 1000, destruction: 0.8, chaos: 8, won: true, boughtClick: true, boughtAuto: true
+    })
+    for (const id of ['upgrade', 'auto', 'destroy', 'speed', 'power', 'win', 'crumb', 'level15'] as const) {
+      expect(result.unlocked).toContain(id)
+    }
+  })
+
+  it('does not grant the same achievement twice', () => {
+    const once = evaluateAchievements(0, {
+      clicks: 1, level: 2, clickPower: 1, autoBps: 0, rate: 1, destruction: 0, chaos: 0, won: false, boughtClick: false, boughtAuto: false
+    })
+    const twice = evaluateAchievements(once.bits, {
+      clicks: 1, level: 2, clickPower: 1, autoBps: 0, rate: 1, destruction: 0, chaos: 0, won: false, boughtClick: false, boughtAuto: false
+    })
+    expect(twice.unlocked).toEqual([])
+  })
+
+  it('grants the click upgrade achievement on purchase', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    save.run.total = 1000
+    const unlocked = buyUpgrade(save, 0, 0)
+    expect(unlocked).toContain('upgrade')
+    expect(ACHIEVEMENTS.length).toBeGreaterThan(10)
+  })
+})

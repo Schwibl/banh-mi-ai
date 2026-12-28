@@ -1,0 +1,40 @@
+@media (max-width: 999px) {
+  .hud { grid-template-columns: 1fr 1.5fr; gap: 8px; margin-bottom: 12px; }
+  .total { padding: 7px 10px; gap: 6px; }
+  .total svg { width: 36px; height: 32px; }
+  .total strong { font-size: 24px; }
+  .progress-panel { padding: 8px 10px; gap: 6px; }
+  .progress-top { font-size: 12px; gap: 4px; flex-wrap: wrap; }
+  .mono { font-size: 12px; }
+  .label { font-size: 12px; }
+  .play-grid { grid-template-columns: 1fr; gap: 14px; }
+  .scene-column { gap: 10px; }
+  .scene { flex: none; width: 100%; aspect-ratio: 600 / 640; min-height: 0; border-radius: 22px; }
+  .scene-actions button { padding: 5px 8px; font-size: 14px; }
+  .shop { gap: 12px; }
+  .shop-group { padding: 10px; gap: 10px; overflow: visible; }
+  .shop-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shop h2 { font-size: 19px; }
+  .upgrade { grid-template-columns: 1fr; padding: 9px; gap: 5px; height: 100%; }
+  .up-icon { display: none; }
+  .up-name { font-size: 14px; }
+  .up-effect { font-size: 12px; }
+  .up-buy { flex-wrap: wrap; font-size: 12px; }
+}
+@media (max-width: 599px) {
+  .total { padding: 7px 8px; gap: 4px; }
+  .total svg { display: none; }
+  .total strong { font-size: 23px; }
+  .progress-top { display: grid; grid-template-columns: 1fr; gap: 1px; }
+  .progress-panel { padding: 5px 10px; gap: 3px; }
+  .brand { font-size: 20px; }
+  .brand svg { width: 40px; height: 32px; }
+  .hud { grid-template-columns: 1fr 1.35fr; }
+  .topbar { grid-template-columns: 1fr; }
+  .settings { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .level-chip { grid-column: 1; }
+}
+@media (min-width: 600px) and (max-width: 999px) {
+  .scene { aspect-ratio: 1200 / 720; }
+  .cover-art { max-width: 460px; max-height: 380px; }
+}

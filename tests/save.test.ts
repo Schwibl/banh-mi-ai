@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest'
+import { decodeSave, encodeSave, encodedByteLength } from '../src/game/save-codec'
+import { emptySave } from '../src/game/state'
+import { grantAch } from '../src/game/achievements'
+
+describe('binary save codec', () => {
+  it('round trips name, language, run, achievements, and scores', () => {
+    const save = emptySave(true)
+    save.lang = 'ru'
+    save.reduced = true
+    save.name = 'Шеф Бот'
+    save.achievements = grantAch(0, 'first')
+    save.hasRun = true
+    save.run.level = 4
+    save.run.total = 1234.5
+    save.run.clickPower = 7
+    save.run.autoBps = 22
+    save.run.clicks = 90
+    save.run.elapsedMs = 45000
+    save.run.peakBps = 31
+    save.run.upgrades[0] = 3
+    save.scores = [{ name: 'Шеф Бот', clearMs: 900000, peakBps: 50000, clicks: 800, date: 1700000000000, total: 999999 }]
+    const packed = encodeSave(save)
+    const loaded = decodeSave(packed, false, 1)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.lang).toBe('ru')
+    expect(loaded?.name).toBe('Шеф Бот')
+    expect(loaded?.hasRun).toBe(true)
+    expect(loaded?.run.level).toBe(4)
+    expect(loaded?.run.total).toBeCloseTo(1234.5)
+    expect(loaded?.run.upgrades[0]).toBe(3)
+    expect(loaded?.scores[0].clicks).toBe(800)
+    expect(loaded?.achievements).toBe(save.achievements)
+  })
+
+  it('rejects a tampered payload', () => {
+    const save = emptySave(false)
+    save.name = 'Chef'
+    const packed = encodeSave(save)
+    const broken = packed.slice(0, -2) + 'aa'
+    expect(decodeSave(broken, false, 1)).toBeNull()
+  })
+
+  it('keeps the active save compact', () => {
+    const save = emptySave(false)
+    save.name = 'Chef Bot'
+    save.hasRun = true
+    save.run.level = 8
+    save.run.total = 250000
+    const packed = encodeSave(save)
+    expect(encodedByteLength(packed)).toBeLessThan(220)
+    expect(packed.length).toBeLessThan(320)
+  })
+})
