@@ -3,8 +3,9 @@ import { fromBase64Url, Reader, toBase64Url, Writer } from './codec-bytes'
 import { validSave } from './save-check'
 import { emptyRun, emptySave, type SaveState, type ScoreRow } from './state'
 import { UPGRADES } from './upgrades'
+import { migrateV2 } from './save-migrate'
 
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 export const SAVE_KEY = 'bm1'
 
 function writeRun(w: Writer, save: SaveState): void {
@@ -17,8 +18,19 @@ function writeRun(w: Writer, save: SaveState): void {
   w.u32(r.elapsedMs)
   w.f32(r.peakBps)
   w.f32(r.peakDest)
+  w.u32(r.bakes)
+  w.u8(Math.min(255, r.levelBakes))
   w.u8(r.upgrades.length)
   w.bytes(r.upgrades)
+  let n = 0
+  for (let i = 0; i < r.deadIds.length; i++) if (r.deadIds[i]) n++
+  w.u8(Math.min(255, n))
+  let wrote = 0
+  for (let i = 0; i < r.deadIds.length && wrote < 255; i++) {
+    if (!r.deadIds[i]) continue
+    w.u8(i)
+    wrote++
+  }
 }
 
 function readRun(r: Reader, now: number) {
@@ -31,10 +43,17 @@ function readRun(r: Reader, now: number) {
   run.elapsedMs = r.u32()
   run.peakBps = r.f32()
   run.peakDest = r.f32()
+  run.bakes = r.u32()
+  run.levelBakes = r.u8()
   const n = r.u8()
   const ups = r.bytes(n)
   run.upgrades = new Uint8Array(UPGRADES.length)
   run.upgrades.set(ups.subarray(0, UPGRADES.length))
+  const dn = r.u8()
+  for (let i = 0; i < dn; i++) {
+    const id = r.u8()
+    if (id < run.deadIds.length) run.deadIds[id] = 1
+  }
   return run
 }
 
@@ -58,8 +77,23 @@ function readScore(r: Reader): ScoreRow {
   }
 }
 
+function readHeader(r: Reader, reduced: boolean): SaveState {
+  const flags = r.u8()
+  const save = emptySave(reduced)
+  save.lang = flags & 1 ? 'ru' : 'en'
+  save.reduced = (flags & 2) !== 0
+  save.hasRun = (flags & 4) !== 0
+  save.name = r.utf8()
+  save.achievements = r.u32()
+  const n = r.u8()
+  if (n > 10) throw new Error('scores')
+  save.scores = []
+  for (let i = 0; i < n; i++) save.scores.push(readScore(r))
+  return save
+}
+
 export function encodeSave(save: SaveState): string {
-  const w = new Writer(1024)
+  const w = new Writer(2048)
   w.u8(0x42)
   w.u8(0x4D)
   w.u8(SAVE_VERSION)
@@ -93,18 +127,10 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
     if ((got >>> 0) !== crc32(body)) return null
     const r = new Reader(body)
     if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
-    if (r.u8() !== SAVE_VERSION) return null
-    const flags = r.u8()
-    const save = emptySave(reduced)
-    save.lang = flags & 1 ? 'ru' : 'en'
-    save.reduced = (flags & 2) !== 0
-    save.hasRun = (flags & 4) !== 0
-    save.name = r.utf8()
-    save.achievements = r.u32()
-    const n = r.u8()
-    if (n > 10) return null
-    save.scores = []
-    for (let i = 0; i < n; i++) save.scores.push(readScore(r))
+    const ver = r.u8()
+    if (ver === 2) return decodeV2(r, reduced, now)
+    if (ver !== SAVE_VERSION) return null
+    const save = readHeader(r, reduced)
     if (save.hasRun) save.run = readRun(r, now)
     if (r.pos !== body.length) return null
     if (!validSave(save)) return null
@@ -112,6 +138,40 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
   } catch {
     return null
   }
+}
+
+function decodeV2(r: Reader, reduced: boolean, now: number): SaveState | null {
+  const save = readHeader(r, reduced)
+  let level = 1
+  let total = 0
+  let clickPower = 1
+  let autoBps = 0
+  let clicks = 0
+  let elapsedMs = 0
+  let peakBps = 0
+  let peakDest = 0
+  let upgrades = new Uint8Array(40)
+  if (save.hasRun) {
+    level = r.u8()
+    total = r.f64()
+    clickPower = r.f64()
+    autoBps = r.f64()
+    clicks = r.u32()
+    elapsedMs = r.u32()
+    peakBps = r.f32()
+    peakDest = r.f32()
+    const n = r.u8()
+    upgrades = new Uint8Array(r.bytes(n))
+  }
+  return migrateV2({
+    lang: save.lang,
+    reduced: save.reduced,
+    name: save.name,
+    achievements: save.achievements,
+    hasRun: save.hasRun,
+    scores: save.scores,
+    level, total, clickPower, autoBps, clicks, elapsedMs, peakBps, peakDest, upgrades
+  }, now)
 }
 
 export function encodedByteLength(text: string): number {

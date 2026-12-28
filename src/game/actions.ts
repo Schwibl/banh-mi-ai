@@ -17,7 +17,7 @@ function achCtx(save: SaveState, now: number, extra: Partial<{ boughtClick: bool
     clickPower: run.clickPower,
     autoBps: run.autoBps,
     rate: currentRate(run, now),
-    destruction: extra.destruction ?? 0,
+    destruction: extra.destruction ?? run.peakDest,
     chaos: extra.chaos ?? 0,
     won: extra.won ?? false,
     boughtClick: extra.boughtClick ?? run.upgrades.some((n, i) => n > 0 && UPGRADES[i].kind === 'click'),
@@ -31,20 +31,24 @@ function applyAch(save: SaveState, now: number, extra: Parameters<typeof achCtx>
   return result.unlocked
 }
 
-export function applyClick(save: SaveState, now: number, chaosCount: number, destruction: number): ActionResult {
+export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
   const run = save.run
-  run.total += run.clickPower
+  run.total += Math.max(1, points) * run.clickPower
   run.clicks++
+  if (baked) {
+    run.bakes++
+    run.levelBakes++
+  }
   run.clickHead = recordClick(run.clickTimes, run.clickHead, now)
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }
 
-export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number, destruction: number): ActionResult {
+export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
   run.total += run.autoBps * (dt / 1000)
@@ -52,7 +56,7 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }
 
@@ -70,17 +74,20 @@ export function buyUpgrade(save: SaveState, index: number, now: number): AchId[]
   return applyAch(save, now, { boughtClick: def.kind === 'click', boughtAuto: def.kind === 'auto' })
 }
 
-export function applyChaos(save: SaveState, now: number, chaosCount: number, destruction: number): ActionResult | null {
+export function applyChaos(save: SaveState, now: number, chaosCount: number, hits: number, baked: number): ActionResult | null {
   if (now < save.run.chaosReadyAt) return null
+  if (hits <= 0) return null
   save.run.chaosReadyAt = now + 8000
-  save.run.total += save.run.clickPower * 5
+  save.run.total += save.run.clickPower * Math.max(1, hits)
   save.run.clicks++
+  save.run.bakes += baked
+  save.run.levelBakes += baked
   save.run.clickHead = recordClick(save.run.clickTimes, save.run.clickHead, now)
   const rate = currentRate(save.run, now)
   if (rate > save.run.peakBps) save.run.peakBps = rate
   const peak = latchDestruction(save.run, now)
   const advanced = tryAdvance(save.run, now)
-  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: Math.max(destruction, peak), won: advanced === 'win' })
+  const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }
 

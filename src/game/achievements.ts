@@ -6,10 +6,10 @@ export type AchId =
   | 'auto'
   | 'chaos'
   | 'level2'
+  | 'level4'
   | 'level6'
+  | 'level8'
   | 'level10'
-  | 'level15'
-  | 'level20'
   | 'destroy'
   | 'speed'
   | 'power'
@@ -18,7 +18,7 @@ export type AchId =
 
 export const ACHIEVEMENTS: AchId[] = [
   'first', 'clicks50', 'clicks500', 'upgrade', 'auto', 'chaos',
-  'level2', 'level6', 'level10', 'level15', 'level20',
+  'level2', 'level4', 'level6', 'level8', 'level10',
   'destroy', 'speed', 'power', 'win', 'crumb'
 ]
 
@@ -64,13 +64,13 @@ export function evaluateAchievements(bits: number, ctx: AchContext): { bits: num
   tryGrant('auto', ctx.boughtAuto)
   tryGrant('chaos', ctx.chaos >= 1)
   tryGrant('level2', ctx.level >= 2)
+  tryGrant('level4', ctx.level >= 4)
   tryGrant('level6', ctx.level >= 6)
+  tryGrant('level8', ctx.level >= 8)
   tryGrant('level10', ctx.level >= 10)
-  tryGrant('level15', ctx.level >= 15)
-  tryGrant('level20', ctx.level >= 20)
   tryGrant('destroy', ctx.destruction >= 0.7)
-  tryGrant('speed', ctx.rate >= 1000)
-  tryGrant('power', ctx.clickPower >= 40)
+  tryGrant('speed', ctx.rate >= 400)
+  tryGrant('power', ctx.clickPower >= 20)
   tryGrant('win', ctx.won)
   tryGrant('crumb', ctx.chaos >= 8)
   return { bits, unlocked }

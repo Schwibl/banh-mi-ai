@@ -1,5 +1,5 @@
 const MAX = 160
-const COLORS = ['#F5C982', '#FFADC0', '#CDB9EB', '#BDE5A8', '#C9E8F2', '#FFE99C']
+const COLORS = ['#F5C982', '#E8AC62', '#BDE5A8', '#C99B76', '#F5C982', '#BDE5A8']
 
 export type ParticlePool = {
   x: Float32Array

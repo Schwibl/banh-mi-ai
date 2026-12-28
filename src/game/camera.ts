@@ -1,0 +1,139 @@
+import { camOf, isSwap, mapOf, type CamRect } from './maps'
+import type { World } from './world'
+
+export type CamAnim = {
+  active: boolean
+  swap: boolean
+  t: number
+  dur: number
+  from: CamRect
+  to: CamRect
+  fromMap: number
+  toMap: number
+  cover: number
+}
+
+export function createCam(): CamAnim {
+  return {
+    active: false,
+    swap: false,
+    t: 0,
+    dur: 1.4,
+    from: camOf(1),
+    to: camOf(1),
+    fromMap: 1,
+    toMap: 1,
+    cover: 0
+  }
+}
+
+export function easeCam(t: number): number {
+  const x = t < 0 ? 0 : t > 1 ? 1 : t
+  return x * x * (3 - 2 * x)
+}
+
+export function startCam(anim: CamAnim, fromLevel: number, toLevel: number, reduced: boolean): void {
+  anim.active = true
+  anim.swap = isSwap(fromLevel, toLevel)
+  anim.t = 0
+  anim.dur = reduced ? 0.2 : anim.swap ? 1.8 : 1.4
+  anim.from = camOf(fromLevel)
+  anim.to = camOf(toLevel)
+  anim.fromMap = mapOf(fromLevel)
+  anim.toMap = mapOf(toLevel)
+  anim.cover = 0
+}
+
+export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0): boolean {
+  if (!anim.active) return false
+  anim.t += dt
+  const u = Math.min(1, anim.t / anim.dur)
+  const e = easeCam(u)
+  if (anim.swap) {
+    anim.cover = u < 0.45 ? u / 0.45 : u > 0.55 ? (1 - u) / 0.45 : 1
+    if (u >= 0.5) {
+      w.mapId = anim.toMap
+      applyRect(w, anim.to, 1)
+    } else {
+      applyRect(w, anim.from, 1 + e * 0.2)
+    }
+  } else {
+    lerpRect(w, anim.from, anim.to, e)
+  }
+  fitView(w, cssW, cssH)
+  if (u >= 1) {
+    anim.active = false
+    anim.cover = 0
+    w.mapId = anim.toMap
+    applyRect(w, anim.to, 1)
+    fitView(w, cssW, cssH)
+    return true
+  }
+  return false
+}
+
+export function applyCam(w: World, level: number, drift: number, cssW = 0, cssH = 0): void {
+  const cam = camOf(level)
+  applyRect(w, cam, 1 + Math.min(0.03, drift))
+  fitView(w, cssW, cssH)
+}
+
+export function fitView(w: World, cssW: number, cssH: number): void {
+  if (cssW < 2 || cssH < 2) return
+  if (w.camH <= w.camW * 1.05) return
+  const aspect = cssW / cssH
+  let width = w.camW
+  let height = w.camH
+  if (width / height < aspect) width = height * aspect
+  else height = width / aspect
+  width = Math.min(1412, width)
+  height = Math.min(794, height)
+  const cx = w.camX + w.camW / 2
+  const cy = w.camY + w.camH / 2
+  w.camW = width
+  w.camH = height
+  w.camX = Math.max(14, Math.min(14 + 1412 - width, cx - width / 2))
+  w.camY = Math.max(91, Math.min(91 + 794 - height, cy - height / 2))
+}
+
+function applyRect(w: World, cam: CamRect, zoomOut: number): void {
+  const cx = cam.x + cam.w / 2
+  const cy = cam.y + cam.h / 2
+  w.camW = cam.w * zoomOut
+  w.camH = cam.h * zoomOut
+  w.camX = cx - w.camW / 2
+  w.camY = cy - w.camH / 2
+}
+
+function lerpRect(w: World, a: CamRect, b: CamRect, t: number): void {
+  const acx = a.x + a.w / 2
+  const acy = a.y + a.h / 2
+  const bcx = b.x + b.w / 2
+  const bcy = b.y + b.h / 2
+  const aw = a.w
+  const bw = b.w
+  const ah = a.h
+  const bh = b.h
+  const wdt = aw * Math.pow(bw / aw, t)
+  const hgt = ah * Math.pow(bh / ah, t)
+  const cx = acx + (bcx - acx) * t
+  const cy = acy + (bcy - acy) * t
+  w.camW = wdt
+  w.camH = hgt
+  w.camX = cx - wdt / 2
+  w.camY = cy - hgt / 2
+}
+
+export function worldToScreen(w: World, x: number, y: number, cssW: number, cssH: number): { x: number; y: number; s: number } {
+  const s = Math.max(cssW / w.camW, cssH / w.camH)
+  const ox = (cssW - w.camW * s) / 2
+  const oy = (cssH - w.camH * s) / 2
+  return { x: ox + (x - w.camX) * s, y: oy + (y - w.camY) * s, s }
+}
+
+export function screenToWorld(w: World, sx: number, sy: number, cssW: number, cssH: number): { x: number; y: number } {
+  const s = Math.max(cssW / w.camW, cssH / w.camH)
+  const ox = (cssW - w.camW * s) / 2
+  const oy = (cssH - w.camH * s) / 2
+  return { x: w.camX + (sx - ox) / s, y: w.camY + (sy - oy) / s }
+}
