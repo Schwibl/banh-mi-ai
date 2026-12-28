@@ -4,7 +4,8 @@ import { resetWorld, liveInside } from '../src/game/spawn'
 import { damageAt } from '../src/game/combat'
 import { stepWorld } from '../src/game/step'
 import { applyCam, camProgress, createCam, startCam, stepCam, swapReady } from '../src/game/camera'
-import { ST_LIVE, minLive, isRoadVehicle, K_PARKED } from '../src/game/kinds'
+import { ST_LIVE, minLive, isRoadVehicle, K_PARKED, K_MOON, K_PLANET, K_SAT } from '../src/game/kinds'
+import { compactGone } from '../src/game/world'
 import { replenish } from '../src/game/replenish'
 import { onWater } from '../src/game/land'
 import { map2Water } from '../src/game/water-mask'
@@ -120,5 +121,49 @@ describe('audit blockers', () => {
       expect(w.x[i]).toBeGreaterThanOrEqual(220)
       expect(w.x[i]).toBeLessThanOrEqual(1220)
     }
+  })
+
+  it('anchors Moon and planet hitboxes and keeps L7 satellites in the Earth viewport', () => {
+    for (const level of [7, 8]) {
+      const w = boot(level, false)
+      applyCam(w, level, 0, 1044, 620)
+      const homes = []
+      for (let i = 0; i < w.count; i++) {
+        if (w.kind[i] === K_MOON || w.kind[i] === K_PLANET) homes.push({ id: w.id[i], x: w.homeX[i], y: w.homeY[i] })
+      }
+      expect(homes.length).toBeGreaterThan(0)
+      const cues: { x: number; y: number; word: number }[] = []
+      for (let n = 0; n < 80; n++) stepWorld(w, 0.05, cues)
+      for (const home of homes) {
+        let found = -1
+        for (let i = 0; i < w.count; i++) if (w.id[i] === home.id) found = i
+        expect(found).toBeGreaterThanOrEqual(0)
+        expect(Math.abs(w.x[found] - home.x)).toBeLessThan(0.01)
+        expect(Math.abs(w.y[found] - home.y)).toBeLessThan(0.01)
+      }
+    }
+    const l7 = boot(7, false)
+    applyCam(l7, 7, 0, 1044, 620)
+    const cues: { x: number; y: number; word: number }[] = []
+    for (let n = 0; n < 120; n++) stepWorld(l7, 0.05, cues)
+    let sats = 0
+    for (let i = 0; i < l7.count; i++) {
+      if (l7.kind[i] !== K_SAT || l7.state[i] > 1) continue
+      sats++
+      expect(l7.x[i]).toBeGreaterThanOrEqual(l7.camX)
+      expect(l7.x[i]).toBeLessThanOrEqual(l7.camX + l7.camW)
+      expect(l7.y[i]).toBeGreaterThanOrEqual(l7.camY)
+      expect(l7.y[i]).toBeLessThanOrEqual(l7.camY + l7.camH)
+    }
+    expect(sats).toBeGreaterThan(0)
+  })
+
+  it('keeps hover across compactGone when the hovered entity stays', () => {
+    const w = boot(2)
+    w.hover = 1
+    const id = w.id[1]
+    compactGone(w)
+    expect(w.hover).toBeGreaterThanOrEqual(0)
+    expect(w.id[w.hover]).toBe(id)
   })
 })

@@ -1,5 +1,6 @@
 import { worldToScreen } from '../game/camera'
-import { K_BRIDGE, K_CAFE, K_PALM, K_STAND, K_STOVE, K_TREE, ST_DEAD, ST_GONE, ST_POP } from '../game/kinds'
+import { K_BRIDGE, K_CAFE, K_MOON, K_PALM, K_PLANET, K_STAND, K_STOVE, K_TREE, ST_DEAD, ST_GONE, ST_POP } from '../game/kinds'
+import { map2Water } from '../game/water-mask'
 import type { World } from '../game/world'
 
 export function paintAmbient(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean): void {
@@ -9,7 +10,7 @@ export function paintAmbient(ctx: CanvasRenderingContext2D, w: World, cssW: numb
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] === ST_GONE || w.state[i] === ST_DEAD || w.state[i] === ST_POP) continue
     const kind = w.kind[i]
-    if (kind !== K_PALM && kind !== K_TREE && kind !== K_STAND && kind !== K_CAFE && kind !== K_STOVE && kind !== K_BRIDGE) continue
+    if (kind !== K_PALM && kind !== K_TREE && kind !== K_STAND && kind !== K_CAFE && kind !== K_STOVE && kind !== K_BRIDGE && kind !== K_MOON && kind !== K_PLANET) continue
     const p = worldToScreen(w, w.x[i], w.y[i], cssW, cssH)
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     ctx.save()
@@ -17,6 +18,7 @@ export function paintAmbient(ctx: CanvasRenderingContext2D, w: World, cssW: numb
     ctx.scale(Math.max(0.5, Math.min(1.4, p.s)), Math.max(0.5, Math.min(1.4, p.s)))
     if (kind === K_PALM || kind === K_TREE) paintFrond(ctx, w.time, i, kind === K_PALM)
     else if (kind === K_BRIDGE) paintPuff(ctx, w.time)
+    else if (kind === K_MOON || kind === K_PLANET) paintPulse(ctx, w.time, i, kind === K_MOON)
     else paintSteam(ctx, w.time, i)
     ctx.restore()
   }
@@ -60,19 +62,36 @@ function paintPuff(ctx: CanvasRenderingContext2D, t: number): void {
   }
 }
 
+function paintPulse(ctx: CanvasRenderingContext2D, t: number, i: number, moon: boolean): void {
+  const u = 0.5 + 0.5 * Math.sin(t * 1.8 + i)
+  ctx.beginPath()
+  ctx.ellipse(0, 0, (moon ? 30 : 24) + u * 4, (moon ? 30 : 24) + u * 4, 0, 0, Math.PI * 2)
+  ctx.strokeStyle = moon ? 'rgba(243,230,207,' + (0.35 + u * 0.35) + ')' : 'rgba(205,185,235,' + (0.35 + u * 0.35) + ')'
+  ctx.lineWidth = 2.4
+  ctx.stroke()
+}
+
 function paintWaves(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number): void {
   ctx.save()
   ctx.strokeStyle = 'rgba(255,248,236,0.55)'
   ctx.lineWidth = 2
   for (let n = 0; n < 4; n++) {
-    ctx.beginPath()
-    for (let x = 900; x <= 1400; x += 16) {
+    let drawing = false
+    for (let x = 900; x <= 1400; x += 8) {
       const y = 430 + n * 70 + Math.sin(w.time * 1.4 + x * 0.02 + n) * 6
+      if (!map2Water(x, y)) {
+        if (drawing) ctx.stroke()
+        drawing = false
+        continue
+      }
       const p = worldToScreen(w, x, y, cssW, cssH)
-      if (x === 900) ctx.moveTo(p.x, p.y)
-      else ctx.lineTo(p.x, p.y)
+      if (!drawing) {
+        ctx.beginPath()
+        ctx.moveTo(p.x, p.y)
+        drawing = true
+      } else ctx.lineTo(p.x, p.y)
     }
-    ctx.stroke()
+    if (drawing) ctx.stroke()
   }
   ctx.restore()
 }

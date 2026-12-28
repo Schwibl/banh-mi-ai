@@ -22,7 +22,10 @@ export function stepMotion(w: World, dt: number): void {
     if (kind === K_PARKED) continue
     if (isRoadVehicle(kind) || kind === 33 || kind === 37 || kind === K_JET || kind === K_FIGHTER) {
       drive(w, i, dt)
-    } else if (kind === K_PLANET || kind === K_MOON || kind === K_SAT || kind === K_DREAD || kind === K_UFO) {
+    } else if (kind === K_PLANET || kind === K_MOON) {
+      w.x[i] = w.homeX[i]
+      w.y[i] = w.homeY[i]
+    } else if (kind === K_SAT || kind === K_DREAD || kind === K_UFO) {
       orbit(w, i, dt)
     } else if (kind === K_STAR && w.mapId === 4) {
       const a = w.time * 0.08
@@ -73,18 +76,11 @@ function orbit(w: World, i: number, dt: number): void {
   let cy = w.homeY[i]
   let rx = 28 + (i % 7) * 6
   let ry = 16 + (i % 5) * 4
-  if (w.mapId === 3) {
-    if (w.kind[i] === K_MOON) {
-      cx = 820
-      cy = 440
-      rx = 78 + (i % 4) * 14
-      ry = 46 + (i % 3) * 10
-    } else {
-      cx = 190
-      cy = 480
-      rx = 110 + (i % 6) * 26
-      ry = 64 + (i % 5) * 14
-    }
+  if (w.mapId === 3 && w.kind[i] === K_SAT) {
+    cx = 820
+    cy = 440
+    rx = 62 + (i % 4) * 10
+    ry = 36 + (i % 3) * 8
   }
   w.x[i] = cx + Math.cos(a) * rx
   w.y[i] = cy + Math.sin(a) * ry

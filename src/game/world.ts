@@ -119,13 +119,15 @@ export function findId(w: World, id: number): number {
 
 export function compactGone(w: World): void {
   let n = 0
+  let hover = -1
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] === ST_GONE) continue
     if (n !== i) copyEnt(w, i, n)
+    if (i === w.hover) hover = n
     n++
   }
   w.count = n
-  w.hover = -1
+  w.hover = hover
 }
 
 function copyEnt(w: World, from: number, to: number): void {

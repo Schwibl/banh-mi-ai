@@ -13,15 +13,19 @@ export function collectRemains(w: World): void {
       if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i]) && w.hitT[i] > 3) w.state[i] = ST_GONE
     }
   } else {
-    let oldest = -1
-    let oldestT = -1
-    for (let i = 0; i < w.count; i++) {
-      if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i]) && w.hitT[i] > oldestT) {
-        oldestT = w.hitT[i]
-        oldest = i
+    while (minorDead > 12) {
+      let oldest = -1
+      let oldestT = -1
+      for (let i = 0; i < w.count; i++) {
+        if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i]) && w.hitT[i] > oldestT) {
+          oldestT = w.hitT[i]
+          oldest = i
+        }
       }
+      if (oldest < 0) break
+      w.state[oldest] = ST_GONE
+      minorDead--
     }
-    if (oldest >= 0) w.state[oldest] = ST_GONE
   }
   compactGone(w)
 }
