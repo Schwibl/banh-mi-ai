@@ -91,9 +91,12 @@ function shopGroup(kind: string, titleId: string, itemsId: string): HTMLElement 
   head.append(h)
   const items = el('div', 'shop-items')
   items.id = itemsId
+  const cue = el('div', 'shop-cue')
   const fade = el('div', 'shop-fade')
   fade.setAttribute('aria-hidden', 'true')
-  g.append(head, items, fade)
+  const hint = el('div', 'shop-hint')
+  cue.append(fade, hint)
+  g.append(head, items, cue)
   return g
 }
 

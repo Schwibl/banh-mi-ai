@@ -83,10 +83,24 @@ function fill(id: string, kind: 'click' | 'auto', lang: Lang, run: RunState): vo
       group.append(hint)
     }
     hint.textContent = t(lang, 'scrollHint')
-    hint.toggleAttribute('hidden', group.scrollHeight <= group.clientHeight + 4)
+    syncCue(group)
+    if (!group.dataset.cue) {
+      group.dataset.cue = '1'
+      group.addEventListener('scroll', () => syncCue(group))
+    }
   }
   if (focused) {
     const node = host.querySelector<HTMLElement>('[data-upgrade="' + focused + '"]')
     if (node) node.focus({ preventScroll: true })
   }
+}
+
+function syncCue(group: HTMLElement): void {
+  const more = group.scrollHeight > group.clientHeight + 4
+  const atBottom = group.scrollTop + group.clientHeight >= group.scrollHeight - 8
+  const show = more && !atBottom
+  const hint = group.querySelector('.shop-hint')
+  const fade = group.querySelector('.shop-fade')
+  if (hint) hint.toggleAttribute('hidden', !show)
+  if (fade) fade.toggleAttribute('hidden', !show)
 }

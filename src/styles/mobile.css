@@ -23,6 +23,12 @@
   .up-effect { font-size: 12px; }
   .up-buy { flex-wrap: wrap; font-size: 12px; }
 }
+@media (max-width: 379px) {
+  .settings { flex-wrap: nowrap; gap: 4px; }
+  #menuBtn { white-space: nowrap; padding: 4px 8px; font-size: 12px; }
+  .motion { padding: 4px 6px; font-size: 11px; }
+  .segmented button { padding: 3px 6px; }
+}
 @media (max-width: 599px) {
   .app { padding: 6px 10px 12px; }
   .topbar { gap: 4px; margin-bottom: 6px; min-height: 0; }
@@ -37,7 +43,7 @@
   .score-table, .score-table tbody, .score-table tr, .score-table td { display: block; width: 100%; }
   .score-table thead { display: none; }
   .score-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; margin: 0 0 6px; padding: 6px 8px; border: 2px solid var(--color-border-default); border-radius: 14px; background: var(--color-bg-page); }
-  .score-table td { padding: 0; background: transparent; overflow: visible; white-space: normal; text-overflow: clip; border-radius: 0; }
+  .score-table td { padding: 0; background: transparent; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 0; max-width: 100%; }
   .score-table td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 800; color: var(--color-text-secondary); }
   .score-table td:first-child { grid-column: 1 / 3; font-weight: 900; }
   .score-table td:last-child { text-align: left; }

@@ -41,7 +41,7 @@
   gap: 18px;
   min-width: 0;
 }
-.cover-right h2 { font-size: 34px; line-height: 1.08; }
+.cover-right h2 { font-size: 34px; line-height: 1.08; overflow-wrap: anywhere; }
 .cover-right p { font-size: 17px; line-height: 1.5; color: var(--color-text-secondary); }
 .field { display: flex; flex-direction: column; gap: 8px; font-size: 16px; font-weight: 900; }
 input {
@@ -69,9 +69,11 @@ input::placeholder { color: var(--color-text-secondary); opacity: 1; }
   max-width: 100%;
 }
 .win h1 { font-size: clamp(38px, 4.3vw, 64px); }
+.win h2 { overflow-wrap: anywhere; word-break: break-word; }
 table { width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 15px; table-layout: fixed; }
 th { text-align: left; font-size: 12px; color: var(--color-text-secondary); padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
-td { padding: 10px 8px; background: var(--color-bg-page); overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-word; }
+td { padding: 8px; background: var(--color-bg-page); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-table td:first-child, .score-table th:first-child { width: 34%; max-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .win .cover-right { overflow: auto; max-height: 100%; }
 #winTable { overflow: visible; }
 td:first-child { border-radius: 12px 0 0 12px; }
