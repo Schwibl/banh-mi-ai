@@ -57,14 +57,14 @@ function pick(level: number, chaos: boolean, count: number): string[] {
 
 export function spawnStickers(pool: StickerPool, level: number, x: number, y: number, w: number, h: number, chaos: boolean, reduced: boolean): void {
   const mobile = w < 700
-  const count = chaos ? 10 : 3 + Math.floor(Math.random() * 3)
+  const count = chaos ? 8 : 1
   const chosen = pick(level, chaos, count)
   for (let i = 0; i < chosen.length; i++) {
     const slot = pool.cursor
     pool.cursor = (pool.cursor + 1) % MAX
     const name = chosen[i]
     const im = pool.nodes[slot]
-    const size = (chaos ? (mobile ? 62 : 104) : (mobile ? 58 : 94)) + Math.round(Math.random() * (mobile ? 12 : 24))
+    const size = (chaos ? (mobile ? 56 : 88) : (mobile ? 44 : 64)) + Math.round(Math.random() * (mobile ? 8 : 12))
     im.hidden = false
     im.src = vfxSrc(name, reduced)
     im.classList.toggle('framed', FRAMED.has(name))
@@ -76,8 +76,8 @@ export function spawnStickers(pool: StickerPool, level: number, x: number, y: nu
       ty = h * (i < 5 ? 0.16 : 0.54)
     } else {
       const angle = -Math.PI / 2 + i * Math.PI * 2 / count
-      tx = x + Math.cos(angle) * (mobile ? 90 : 160)
-      ty = y + Math.sin(angle) * (mobile ? 70 : 120)
+      tx = x + Math.cos(angle) * (mobile ? 54 : 78)
+      ty = y + Math.sin(angle) * (mobile ? 42 : 60)
     }
     tx = Math.max(size / 2 + 6, Math.min(w - size / 2 - 6, tx))
     ty = Math.max(size / 2 + 6, Math.min(h - size / 2 - 6, ty))

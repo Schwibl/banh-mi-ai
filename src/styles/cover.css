@@ -57,6 +57,7 @@ input {
 input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .menu-stack { display: grid; gap: 12px; }
+#startForm { display: flex; flex-direction: column; gap: 12px; }
 .cover-note { font-size: 14px !important; text-align: center; }
 .win { background: var(--color-surface-achievement); }
 .win .cover-art {
@@ -70,7 +71,9 @@ input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .win h1 { font-size: clamp(38px, 4.3vw, 64px); }
 table { width: 100%; max-width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 15px; table-layout: fixed; }
 th { text-align: left; font-size: 12px; color: var(--color-text-secondary); padding: 4px 8px; overflow: hidden; text-overflow: ellipsis; }
-td { padding: 10px 8px; background: var(--color-bg-page); overflow: hidden; text-overflow: ellipsis; }
+td { padding: 10px 8px; background: var(--color-bg-page); overflow: hidden; text-overflow: ellipsis; white-space: normal; word-break: break-word; }
+.win .cover-right { overflow: auto; max-height: 100%; }
+#winTable { overflow: visible; }
 td:first-child { border-radius: 12px 0 0 12px; }
 td:last-child { border-radius: 0 12px 12px 0; text-align: right; }
 th:last-child { text-align: right; }
@@ -80,10 +83,15 @@ dialog {
   border-radius: 24px;
   background: #FFF8EC;
   color: #4A3728;
-  padding: 24px;
-  width: min(560px, calc(100% - 28px));
+  padding: 18px;
+  width: min(640px, calc(100% - 28px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
   box-shadow: 0 6px 0 #4A3728;
 }
+#dialogContent { max-height: min(72vh, 640px); overflow: auto; }
+#dialog .score-table td { padding: 6px 8px; }
+#dialog .score-table { font-size: 14px; }
 dialog::backdrop { background: #4A372866; }
 dialog h2 { font-size: 28px; margin-bottom: 16px; }
 .achievement-list { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 10px; max-height: 50vh; overflow: auto; }
