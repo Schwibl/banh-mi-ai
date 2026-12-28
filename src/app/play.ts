@@ -8,7 +8,7 @@ import { resetWorld, revealLevel } from '../game/spawn'
 import { replenish } from '../game/replenish'
 import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
-import { showMono, showToast } from '../ui/notify'
+import { showMono, showRealize, showToast } from '../ui/notify'
 import { fireBurst, type PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
@@ -88,7 +88,7 @@ export function beginAdvance(model: AppModel): void {
   model.lastMonoLevel = 0
   syncChrome(model)
   renderShop(model.save.lang, model.save.run)
-  speak(model, 0)
+  showRealize(model.save.lang, to, () => speak(model, 0))
 }
 
 export function speak(model: AppModel, slot: 0 | 1 | 2): void {

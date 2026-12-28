@@ -60,7 +60,16 @@ export function buildPlay(main: HTMLElement): void {
   const fx = el('div', 'fx-layer')
   fx.id = 'fx'
   fx.setAttribute('aria-hidden', 'true')
-  scene.append(canvas, fx)
+  const realize = el('div', 'realize')
+  realize.id = 'realizeNote'
+  realize.hidden = true
+  realize.setAttribute('aria-live', 'polite')
+  const realizeEye = el('small')
+  realizeEye.id = 'realizeEye'
+  const realizeText = el('strong')
+  realizeText.id = 'realizeText'
+  realize.append(realizeEye, realizeText)
+  scene.append(canvas, fx, realize)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
