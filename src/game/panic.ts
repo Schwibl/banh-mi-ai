@@ -28,13 +28,15 @@ export function stepPanic(w: World, dt: number): void {
     const hy = w.y[i] - w.homeY[i]
     const len = Math.hypot(hx, hy) || 1
     const spd = 48
-    w.x[i] += (hx / len) * spd * dt
-    w.y[i] += (hy / len) * spd * dt * 0.35
-    w.x[i] += Math.sin(w.time * 18 + i) * 8 * dt
-    if (onWater(w.mapId, w.kind[i], w.x[i], w.y[i])) {
+    const nx = w.x[i] + (hx / len) * spd * dt + Math.sin(w.time * 18 + i) * 8 * dt
+    const ny = w.y[i] + (hy / len) * spd * dt * 0.35
+    if (onWater(w.mapId, w.kind[i], nx, ny)) {
       const p = clampLand(w.mapId, w.kind[i], w.x[i], w.y[i])
       w.x[i] = p.x
       w.y[i] = p.y
+    } else {
+      w.x[i] = nx
+      w.y[i] = ny
     }
   }
 }

@@ -61,8 +61,13 @@ export function continueRun(model: AppModel): void {
   showScreen(model, 'play')
 }
 
+export function persistWorld(model: AppModel): void {
+  model.save.run.deadIds.set(model.world.deadIds)
+  persistSave(model.save)
+}
+
 export function completeWin(model: AppModel): void {
   finishWin(model.save, Date.now())
-  persistSave(model.save)
+  persistWorld(model)
   showScreen(model, 'win')
 }

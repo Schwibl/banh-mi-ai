@@ -11,6 +11,7 @@ export type CamAnim = {
   fromMap: number
   toMap: number
   cover: number
+  swapped: boolean
 }
 
 export function createCam(): CamAnim {
@@ -23,7 +24,8 @@ export function createCam(): CamAnim {
     to: camOf(1),
     fromMap: 1,
     toMap: 1,
-    cover: 0
+    cover: 0,
+    swapped: false
   }
 }
 
@@ -42,6 +44,16 @@ export function startCam(anim: CamAnim, fromLevel: number, toLevel: number, redu
   anim.fromMap = mapOf(fromLevel)
   anim.toMap = mapOf(toLevel)
   anim.cover = 0
+  anim.swapped = false
+}
+
+export function camProgress(anim: CamAnim): number {
+  if (!anim.active || anim.dur <= 0) return 1
+  return Math.min(1, anim.t / anim.dur)
+}
+
+export function swapReady(anim: CamAnim): boolean {
+  return anim.swap && !anim.swapped && camProgress(anim) >= 0.5
 }
 
 export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0): boolean {
@@ -55,6 +67,7 @@ export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0)
       w.mapId = anim.toMap
       applyRect(w, anim.to, 1)
     } else {
+      w.mapId = anim.fromMap
       applyRect(w, anim.from, 1 + e * 0.2)
     }
   } else {

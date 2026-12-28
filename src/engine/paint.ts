@@ -7,6 +7,7 @@ import { drawRide, drawRideRuin } from '../art/ride'
 import { drawProp, drawPropRuin } from '../art/props'
 import { drawCosmos, drawCosmosRuin } from '../art/cosmos'
 import { K_BOAT, K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_SUN, K_UFO } from '../game/kinds'
+import { paintAmbient } from './ambient'
 
 export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean): void {
   ctx.fillStyle = w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
@@ -19,6 +20,7 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   if (img) {
     ctx.drawImage(img, w.camX, w.camY, w.camW, w.camH, ox, oy, w.camW * s, w.camH * s)
   }
+  paintAmbient(ctx, w, cssW, cssH, reduced)
   const order = sortIdx(w)
   for (const i of order) drawEnt(ctx, w, i, cssW, cssH, reduced)
 }
@@ -31,6 +33,7 @@ function sortIdx(w: World): number[] {
 }
 
 function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: number, cssH: number, reduced: boolean): void {
+  if (w.x[i] < w.camX - 10 || w.x[i] > w.camX + w.camW + 10 || w.y[i] < w.camY - 10 || w.y[i] > w.camY + w.camH + 10) return
   const p = worldToScreen(w, w.x[i], w.y[i], cssW, cssH)
   if (p.x < -80 || p.y < -80 || p.x > cssW + 80 || p.y > cssH + 80) return
   const kind = w.kind[i]

@@ -1,14 +1,14 @@
 import { applyChaos, applyClick, buyUpgrade } from '../game/actions'
-import { persistSave } from '../game/storage'
+import { completeWin, persistWorld, syncChrome } from './flow'
 import { t } from '../i18n'
 import { hitWorld, hoverWorld, nearestLive } from '../game/hit'
 import { screenToWorld, startCam, worldToScreen } from '../game/camera'
 import { damageAt, chaosHit } from '../game/combat'
-import { revealLevel } from '../game/spawn'
+import { resetWorld, revealLevel } from '../game/spawn'
+import { replenish } from '../game/replenish'
 import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
 import { showMono, showToast } from '../ui/notify'
-import { completeWin, syncChrome } from './flow'
 import { fireBurst, type PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
@@ -61,7 +61,7 @@ export function purchase(model: AppModel, index: number, fx: PlayFx): void {
   if (!unlocked) return
   for (const id of unlocked) showToast(model.save.lang, id)
   renderShop(model.save.lang, model.save.run)
-  persistSave(model.save)
+  persistWorld(model)
   void fx
 }
 
@@ -69,13 +69,17 @@ export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', 
   for (const id of unlocked) showToast(model.save.lang, id)
   if (advanced === 'next') beginAdvance(model)
   if (advanced === 'win') completeWin(model)
-  persistSave(model.save)
+  persistWorld(model)
   refreshShop(model.save.lang, model.save.run)
 }
 
 export function beginAdvance(model: AppModel): void {
   const from = model.save.run.level - 1
   const to = model.save.run.level
+  if (model.world.level !== from || model.world.mapId !== mapOf(from)) {
+    resetWorld(model.world, from)
+    replenish(model.world, true)
+  }
   startCam(model.cam, from, to, model.save.reduced)
   if (mapOf(from) === mapOf(to)) revealLevel(model.world, to)
   model.lastMonoLevel = 0

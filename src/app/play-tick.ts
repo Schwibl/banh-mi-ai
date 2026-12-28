@@ -1,9 +1,9 @@
 import { applyTick } from '../game/actions'
-import { persistSave } from '../game/storage'
+import { persistWorld } from './flow'
 import { beginFrame, fitCanvas } from '../engine/canvas'
 import { clearParticles, drawParticles, stepParticles } from '../engine/particles'
 import { paintCover, paintDust, paintWorld } from '../engine/paint'
-import { applyCam, stepCam, worldToScreen } from '../game/camera'
+import { applyCam, stepCam, swapReady, worldToScreen } from '../game/camera'
 import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
@@ -24,9 +24,18 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   else for (const id of result.unlocked) showToast(model.save.lang, id)
   fx.view = fitCanvas(fx.canvas, fx.canvas.clientWidth || 1, fx.canvas.clientHeight || 1)
   const finished = stepCam(model.cam, model.world, dt / 1000, fx.view.cssW, fx.view.cssH)
+  if (swapReady(model.cam)) {
+    resetWorld(model.world, model.save.run.level)
+    replenish(model.world, true)
+    model.cam.swapped = true
+    applyCam(model.world, model.save.run.level, 0, fx.view.cssW, fx.view.cssH)
+  }
   if (finished) {
-    if (model.cam.swap) resetWorld(model.world, model.save.run.level)
-    else revealLevel(model.world, model.save.run.level)
+    if (model.cam.swap && !model.cam.swapped) {
+      resetWorld(model.world, model.save.run.level)
+      replenish(model.world, true)
+      model.cam.swapped = true
+    } else if (!model.cam.swap) revealLevel(model.world, model.save.run.level)
     applyCam(model.world, model.save.run.level, 0, fx.view.cssW, fx.view.cssH)
   }
   if (!model.cam.active) applyCam(model.world, model.save.run.level, Math.min(0.03, model.save.run.levelBakes / 200), fx.view.cssW, fx.view.cssH)
@@ -59,8 +68,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   }
   if (now - model.saveAt > 2000) {
     model.saveAt = now
-    model.save.run.deadIds.set(model.world.deadIds)
-    persistSave(model.save)
+    persistWorld(model)
   }
 }
 

@@ -143,6 +143,14 @@ export function isVehicle(kind: number): boolean {
   return kind === K_SCOOTER || kind === K_CAR || kind === K_BUS || kind === K_TAXI || kind === K_VAN || kind === K_BIKE || kind === K_POLICE || kind === K_SWATVAN || kind === K_PARKED || kind === K_TANK || kind === K_TRAIN || kind === K_BOAT
 }
 
+export function isRoadVehicle(kind: number): boolean {
+  return kind === K_SCOOTER || kind === K_CAR || kind === K_BUS || kind === K_TAXI || kind === K_VAN || kind === K_BIKE || kind === K_POLICE || kind === K_SWATVAN
+}
+
+export function isMinorRemain(kind: number): boolean {
+  return isMobile(kind) || kind === K_STOOL || kind === K_JAR
+}
+
 export function isMobile(kind: number): boolean {
   return isPerson(kind) || kind === K_CAT || kind === K_DOG || isVehicle(kind) || kind === K_JET || kind === K_FIGHTER || kind === K_DREAD || kind === K_UFO || kind === K_SAT || kind === K_PLANET || kind === K_MOON || kind === K_STAR
 }

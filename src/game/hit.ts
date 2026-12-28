@@ -45,7 +45,9 @@ export function nearestLive(w: World, cssW: number, cssH: number): number {
   let bestD = 1e12
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] !== ST_LIVE && w.state[i] !== ST_HIT) continue
+    if (w.x[i] < w.camX || w.x[i] > w.camX + w.camW || w.y[i] < w.camY || w.y[i] > w.camY + w.camH) continue
     const p = worldToScreen(w, w.x[i], w.y[i], cssW, cssH)
+    if (p.x < 0 || p.y < 0 || p.x > cssW || p.y > cssH) continue
     const d = (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy)
     if (d < bestD) {
       bestD = d

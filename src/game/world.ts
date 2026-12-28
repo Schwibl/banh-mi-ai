@@ -71,6 +71,7 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
 }
 
 export function addEnt(w: World, kind: number, x: number, y: number, hp: number, face: number, born: number): number {
+  if (w.count >= MAX_ENT) compactGone(w)
   if (w.count >= MAX_ENT) return -1
   const i = w.count++
   const id = w.nextId++
@@ -124,6 +125,7 @@ export function compactGone(w: World): void {
     n++
   }
   w.count = n
+  w.hover = -1
 }
 
 function copyEnt(w: World, from: number, to: number): void {

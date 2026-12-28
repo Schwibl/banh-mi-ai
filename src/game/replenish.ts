@@ -1,29 +1,29 @@
-import { addEnt, recount, type World } from './world'
+import { addEnt, compactGone, recount, type World } from './world'
 import { liveInside } from './spawn'
-import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE } from './kinds'
-import { clampLand, onWater } from './land'
-import { isMobile } from './kinds'
+import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, isMinorRemain, isRoadVehicle } from './kinds'
+import { landSpot, onWater } from './land'
 
 export function collectRemains(w: World): void {
-  let mobileDead = 0
+  let minorDead = 0
   for (let i = 0; i < w.count; i++) {
-    if (w.state[i] === ST_DEAD && isMobile(w.kind[i])) mobileDead++
+    if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i])) minorDead++
   }
-  if (mobileDead <= 12) {
+  if (minorDead <= 12) {
     for (let i = 0; i < w.count; i++) {
-      if (w.state[i] === ST_DEAD && isMobile(w.kind[i]) && w.hitT[i] > 3) w.state[i] = ST_GONE
+      if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i]) && w.hitT[i] > 3) w.state[i] = ST_GONE
     }
-    return
-  }
-  let oldest = -1
-  let oldestT = -1
-  for (let i = 0; i < w.count; i++) {
-    if (w.state[i] === ST_DEAD && isMobile(w.kind[i]) && w.hitT[i] > oldestT) {
-      oldestT = w.hitT[i]
-      oldest = i
+  } else {
+    let oldest = -1
+    let oldestT = -1
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i]) && w.hitT[i] > oldestT) {
+        oldestT = w.hitT[i]
+        oldest = i
+      }
     }
+    if (oldest >= 0) w.state[oldest] = ST_GONE
   }
-  if (oldest >= 0) w.state[oldest] = ST_GONE
+  compactGone(w)
 }
 
 export function replenish(w: World, force: boolean): number {
@@ -46,6 +46,22 @@ export function replenish(w: World, force: boolean): number {
 }
 
 function spawnOne(w: World, n: number): boolean {
+  const kind = pickKind(w, n)
+  const spot = placeSpot(w, n, kind)
+  if (!spot) return false
+  const face = spot.face
+  return addEnt(w, kind, spot.x, spot.y, 0, face, w.level) >= 0
+}
+
+function placeSpot(w: World, n: number, kind: number): { x: number; y: number; face: number } | null {
+  if (w.mapId === 1 && isRoadVehicle(kind)) {
+    const lane = n % 2
+    const y = lane ? 605 : 526
+    const x = w.camX + 24 + ((n * 47) % Math.max(40, w.camW - 48))
+    const face = lane ? 1 : -1
+    if (x < 230 || x > 1210) return { x: lane ? 280 : 1120, y, face }
+    return { x, y, face }
+  }
   const edge = n % 4
   let x = w.camX + 20
   let y = w.camY + 20
@@ -62,15 +78,13 @@ function spawnOne(w: World, n: number): boolean {
     x = w.camX + w.camW * (0.22 + (n % 5) * 0.12)
     y = w.camY + w.camH - 18
   }
-  const kind = pickKind(w, n)
-  if (onWater(w.mapId, kind, x, y)) {
-    const p = clampLand(w.mapId, kind, x, y)
-    x = p.x
-    y = p.y
-  }
-  if (onWater(w.mapId, kind, x, y)) return false
+  const p = landSpot(w.mapId, kind, x, y)
+  if (!p || onWater(w.mapId, kind, p.x, p.y)) return null
+  const px = Math.max(w.camX + 16, Math.min(w.camX + w.camW - 16, p.x))
+  const py = Math.max(w.camY + 16, Math.min(w.camY + w.camH - 16, p.y))
+  if (onWater(w.mapId, kind, px, py)) return null
   const face = edge === 1 || edge === 3 ? -1 : 1
-  return addEnt(w, kind, x, y, 0, face, w.level) >= 0
+  return { x: px, y: py, face }
 }
 
 function pickKind(w: World, n: number): number {

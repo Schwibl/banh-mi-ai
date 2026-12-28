@@ -10,10 +10,11 @@ import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
 import { clearNotes, refreshNotes } from '../ui/notify'
 import { renderShop } from '../ui/shop'
+import { renderHud } from '../ui/hud'
 import { createPopups, clearPopups } from '../vfx/popups'
 import { preloadVfx } from '../vfx/preload'
 import { clearStickers, createStickers } from '../vfx/stickers'
-import { continueRun, showScreen, startNewRun, syncChrome } from './flow'
+import { continueRun, persistWorld, showScreen, startNewRun, syncChrome } from './flow'
 import { createModel } from './model'
 import { bakeCenter, chaosBurst, clickAt, hoverAt, pointerCss, purchase, type PlayFx } from './play'
 import { bootWorld, resetFx, tickPlay } from './play-tick'
@@ -86,7 +87,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   document.getElementById('winMenu')?.addEventListener('click', () => showScreen(model, 'menu'))
   document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
   document.getElementById('menuBtn')?.addEventListener('click', () => {
-    persistSave(model.save)
+    persistWorld(model)
     showScreen(model, 'menu')
   })
   document.getElementById('closeDialog')?.addEventListener('click', () => (document.getElementById('dialog') as HTMLDialogElement).close())
@@ -97,7 +98,10 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
       persistSave(model.save)
       syncChrome(model)
       refreshNotes(model.save.lang)
-      if (model.screen === 'play') renderShop(model.save.lang, model.save.run)
+      if (model.screen === 'play') {
+        renderShop(model.save.lang, model.save.run)
+        renderHud(model.save.lang, model.save.run, performance.now(), Math.min(100, model.save.run.bakes * 1.2))
+      }
     })
   })
   document.getElementById('motion')?.addEventListener('click', () => {
