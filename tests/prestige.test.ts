@@ -4,7 +4,7 @@ import { crc32 } from '../src/game/crc'
 import { toBase64Url, Writer } from '../src/game/codec-bytes'
 import { GOLDEN_WAIT_MIN, nextGoldenWait } from '../src/game/golden'
 import { applyOffline, offlineGain } from '../src/game/offline'
-import { buyPerk, canReboot, pendingWeights, PERK_AUTO, PERK_GOLDEN, PERK_HEADSTART, PERK_OFFLINE, PERK_RECIPES, PERK_STARTER, rebootRun, weightsFromLifetime } from '../src/game/prestige'
+import { buyPerk, canReboot, pendingWeights, PERK_AUTO, PERK_GOLDEN, PERK_HEADSTART, PERK_OFFLINE, PERK_RECIPES, PERK_STARTER, rebootRun, weightMult, weightsFromLifetime } from '../src/game/prestige'
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { encodeSave } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
@@ -25,11 +25,12 @@ function pack(w: Writer): string {
 
 describe('prestige and offline', () => {
   it('scales first run weights into the 10 to 30 band', () => {
-    expect(weightsFromLifetime(130e6)).toBe(10)
-    expect(weightsFromLifetime(400e6)).toBe(18)
-    expect(weightsFromLifetime(900e6)).toBe(27)
-    expect(weightsFromLifetime(130e6)).toBeGreaterThanOrEqual(10)
-    expect(weightsFromLifetime(130e6)).toBeLessThanOrEqual(30)
+    expect(weightsFromLifetime(72e6)).toBe(10)
+    expect(weightsFromLifetime(250e6)).toBe(18)
+    expect(weightsFromLifetime(500e6)).toBe(26)
+    expect(weightsFromLifetime(72e6)).toBeGreaterThanOrEqual(10)
+    expect(weightsFromLifetime(72e6)).toBeLessThanOrEqual(30)
+    expect(weightMult(10)).toBeCloseTo(1.85)
   })
 
   it('unlocks reboot after a win or from level 6', () => {
@@ -52,13 +53,13 @@ describe('prestige and offline', () => {
     save.meta.weights = 6
     save.meta.weightsTotal = 6
     save.meta.perks = PERK_RECIPES | PERK_STARTER | PERK_HEADSTART | PERK_AUTO
-    expect(pendingWeights(save)).toBe(3)
-    expect(rebootRun(save, 1)).toBe(3)
-    expect(save.meta.weightsTotal).toBe(9)
+    expect(pendingWeights(save)).toBe(6)
+    expect(rebootRun(save, 1)).toBe(6)
+    expect(save.meta.weightsTotal).toBe(12)
     expect(save.run.level).toBe(2)
     expect(save.run.upgrades[0]).toBe(1)
     expect(save.run.recipes).toBe(5)
-    expect(save.run.weights).toBe(9)
+    expect(save.run.weights).toBe(12)
     expect(save.run.autoBps).toBeGreaterThan(1)
   })
 
@@ -97,7 +98,7 @@ describe('prestige and offline', () => {
     expect(gain).toBeCloseTo(10 * 0.5 * 4 * 3600)
   })
 
-  it('round trips version 8 meta and still loads a version 6 save', () => {
+  it('round trips version 8 meta and still loads a version 7 save', () => {
     const save = emptySave(true)
     save.hasRun = true
     save.meta.lifetime = 123456
@@ -158,5 +159,17 @@ describe('prestige and offline', () => {
     expect(loaded?.name).toBe('Chef')
     expect(loaded?.meta.weightsTotal).toBe(0)
     expect(loaded?.meta.lastSeen).toBe(90)
+  })
+
+  it('loads a version 7 save through the version 8 reader and keeps dead ids', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    save.run.level = 4
+    save.run.deadIds[3] = 1
+    const loaded = decodeSaveV8(encodeSave(save), false, 70)
+    expect(loaded?.run.level).toBe(4)
+    expect(loaded?.run.deadIds[3]).toBe(1)
+    expect(loaded?.meta.weightsTotal).toBe(0)
+    expect(loaded?.meta.lastSeen).toBe(70)
   })
 })

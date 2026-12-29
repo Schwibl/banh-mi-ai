@@ -6,7 +6,7 @@ export const ruPrestige = {
   weights: 'Нейронные веса',
   weightsShop: 'Магазин весов',
   weightsHave: 'Свободные веса: {n}',
-  weightsBonus: 'Каждый вес повышает весь выход на 10 процентов.',
+  weightsBonus: 'Каждый вес повышает весь выход на 8,5 процента.',
   weightsGain: 'Этот перезапуск даст {n} весов.',
   perkBuy: 'Купить за {n}',
   perkOwned: 'Куплено',

@@ -30,7 +30,7 @@ export function hasPerk(perks: number, bit: number): boolean {
 
 export function weightsFromLifetime(lifetime: number): number {
   if (!Number.isFinite(lifetime) || lifetime <= 0) return 0
-  return Math.floor(Math.sqrt(lifetime / 1e6) * 0.9)
+  return Math.floor(Math.sqrt(lifetime / 1e6) * 1.2)
 }
 
 export function pendingWeights(save: SaveState): number {
@@ -43,7 +43,7 @@ export function canReboot(save: SaveState): boolean {
 }
 
 export function weightMult(weights: number): number {
-  return 1 + 0.1 * Math.max(0, weights)
+  return 1 + 0.085 * Math.max(0, weights)
 }
 
 export function buyPerk(save: SaveState, bit: number): boolean {

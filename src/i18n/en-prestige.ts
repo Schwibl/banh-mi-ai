@@ -6,7 +6,7 @@ export const enPrestige = {
   weights: 'Neural Weights',
   weightsShop: 'Weights shop',
   weightsHave: 'Unspent weights: {n}',
-  weightsBonus: 'Each weight adds 10 percent to all output.',
+  weightsBonus: 'Each weight adds 8.5 percent to all output.',
   weightsGain: 'This reboot grants {n} weights.',
   perkBuy: 'Buy for {n}',
   perkOwned: 'Owned',

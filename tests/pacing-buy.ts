@@ -1,8 +1,9 @@
 import { buyRecipe, buyUpgrade, setBuyMode } from '../src/game/buy'
 import { RECIPES, recipeOwned } from '../src/game/recipes'
 import { emptySave } from '../src/game/state'
+import { clickPayoutBase, syncStats } from '../src/game/stats'
 import { UPGRADES, upgradeCost, maxAffordable, bulkCost } from '../src/game/upgrades'
-import { clickSaveTick, saverTick, trialGain } from './pacing-save'
+import { clickSaveTick, saverTick } from './pacing-save'
 
 export type BuyStyle = 'smart' | 'naive' | 'click' | 'max' | 'value' | 'saver' | 'saver20' | 'clicksave' | 'ten'
 
@@ -80,6 +81,27 @@ function bestMax(save: Save, minN: number): number {
   return best
 }
 
+
+function liveGain(save: Save, cps: number): number {
+  return save.run.autoBps + cps * clickPayoutBase(save.run)
+}
+
+function trialGain(save: Save, cps: number, kind: 'recipe' | 'upgrade', index: number): number {
+  const before = liveGain(save, cps)
+  const total = save.run.total
+  const recipes = save.run.recipes
+  const owned = save.run.upgrades[index]
+  if (kind === 'recipe') {
+    if (!buyRecipe(save, index, 0)) return -1
+  } else if (!buyUpgrade(save, index, 0, 0)) return -1
+  const gain = liveGain(save, cps) - before
+  save.run.total = total
+  save.run.recipes = recipes
+  if (kind === 'upgrade') save.run.upgrades[index] = owned
+  syncStats(save.run)
+  return gain
+}
+
 function bestValue(save: Save, cps: number): { kind: 'recipe' | 'upgrade'; index: number } | null {
   let best: { kind: 'recipe' | 'upgrade'; index: number } | null = null
   let bestScore = -1
@@ -135,7 +157,7 @@ export function shopTick(save: Save, now: number, style: BuyStyle, cps = 6): voi
   }
   if (style === 'saver' || style === 'saver20') {
     const seconds = style === 'saver20' ? 20 : 10
-    for (let n = 0; n < 4; n++) saverTick(save, now, cps, seconds)
+    for (let n = 0; n < 4; n++) saverTick(save, now, cps, trialGain, seconds)
     return
   }
   if (style === 'clicksave') {

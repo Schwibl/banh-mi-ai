@@ -9,21 +9,21 @@ export type UpgradeDef = {
   icon: string
 }
 
-export const COST_GROWTH = 1.23
+export const COST_GROWTH = 1.22
 
 export const UPGRADES: UpgradeDef[] = [
   { id: 'c1', kind: 'click', unlock: 1, power: 1, baseCost: 86, icon: 'c1-pate-knife' },
-  { id: 'a1', kind: 'auto', unlock: 1, power: 2, baseCost: 114, icon: 'a1-plastic-stool-hawker' },
+  { id: 'a1', kind: 'auto', unlock: 1, power: 1, baseCost: 114, icon: 'a1-plastic-stool-hawker' },
   { id: 'c2', kind: 'click', unlock: 2, power: 2, baseCost: 330, icon: 'c2-do-chua-pickles' },
-  { id: 'a2', kind: 'auto', unlock: 2, power: 4, baseCost: 450, icon: 'a2-loudspeaker-cart' },
-  { id: 'c3', kind: 'click', unlock: 3, power: 3, baseCost: 980, icon: 'c3-da-nang-chili-oil' },
-  { id: 'a3', kind: 'auto', unlock: 3, power: 9, baseCost: 1280, icon: 'a3-charcoal-brick-oven' },
-  { id: 'a4', kind: 'auto', unlock: 4, power: 18, baseCost: 2720, icon: 'a4-scooter-delivery-swarm' },
-  { id: 'c4', kind: 'click', unlock: 5, power: 6, baseCost: 4260, icon: 'c4-banh-mi-que-press' },
-  { id: 'a5', kind: 'auto', unlock: 6, power: 40, baseCost: 6860, icon: 'a5-automated-bakery-district' },
-  { id: 'c5', kind: 'click', unlock: 7, power: 14, baseCost: 9940, icon: 'c5-mandatory-mayo-injector' },
-  { id: 'a6', kind: 'auto', unlock: 8, power: 84, baseCost: 15100, icon: 'a6-orbital-baguette-forge' },
-  { id: 'c6', kind: 'click', unlock: 9, power: 38, baseCost: 21300, icon: 'c6-quantum-crust-slicer' }
+  { id: 'a2', kind: 'auto', unlock: 2, power: 3, baseCost: 450, icon: 'a2-loudspeaker-cart' },
+  { id: 'c3', kind: 'click', unlock: 3, power: 4, baseCost: 980, icon: 'c3-da-nang-chili-oil' },
+  { id: 'a3', kind: 'auto', unlock: 3, power: 7, baseCost: 1280, icon: 'a3-charcoal-brick-oven' },
+  { id: 'a4', kind: 'auto', unlock: 4, power: 14, baseCost: 2720, icon: 'a4-scooter-delivery-swarm' },
+  { id: 'c4', kind: 'click', unlock: 5, power: 8, baseCost: 4260, icon: 'c4-banh-mi-que-press' },
+  { id: 'a5', kind: 'auto', unlock: 6, power: 32, baseCost: 6860, icon: 'a5-automated-bakery-district' },
+  { id: 'c5', kind: 'click', unlock: 7, power: 20, baseCost: 9940, icon: 'c5-mandatory-mayo-injector' },
+  { id: 'a6', kind: 'auto', unlock: 8, power: 70, baseCost: 15100, icon: 'a6-orbital-baguette-forge' },
+  { id: 'c6', kind: 'click', unlock: 9, power: 40, baseCost: 21300, icon: 'c6-quantum-crust-slicer' }
 ]
 
 export function upgradeCost(def: UpgradeDef, owned: number): number {
