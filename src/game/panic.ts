@@ -27,6 +27,7 @@ export function stepPanic(w: World, dt: number): void {
     const hx = w.x[i] - w.homeX[i]
     const hy = w.y[i] - w.homeY[i]
     const len = Math.hypot(hx, hy) || 1
+    if (hx !== 0) w.face[i] = hx < 0 ? -1 : 1
     const spd = 48
     const nx = w.x[i] + (hx / len) * spd * dt + Math.sin(w.time * 18 + i) * 8 * dt
     const ny = w.y[i] + (hy / len) * spd * dt * 0.35

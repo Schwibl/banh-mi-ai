@@ -6,7 +6,8 @@ import { MAP2_SPAWNS } from './spawn-m2'
 import { MAP3_SPAWNS } from './spawn-m3'
 import { MAP4_SPAWNS } from './spawn-m4'
 import { clampLand, onWater } from './land'
-import { K_STAND, minLive } from './kinds'
+import { K_STAND, isCivilian, isEnemy, minLive } from './kinds'
+import { clearFallen } from './fallen'
 
 const TABLES = [MAP1_SPAWNS, MAP1_SPAWNS, MAP2_SPAWNS, MAP3_SPAWNS, MAP4_SPAWNS]
 
@@ -18,6 +19,7 @@ export function resetWorld(w: World, level: number, keepDead = false): void {
   w.baked = 0
   w.time = 0
   if (!keepDead) w.deadIds.fill(0)
+  clearFallen(w)
   const cam = camOf(level)
   w.camX = cam.x
   w.camY = cam.y
@@ -39,6 +41,7 @@ export function seedMap(w: World, level: number): void {
     const born = table[i + 4]
     const face = table[i + 5]
     if (born > level) continue
+    if (level <= 1 && (isCivilian(kind) || isEnemy(kind))) continue
     const key = kind + ':' + Math.round(x) + ':' + Math.round(y)
     if (seen.has(key)) continue
     seen.add(key)
@@ -55,6 +58,7 @@ export function revealLevel(w: World, level: number): void {
     const born = table[i + 4]
     if (born !== level) continue
     const kind = table[i]
+    if (level <= 1 && (isCivilian(kind) || isEnemy(kind))) continue
     if (w.mapId >= 2 && kind === K_STAND) continue
     const x = table[i + 1]
     const y = table[i + 2]

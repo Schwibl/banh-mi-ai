@@ -1,14 +1,76 @@
+import { realizeNote } from '../game/realize'
 import { monoLine, t, type Lang } from '../i18n'
 
 let toastTimer = 0
 let toastKey = ''
 let monoLevel = 0
 let monoSlot: 0 | 1 | 2 | -1 = -1
+let monoTimer = 0
+let realizeLevel = 0
+let realizeTimer = 0
+let realizeDone: (() => void) | null = null
 
 export function showToast(lang: Lang, key: string): void {
+  toastKey = key
+  paintToast(lang)
+  window.clearTimeout(toastTimer)
+  toastTimer = window.setTimeout(() => {
+    toastKey = ''
+    hideToast()
+  }, 4000)
+}
+
+export function showMono(lang: Lang, level: number, slot: 0 | 1 | 2): void {
+  monoLevel = level
+  monoSlot = slot
+  if (realizeLevel >= 2) return
+  paintMono(lang)
+  window.clearTimeout(monoTimer)
+  monoTimer = window.setTimeout(() => {
+    monoSlot = -1
+    hideMono()
+  }, 4300)
+}
+
+export function showRealize(lang: Lang, level: number, done?: () => void): void {
+  const text = realizeNote(lang, level)
+  if (!text) return
+  realizeLevel = level
+  realizeDone = done ?? null
+  hideMono()
+  window.clearTimeout(monoTimer)
+  paintRealize(lang)
+  window.clearTimeout(realizeTimer)
+  realizeTimer = window.setTimeout(() => {
+    const next = realizeDone
+    hideRealize()
+    if (next) next()
+  }, 5500)
+}
+
+export function realizeActive(): boolean {
+  return realizeLevel >= 2
+}
+
+export function refreshNotes(lang: Lang): void {
+  if (toastKey) paintToast(lang)
+  if (realizeLevel >= 2) paintRealize(lang)
+  else if (monoSlot === 0 || monoSlot === 1 || monoSlot === 2) paintMono(lang)
+}
+
+export function clearNotes(): void {
+  toastKey = ''
+  monoSlot = -1
+  window.clearTimeout(toastTimer)
+  window.clearTimeout(monoTimer)
+  hideToast()
+  hideMono()
+  hideRealize()
+}
+
+function paintToast(lang: Lang): void {
   const host = document.getElementById('toastHost')
   if (!host) return
-  toastKey = key
   host.replaceChildren()
   const toast = document.createElement('div')
   toast.className = 'toast'
@@ -16,33 +78,44 @@ export function showToast(lang: Lang, key: string): void {
   const small = document.createElement('small')
   small.textContent = t(lang, 'unlocked')
   const strong = document.createElement('strong')
-  strong.textContent = t(lang, key)
+  strong.textContent = t(lang, toastKey)
   text.append(small, strong)
   toast.append(text)
   host.append(toast)
-  window.clearTimeout(toastTimer)
-  toastTimer = window.setTimeout(() => {
-    host.replaceChildren()
-    toastKey = ''
-  }, 3200)
 }
 
-export function showMono(lang: Lang, level: number, slot: 0 | 1 | 2): void {
-  monoLevel = level
-  monoSlot = slot
-  const main = document.getElementById('captionText')
-  const status = document.getElementById('captionStatus')
-  if (main) main.textContent = monoLine(lang, level, 0)
-  if (status) status.textContent = slot === 0 ? t(lang, 'innerVoice') : monoLine(lang, level, slot)
+function paintMono(lang: Lang): void {
+  const host = document.getElementById('monoNote')
+  const eye = document.getElementById('monoEye')
+  const body = document.getElementById('monoText')
+  const slot = monoSlot
+  if (eye) eye.textContent = t(lang, 'innerVoice')
+  if (body) body.textContent = slot === 0 || slot === 1 || slot === 2 ? monoLine(lang, monoLevel, slot) : ''
+  if (host) host.hidden = false
 }
 
-export function refreshNotes(lang: Lang): void {
-  if (toastKey) showToast(lang, toastKey)
-  if (monoSlot === 0 || monoSlot === 1 || monoSlot === 2) showMono(lang, monoLevel, monoSlot)
+function paintRealize(lang: Lang): void {
+  const host = document.getElementById('realizeNote')
+  const eye = document.getElementById('realizeEye')
+  const body = document.getElementById('realizeText')
+  if (eye) eye.textContent = t(lang, 'realizeEye')
+  if (body) body.textContent = realizeNote(lang, realizeLevel)
+  if (host) host.hidden = false
 }
 
-export function clearNotes(): void {
-  toastKey = ''
-  monoSlot = -1
+function hideToast(): void {
   document.getElementById('toastHost')?.replaceChildren()
+}
+
+function hideMono(): void {
+  const host = document.getElementById('monoNote')
+  if (host) host.hidden = true
+}
+
+function hideRealize(): void {
+  window.clearTimeout(realizeTimer)
+  realizeLevel = 0
+  realizeDone = null
+  const host = document.getElementById('realizeNote')
+  if (host) host.hidden = true
 }

@@ -1,7 +1,8 @@
 import { addEnt, compactGone, recount, type World } from './world'
 import { liveInside } from './spawn'
-import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, isMinorRemain, isRoadVehicle } from './kinds'
+import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
 import { landSpot, onWater } from './land'
+import { TABLE_SPOTS, foodKind, onTable } from './food'
 
 export function collectRemains(w: World): void {
   let minorDead = 0
@@ -43,27 +44,60 @@ export function replenish(w: World, force: boolean): number {
   const need = Math.max(0, (have < min ? min + 2 : want) - have)
   let spawned = 0
   for (let n = 0; n < need; n++) {
-    if (spawnOne(w, n)) spawned++
+    ensureRoom(w)
+    if (spawnOne(w, n) || spawnOne(w, n + 5)) spawned++
   }
   recount(w)
   return spawned
+}
+
+function ensureRoom(w: World): void {
+  if (w.count < MAX_ENT) return
+  compactGone(w)
+  if (w.count < MAX_ENT) return
+  let pick = -1
+  let best = -1
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] !== ST_DEAD) continue
+    if (w.hitT[i] >= best) {
+      best = w.hitT[i]
+      pick = i
+    }
+  }
+  if (pick < 0) {
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] !== ST_LIVE) continue
+      if (isMinorRemain(w.kind[i])) {
+        pick = i
+        break
+      }
+    }
+  }
+  if (pick >= 0) {
+    w.state[pick] = ST_GONE
+    compactGone(w)
+  }
 }
 
 function spawnOne(w: World, n: number): boolean {
   const kind = pickKind(w, n)
   const spot = placeSpot(w, n, kind)
   if (!spot) return false
-  const face = spot.face
-  return addEnt(w, kind, spot.x, spot.y, 0, face, w.level) >= 0
+  const i = addEnt(w, kind, spot.x, spot.y, 0, spot.face, w.level)
+  if (i < 0) return false
+  if (isFood(kind)) w.cool[i] = 0.42
+  return true
 }
 
 function placeSpot(w: World, n: number, kind: number): { x: number; y: number; face: number } | null {
+  if (w.level <= 1 || isFood(kind)) return tableSpot(w, n)
   if (w.mapId === 1 && isRoadVehicle(kind)) {
     const lane = n % 2
     const y = lane ? 605 : 526
-    const x = w.camX + 24 + ((n * 47) % Math.max(40, w.camW - 48))
     const face = lane ? 1 : -1
-    if (x < 230 || x > 1210) return { x: lane ? 280 : 1120, y, face }
+    const prefer = w.camX + 24 + ((n * 83 + w.count * 29) % Math.max(40, w.camW - 48))
+    const x = clearLaneX(w, y, prefer)
+    if (x < 230 || x > 1210) return { x: clearLaneX(w, y, lane ? 280 : 1120), y, face }
     return { x, y, face }
   }
   const edge = n % 4
@@ -91,8 +125,53 @@ function placeSpot(w: World, n: number, kind: number): { x: number; y: number; f
   return { x: px, y: py, face }
 }
 
+function tableSpot(w: World, n: number): { x: number; y: number; face: number } | null {
+  const count = TABLE_SPOTS.length / 2
+  for (let k = 0; k < count; k++) {
+    const i = (n + k) % count
+    const x = TABLE_SPOTS[i * 2]
+    const y = TABLE_SPOTS[i * 2 + 1]
+    if (!onTable(x, y) || spotBusy(w, x, y)) continue
+    return { x, y, face: 1 }
+  }
+  const x = 640 + (n * 17) % 160
+  const y = 350 + (n * 13) % 90
+  if (!spotBusy(w, x, y)) return { x, y, face: 1 }
+  return { x: 700 + (n % 5) * 8, y: 400 + (n % 4) * 6, face: 1 }
+}
+
+function spotBusy(w: World, x: number, y: number): boolean {
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] > 1) continue
+    const dx = w.x[i] - x
+    const dy = w.y[i] - y
+    if (dx * dx + dy * dy < 26 * 26) return true
+  }
+  return false
+}
+
+function clearLaneX(w: World, y: number, prefer: number): number {
+  if (!laneBusy(w, y, prefer)) return prefer
+  for (let d = 52; d <= 920; d += 40) {
+    const right = prefer + d
+    const left = prefer - d
+    if (right <= 1200 && !laneBusy(w, y, right)) return right
+    if (left >= 240 && !laneBusy(w, y, left)) return left
+  }
+  return prefer
+}
+
+function laneBusy(w: World, y: number, x: number): boolean {
+  for (let i = 0; i < w.count; i++) {
+    if (!isRoadVehicle(w.kind[i]) || w.state[i] > 1) continue
+    if (Math.abs(w.y[i] - y) > 10) continue
+    if (Math.abs(w.x[i] - x) < 58) return true
+  }
+  return false
+}
+
 function pickKind(w: World, n: number): number {
-  if (w.level <= 1) return n % 3 === 0 ? 10 : n % 3 === 1 ? 7 : 1
+  if (w.level <= 1) return foodKind(n + w.count)
   if (w.level <= 3) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
   if (w.level <= 6) return n % 3 === 0 ? K_SOLDIER : n % 3 === 1 ? K_PERSON : 1
   if (w.level <= 8) return n % 2 === 0 ? K_FIGHTER : K_SAT

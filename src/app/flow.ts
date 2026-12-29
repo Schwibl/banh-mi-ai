@@ -4,6 +4,7 @@ import { finishWin } from '../game/actions'
 import { LEVEL_KEYS } from '../game/levels'
 import { hintFor, levelTitle } from '../i18n'
 import { syncCover } from '../ui/cover'
+import { syncIntro } from '../ui/intro'
 import { syncHeader } from '../ui/header'
 import { syncPlayChrome } from '../ui/play'
 import { renderShop } from '../ui/shop'
@@ -14,7 +15,7 @@ import type { AppModel } from './model'
 
 export function showScreen(model: AppModel, screen: AppModel['screen']): void {
   model.screen = screen
-  for (const id of ['title', 'menu', 'name', 'play', 'win']) {
+  for (const id of ['title', 'menu', 'name', 'intro', 'play', 'win']) {
     const node = document.getElementById(id)
     if (node) node.hidden = id !== screen
   }
@@ -29,6 +30,7 @@ export function syncChrome(model: AppModel): void {
   const key = LEVEL_KEYS[model.save.run.level - 1]
   syncHeader(lang, model.save.reduced, model.save.run.level, levelTitle(lang, key), model.screen === 'play', model.screen === 'play' || model.screen === 'win')
   syncCover(lang, model.save.hasRun)
+  syncIntro(lang)
   syncPlayChrome(lang)
   if (model.screen === 'play') renderShop(lang, model.save.run)
   if (model.screen === 'win') renderWin(lang, model.save.name, model.save.scores)
@@ -50,7 +52,7 @@ export function startNewRun(model: AppModel, name: string): void {
   resetWorld(model.world, 1)
   replenish(model.world, true)
   persistSave(model.save)
-  showScreen(model, 'play')
+  showScreen(model, 'intro')
 }
 
 export function continueRun(model: AppModel): void {

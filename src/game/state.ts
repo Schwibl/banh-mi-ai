@@ -1,7 +1,7 @@
 import { CLICK_CAP } from './math'
 import { UPGRADES } from './upgrades'
 
-export type Screen = 'title' | 'menu' | 'name' | 'play' | 'win'
+export type Screen = 'title' | 'menu' | 'name' | 'intro' | 'play' | 'win'
 
 export type RunState = {
   level: number

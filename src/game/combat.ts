@@ -1,6 +1,7 @@
-import { isCivilian, isEnemy, pointsOf, ST_DEAD, ST_HIT, ST_LIVE, ST_POP } from './kinds'
+import { isCivilian, isEnemy, pointsOf, ST_DEAD, ST_GONE, ST_HIT, ST_LIVE, ST_POP } from './kinds'
 import { markDead, recount, type World } from './world'
 import { alertPanic } from './panic'
+import { isFallenKind, recordFallen } from './fallen'
 
 export type HitResult = {
   hit: boolean
@@ -31,6 +32,7 @@ export function damageAt(w: World, index: number, power: number): HitResult {
   w.state[index] = ST_POP
   w.hitT[index] = 0
   markDead(w, index)
+  recordFallen(w, kind, w.x[index], w.y[index], w.face[index], w.id[index])
   w.baked++
   recount(w)
   return { hit: true, baked: true, points: pointsOf(kind) * (isEnemy(kind) ? 2 : 1), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
@@ -43,7 +45,7 @@ export function finishPops(w: World, dt: number): void {
       if (w.hitT[i] > 0.16) w.state[i] = ST_LIVE
     } else if (w.state[i] === ST_POP) {
       w.hitT[i] += dt
-      if (w.hitT[i] >= 0.45) w.state[i] = ST_DEAD
+      if (w.hitT[i] >= 0.45) w.state[i] = w.level >= 2 && isFallenKind(w.kind[i]) ? ST_GONE : ST_DEAD
     }
   }
 }

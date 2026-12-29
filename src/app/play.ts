@@ -8,7 +8,7 @@ import { resetWorld, revealLevel } from '../game/spawn'
 import { replenish } from '../game/replenish'
 import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
-import { showMono, showToast } from '../ui/notify'
+import { showMono, showRealize, showToast } from '../ui/notify'
 import { fireBurst, type PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
@@ -28,6 +28,7 @@ export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void
   if (!resultHit.hit) return
   const result = applyClick(model.save, performance.now(), model.chaosCount, resultHit.points, resultHit.baked)
   fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind)
+  replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
 
@@ -42,6 +43,7 @@ export function bakeCenter(model: AppModel, fx: PlayFx): void {
   const p = worldToScreen(model.world, hit.x, hit.y, fx.view.cssW, fx.view.cssH)
   const result = applyClick(model.save, performance.now(), model.chaosCount, hit.points, hit.baked)
   fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, p.x, p.y, false, hit.baked, hit.enemy, hit.kind)
+  replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
 
@@ -53,6 +55,7 @@ export function chaosBurst(model: AppModel, fx: PlayFx): void {
   if (!result) return
   model.chaosCount++
   fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, fx.view.cssW / 2, fx.view.cssH / 2, true, true, false, 0)
+  replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
 
@@ -85,7 +88,7 @@ export function beginAdvance(model: AppModel): void {
   model.lastMonoLevel = 0
   syncChrome(model)
   renderShop(model.save.lang, model.save.run)
-  speak(model, 0)
+  showRealize(model.save.lang, to, () => speak(model, 0))
 }
 
 export function speak(model: AppModel, slot: 0 | 1 | 2): void {

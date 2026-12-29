@@ -10,7 +10,7 @@ import { stepWorld } from '../game/step'
 import { pickAutoTarget, replenish } from '../game/replenish'
 import { renderHud } from '../ui/hud'
 import { refreshShop } from '../ui/shop'
-import { showToast } from '../ui/notify'
+import { realizeActive, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups } from '../vfx/popups'
 import { stepStickers } from '../vfx/stickers'
 import { afterAction, enemyWord, speak } from './play'
@@ -82,6 +82,7 @@ function maybeAuto(model: AppModel, now: number): void {
 }
 
 function maybeMono(model: AppModel): void {
+  if (realizeActive()) return
   const level = model.save.run.level
   if (model.lastMonoLevel !== level) {
     model.lastMonoLevel = level

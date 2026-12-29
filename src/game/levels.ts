@@ -1,8 +1,8 @@
 export const LEVEL_COUNT = 10
 
 export const TARGETS = [
-  18, 46, 90, 155, 250,
-  380, 540, 740, 980, 1520
+  24, 64, 128, 236, 410,
+  720, 1120, 1680, 2320, 2680
 ] as const
 
 export const LEVEL_KEYS = [

@@ -1,10 +1,11 @@
-import { isMinorRemain, isMobile, isRoadVehicle, isVehicle, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_FIGHTER, K_DREAD, K_UFO, K_PARKED, K_BOAT, ST_DEAD, ST_GONE, ST_LIVE, ST_HIT } from './kinds'
+import { isFood, isMinorRemain, isMobile, isRoadVehicle, isVehicle, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_FIGHTER, K_DREAD, K_UFO, K_PARKED, K_BOAT, ST_DEAD, ST_GONE, ST_LIVE, ST_HIT } from './kinds'
 import { clampLand, onWater } from './land'
 import type { World } from './world'
 
 export function stepMotion(w: World, dt: number): void {
   w.time += dt
   if (w.reduced) {
+    tickFood(w, dt)
     wrapTraffic(w)
     keepLand(w)
     return
@@ -18,6 +19,12 @@ export function stepMotion(w: World, dt: number): void {
       continue
     }
     if (st !== ST_LIVE && st !== ST_HIT) continue
+    if (isFood(kind)) {
+      if (w.cool[i] > 0) w.cool[i] = Math.max(0, w.cool[i] - dt)
+      w.x[i] = w.homeX[i]
+      w.y[i] = w.homeY[i]
+      continue
+    }
     if (w.panic[i] > 0) continue
     if (kind === K_PARKED) continue
     if (isRoadVehicle(kind) || kind === 33 || kind === 37 || kind === K_JET || kind === K_FIGHTER) {
@@ -77,13 +84,34 @@ function orbit(w: World, i: number, dt: number): void {
   let rx = 28 + (i % 7) * 6
   let ry = 16 + (i % 5) * 4
   if (w.mapId === 3 && w.kind[i] === K_SAT) {
+    const slot = satSlot(w, i)
+    const ring = slot % 5
     cx = 820
     cy = 440
-    rx = 62 + (i % 4) * 10
-    ry = 36 + (i % 3) * 8
+    rx = 64 + ring * 18
+    ry = 36 + ring * 11
+    const phase = slot * 2.399963 + ring * 0.41
+    w.x[i] = cx + Math.cos(w.time * 0.2 + phase) * rx
+    w.y[i] = cy + Math.sin(w.time * 0.2 + phase) * ry
+    return
   }
   w.x[i] = cx + Math.cos(a) * rx
   w.y[i] = cy + Math.sin(a) * ry
+}
+
+function satSlot(w: World, i: number): number {
+  let slot = 0
+  for (let k = 0; k < i; k++) if (w.kind[k] === K_SAT) slot++
+  return slot
+}
+
+function tickFood(w: World, dt: number): void {
+  for (let i = 0; i < w.count; i++) {
+    if (!isFood(w.kind[i]) || w.state[i] > 1) continue
+    if (w.cool[i] > 0) w.cool[i] = Math.max(0, w.cool[i] - dt)
+    w.x[i] = w.homeX[i]
+    w.y[i] = w.homeY[i]
+  }
 }
 
 function wrapTraffic(w: World): void {
@@ -98,14 +126,51 @@ function wrapTraffic(w: World): void {
 function wrapLane(w: World, i: number): void {
   if (w.mapId === 1 && isRoadVehicle(w.kind[i])) {
     w.y[i] = w.face[i] < 0 ? 526 : 605
-    if (w.face[i] < 0 && w.x[i] < 230) w.x[i] = 1210
-    if (w.face[i] > 0 && w.x[i] > 1210) w.x[i] = 230
+    if (w.face[i] < 0 && w.x[i] < 230) w.x[i] = wrapLaneX(w, i, 1210)
+    if (w.face[i] > 0 && w.x[i] > 1210) w.x[i] = wrapLaneX(w, i, 230)
+    keepCarrier(w, i)
     return
   }
   const left = w.camX - 40
   const right = w.camX + w.camW + 40
   if (w.face[i] > 0 && w.x[i] > right) w.x[i] = left
   if (w.face[i] < 0 && w.x[i] < left) w.x[i] = right
+  keepCarrier(w, i)
+}
+
+function wrapLaneX(w: World, i: number, prefer: number): number {
+  const y = w.y[i]
+  if (!laneNear(w, i, y, prefer)) return prefer
+  for (let d = 48; d <= 240; d += 36) {
+    const a = prefer + (prefer < 700 ? d : -d)
+    if (a >= 230 && a <= 1210 && !laneNear(w, i, y, a)) return a
+  }
+  return prefer
+}
+
+function laneNear(w: World, skip: number, y: number, x: number): boolean {
+  for (let k = 0; k < w.count; k++) {
+    if (k === skip || !isRoadVehicle(w.kind[k]) || w.state[k] > 1) continue
+    if (Math.abs(w.y[k] - y) > 10) continue
+    if (Math.abs(w.x[k] - x) < 54) return true
+  }
+  return false
+}
+
+function keepCarrier(w: World, i: number): void {
+  if (w.kind[i] !== 36 || w.mapId !== 2) return
+  if (w.homeX[i] < 400) {
+    w.x[i] = Math.max(110, Math.min(180, w.x[i]))
+    w.y[i] = Math.max(670, Math.min(730, w.y[i]))
+    return
+  }
+  if (w.homeY[i] < 720) {
+    w.x[i] = Math.max(1200, Math.min(1280, w.x[i]))
+    w.y[i] = Math.max(650, Math.min(710, w.y[i]))
+    return
+  }
+  w.x[i] = Math.max(1256, Math.min(1308, w.x[i]))
+  w.y[i] = Math.max(744, Math.min(780, w.y[i]))
 }
 
 function keepLand(w: World): void {
@@ -118,6 +183,7 @@ function holdLand(w: World, i: number): void {
     w.x[i] = Math.max(w.camX + 16, Math.min(w.camX + w.camW - 16, w.x[i]))
     w.y[i] = Math.max(w.camY + 16, Math.min(w.camY + w.camH - 16, w.y[i]))
   }
+  keepCarrier(w, i)
   if (!onWater(w.mapId, w.kind[i], w.x[i], w.y[i])) return
   const p = clampLand(w.mapId, w.kind[i], w.x[i], w.y[i])
   w.x[i] = p.x

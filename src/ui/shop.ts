@@ -31,7 +31,7 @@ function fill(id: string, kind: 'click' | 'auto', lang: Lang, run: RunState): vo
   const host = document.getElementById(id)
   if (!host) return
   const focused = (document.activeElement as HTMLElement | null)?.dataset?.upgrade
-  const scroll = host.parentElement?.scrollTop ?? 0
+  const scroll = host.scrollTop
   host.replaceChildren()
   for (let i = 0; i < UPGRADES.length; i++) {
     const u = UPGRADES[i]
@@ -75,7 +75,7 @@ function fill(id: string, kind: 'click' | 'auto', lang: Lang, run: RunState): vo
   }
   const group = host.parentElement
   if (group) {
-    group.scrollTop = scroll
+    host.scrollTop = scroll
     let hint = group.querySelector('.shop-hint')
     if (!hint) {
       hint = document.createElement('div')
@@ -87,6 +87,7 @@ function fill(id: string, kind: 'click' | 'auto', lang: Lang, run: RunState): vo
     if (!group.dataset.cue) {
       group.dataset.cue = '1'
       group.addEventListener('scroll', () => syncCue(group))
+      host.addEventListener('scroll', () => syncCue(group))
     }
   }
   if (focused) {
@@ -96,8 +97,10 @@ function fill(id: string, kind: 'click' | 'auto', lang: Lang, run: RunState): vo
 }
 
 function syncCue(group: HTMLElement): void {
-  const more = group.scrollHeight > group.clientHeight + 4
-  const atBottom = group.scrollTop + group.clientHeight >= group.scrollHeight - 8
+  const items = group.querySelector('.shop-items') as HTMLElement | null
+  const scroller = items && items.scrollHeight > items.clientHeight + 4 ? items : group
+  const more = scroller.scrollHeight > scroller.clientHeight + 4
+  const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 8
   const show = more && !atBottom
   const hint = group.querySelector('.shop-hint')
   const fade = group.querySelector('.shop-fade')

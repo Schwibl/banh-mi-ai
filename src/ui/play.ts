@@ -39,16 +39,6 @@ export function buildPlay(main: HTMLElement): void {
   bar.append(fill)
   prog.append(top, bar)
   hud.append(total, prog)
-  const caption = el('div', 'caption-strip')
-  caption.id = 'captionStrip'
-  const capText = el('strong')
-  capText.id = 'captionText'
-  const capStatus = el('small')
-  capStatus.id = 'captionStatus'
-  caption.append(capText, capStatus)
-  const toastHost = el('div', 'toast-dock')
-  toastHost.id = 'toastHost'
-  toastHost.setAttribute('aria-live', 'polite')
   const grid = el('div', 'play-grid')
   const col = el('div', 'scene-column')
   const scene = el('div', 'scene')
@@ -60,7 +50,29 @@ export function buildPlay(main: HTMLElement): void {
   const fx = el('div', 'fx-layer')
   fx.id = 'fx'
   fx.setAttribute('aria-hidden', 'true')
-  scene.append(canvas, fx)
+  const stack = el('div', 'note-stack')
+  stack.id = 'noteStack'
+  stack.setAttribute('aria-live', 'polite')
+  const realize = el('div', 'realize')
+  realize.id = 'realizeNote'
+  realize.hidden = true
+  const realizeEye = el('small')
+  realizeEye.id = 'realizeEye'
+  const realizeText = el('strong')
+  realizeText.id = 'realizeText'
+  realize.append(realizeEye, realizeText)
+  const mono = el('div', 'monologue')
+  mono.id = 'monoNote'
+  mono.hidden = true
+  const monoEye = el('small')
+  monoEye.id = 'monoEye'
+  const monoText = el('strong')
+  monoText.id = 'monoText'
+  mono.append(monoEye, monoText)
+  const toastHost = el('div', 'toast-dock')
+  toastHost.id = 'toastHost'
+  stack.append(realize, mono, toastHost)
+  scene.append(canvas, fx, stack)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
@@ -74,12 +86,12 @@ export function buildPlay(main: HTMLElement): void {
   chaos.append(chaosLabel)
   actions.append(bake, chaos)
   tools.append(actions)
-  col.append(caption, scene, tools)
+  col.append(scene, tools)
   const shop = el('aside', 'shop')
   shop.id = 'shop'
   shop.append(shopGroup('click', 'clickTitle', 'clickShop'), shopGroup('auto', 'autoTitle', 'autoShop'))
   grid.append(col, shop)
-  sec.append(hud, toastHost, grid)
+  sec.append(hud, grid)
   main.append(sec)
 }
 
