@@ -1,7 +1,9 @@
+import { refreshPending } from './prestige'
 import type { SaveState } from './state'
 
 export function noteGain(save: SaveState, gained: number): void {
   if (gained > 0) save.meta.lifetime += gained
+  refreshPending(save)
 }
 
 export function noteClick(save: SaveState): void {
@@ -27,5 +29,5 @@ export function noteWin(save: SaveState, ms: number): void {
 }
 
 export function stampSeen(save: SaveState, now: number): void {
-  save.meta.lastSeen = now
+  if (now > save.meta.lastSeen) save.meta.lastSeen = now
 }

@@ -34,6 +34,7 @@ export type RunState = {
   boostRoom: number
   weights: number
   perks: number
+  keptRecipes: number
 }
 
 export type SaveState = {
@@ -87,7 +88,8 @@ export function emptyRun(now: number): RunState {
     stormLeft: 0,
     boostRoom: 0,
     weights: 0,
-    perks: 0
+    perks: 0,
+    keptRecipes: 0
   }
 }
 
@@ -135,6 +137,7 @@ export function cloneRun(run: RunState): RunState {
     stormLeft: run.stormLeft,
     boostRoom: run.boostRoom,
     weights: run.weights,
-    perks: run.perks
+    perks: run.perks,
+    keptRecipes: run.keptRecipes
   }
 }

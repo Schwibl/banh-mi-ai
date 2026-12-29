@@ -3,13 +3,18 @@ import { decodeSaveV8, encodeSaveV8 } from './save-v8'
 import { stampSeen } from './ledger'
 import { emptySave, type SaveState } from './state'
 
-export function loadSave(reduced: boolean, now: number): SaveState {
+export type LoadedSave = {
+  save: SaveState
+  found: boolean
+}
+
+export function loadSave(reduced: boolean, now: number): LoadedSave {
   try {
     const raw = localStorage.getItem(SAVE_KEY)
-    if (!raw) return emptySave(reduced)
-    return decodeSaveV8(raw, reduced, now) ?? emptySave(reduced)
+    if (!raw) return { save: emptySave(reduced), found: false }
+    return { save: decodeSaveV8(raw, reduced, now) ?? emptySave(reduced), found: true }
   } catch {
-    return emptySave(reduced)
+    return { save: emptySave(reduced), found: false }
   }
 }
 

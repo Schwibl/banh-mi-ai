@@ -1,6 +1,5 @@
 import { prefersReduced } from '../engine/motion'
-import { applyOffline } from '../game/offline'
-import { SAVE_KEY } from '../game/save-codec'
+import { applyOffline, offlineAwayMs } from '../game/offline'
 import { loadSave, persistSave } from '../game/storage'
 import { emptyRun, type SaveState, type Screen } from '../game/state'
 import { createWorld, type World } from '../game/world'
@@ -24,19 +23,21 @@ export type AppModel = {
   dustX: number
   dustY: number
   autoAt: number
-  levelAt: number
+  levelPlayMs: number
   offlineGain: number
+  offlineAway: number
 }
 
 export function createModel(): AppModel {
   const now = performance.now()
   const reduced = prefersReduced()
   const wall = Date.now()
-  const hadSave = Boolean(localStorage.getItem(SAVE_KEY))
-  const save = loadSave(reduced, wall)
+  const loaded = loadSave(reduced, wall)
+  const save = loaded.save
   if (!save.run) save.run = emptyRun(wall)
+  const away = offlineAwayMs(save, wall)
   const offlineGain = applyOffline(save, wall)
-  if (hadSave) persistSave(save)
+  if (loaded.found) persistSave(save)
   const world = createWorld(window.innerWidth < 600, save.reduced)
   world.deadIds.set(save.run.deadIds)
   resetWorld(world, save.run.level, true)
@@ -56,7 +57,8 @@ export function createModel(): AppModel {
     dustX: 0,
     dustY: 0,
     autoAt: 0,
-    levelAt: wall,
-    offlineGain
+    levelPlayMs: 0,
+    offlineGain,
+    offlineAway: offlineGain > 0 ? away : 0
   }
 }

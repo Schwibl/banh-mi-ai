@@ -1,5 +1,6 @@
 import { formatInt, formatTime } from '../game/math'
 import type { SaveState } from '../game/state'
+import { rememberOpener } from './dialog'
 import { t, type Lang } from '../i18n'
 
 function row(label: string, value: string): HTMLLIElement {
@@ -37,6 +38,7 @@ export function openStats(save: SaveState): void {
   )
   content?.replaceChildren(list)
   dialog.showModal()
+  rememberOpener('statsBtn')
 }
 
 export function syncStatsButton(lang: Lang): void {

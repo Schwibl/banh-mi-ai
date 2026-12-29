@@ -1,7 +1,17 @@
 import { formatInt } from '../game/math'
 import { t, type Lang } from '../i18n'
 
-export function openOffline(lang: Lang, gain: number): void {
+function awayText(lang: Lang, awayMs: number): string {
+  const hours = awayMs / 3600000
+  if (hours >= 1) {
+    const n = Math.max(1, Math.round(hours))
+    return t(lang, 'offlineHours').split('{n}').join(String(n))
+  }
+  const mins = Math.max(1, Math.round(awayMs / 60000))
+  return t(lang, 'offlineMins').split('{n}').join(String(mins))
+}
+
+export function openOffline(lang: Lang, gain: number, awayMs: number): void {
   if (gain <= 0) return
   const dialog = document.getElementById('dialog') as HTMLDialogElement
   const title = document.getElementById('dialogTitle')
@@ -18,10 +28,13 @@ export function openOffline(lang: Lang, gain: number): void {
   face.textContent = ':)'
   const body = document.createElement('p')
   body.id = 'offlineBody'
-  body.textContent = t(lang, 'offlineBody').split('{n}').join(formatInt(gain, lang))
+  body.textContent = t(lang, 'offlineBody')
+    .split('{n}').join(formatInt(gain, lang))
+    .split('{t}').join(awayText(lang, awayMs))
   const smile = document.createElement('p')
   smile.textContent = t(lang, 'offlineSmile')
   card.append(face, body, smile)
   content?.replaceChildren(card)
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
+  close?.focus()
 }

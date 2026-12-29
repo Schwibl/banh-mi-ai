@@ -8,6 +8,7 @@ import { mapOf } from '../src/game/maps'
 import { canAdvance } from '../src/game/progression'
 import { replenish } from '../src/game/replenish'
 import { resetWorld, revealLevel } from '../src/game/spawn'
+import { applyOffline } from '../src/game/offline'
 import { applyRunPrestige } from '../src/game/prestige'
 import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
@@ -29,6 +30,7 @@ export type PaceResult = {
   stalled: boolean
   level: number
   lifetime: number
+  recipes: number
 }
 
 export type PaceOpts = {
@@ -40,6 +42,8 @@ export type PaceOpts = {
   aim?: 'live' | 'bake' | 'tap'
   weights?: number
   perks?: number
+  recipes?: number
+  offlineMs?: number
 }
 
 function mulberry(seed: number): () => number {
@@ -89,7 +93,11 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   save.meta.weightsTotal = opts.weights ?? 0
   save.meta.weights = opts.weights ?? 0
   save.meta.perks = opts.perks ?? 0
-  applyRunPrestige(save, 0)
+  applyRunPrestige(save, opts.recipes ?? 0)
+  if (opts.offlineMs && opts.offlineMs > 0) {
+    save.meta.lastSeen = 1
+    applyOffline(save, 1 + opts.offlineMs)
+  }
   const w = createWorld(map.mobile, true)
   resetWorld(w, save.run.level)
   applyCam(w, save.run.level, 0, cssW, cssH)
@@ -101,6 +109,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   const times: number[] = []
   let levelStart = 0
   let lastLevel = save.run.level
+  let finished = false
   const cues: { x: number; y: number; word: number }[] = []
   let aimX = cssW / 2
   let aimY = cssH / 2
@@ -174,6 +183,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
     }
     if (save.run.level === 10 && canAdvance(save.run, now)) {
       times.push((now - levelStart) / 1000)
+      finished = true
       break
     }
   }
@@ -181,8 +191,9 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   return {
     times,
     total,
-    stalled: times.length < 10,
+    stalled: !finished,
     level: save.run.level,
-    lifetime: save.meta.lifetime
+    lifetime: save.meta.lifetime,
+    recipes: save.run.recipes
   }
 }

@@ -1,6 +1,7 @@
 import { formatInt } from '../game/math'
 import { canReboot, hasPerk, pendingWeights, PERKS } from '../game/prestige'
 import type { SaveState } from '../game/state'
+import { rememberOpener } from './dialog'
 import { t, type Lang } from '../i18n'
 
 export function jokeLine(lang: Lang, reboots: number): string {
@@ -28,7 +29,7 @@ export function syncPrestigeButtons(save: SaveState): void {
   }
 }
 
-export function openRebootAsk(save: SaveState): void {
+export function openRebootAsk(save: SaveState, opener = 'rebootBtn'): void {
   const lang = save.lang
   const dialog = document.getElementById('dialog') as HTMLDialogElement
   const title = document.getElementById('dialogTitle')
@@ -50,12 +51,14 @@ export function openRebootAsk(save: SaveState): void {
   gain.textContent = t(lang, 'weightsGain').split('{n}').join(formatInt(pendingWeights(save), lang))
   const go = document.createElement('button')
   go.type = 'button'
-  go.className = 'primary big'
+  go.className = 'reboot-go big'
   go.id = 'rebootConfirm'
   go.textContent = t(lang, 'rebootGo')
   box.append(joke, ask, gain, go)
   content?.replaceChildren(box)
   dialog.showModal()
+  rememberOpener(opener)
+  close?.focus()
 }
 
 export function openWeights(save: SaveState, onBuy: (bit: number) => void): void {
@@ -94,5 +97,6 @@ export function openWeights(save: SaveState, onBuy: (bit: number) => void): void
   }
   box.append(have, bonus, list)
   content?.replaceChildren(box)
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
+  rememberOpener('weightsBtn')
 }

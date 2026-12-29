@@ -66,8 +66,8 @@ export function chaosBurst(model: AppModel, fx: PlayFx): void {
 export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', unlocked: string[]): void {
   for (const id of unlocked) showToast(model.save.lang, id)
   if (advanced === 'next' || advanced === 'win') {
-    noteLevel(model.save, Date.now() - model.levelAt)
-    model.levelAt = Date.now()
+    noteLevel(model.save, model.levelPlayMs)
+    model.levelPlayMs = 0
   }
   if (advanced === 'next') beginAdvance(model)
   if (advanced === 'win') completeWin(model)

@@ -42,6 +42,17 @@ export function recipeOwned(bits: number, index: number): boolean {
   return ((bits >>> index) & 1) === 1
 }
 
+export function recipeActive(bits: number, level: number, index: number): boolean {
+  return recipeOwned(bits, index) && RECIPES[index].unlock <= level
+}
+
+export function recipeCost(run: { recipes: number; perks: number; keptRecipes: number }, index: number): number {
+  const base = RECIPES[index].cost
+  if ((run.perks & 4) === 0) return base
+  if (!recipeOwned(run.keptRecipes, index) || recipeOwned(run.recipes, index)) return base
+  return Math.ceil(base * 0.97)
+}
+
 export function grantRecipe(bits: number, index: number): number {
   return bits | (1 << index)
 }

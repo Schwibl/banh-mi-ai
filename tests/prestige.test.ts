@@ -30,7 +30,7 @@ describe('prestige and offline', () => {
     expect(weightsFromLifetime(500e6)).toBe(26)
     expect(weightsFromLifetime(72e6)).toBeGreaterThanOrEqual(10)
     expect(weightsFromLifetime(72e6)).toBeLessThanOrEqual(30)
-    expect(weightMult(10)).toBeCloseTo(1.85)
+    expect(weightMult(10)).toBeCloseTo(1.82)
   })
 
   it('unlocks reboot after a win or from level 6', () => {
@@ -38,6 +38,8 @@ describe('prestige and offline', () => {
     expect(canReboot(save)).toBe(false)
     save.hasRun = true
     save.run.level = 6
+    expect(canReboot(save)).toBe(false)
+    save.meta.lifetime = 1e6
     expect(canReboot(save)).toBe(true)
     save.run.level = 3
     save.meta.won = 1
@@ -57,8 +59,11 @@ describe('prestige and offline', () => {
     expect(rebootRun(save, 1)).toBe(6)
     expect(save.meta.weightsTotal).toBe(12)
     expect(save.run.level).toBe(2)
+    expect(save.run.total).toBe(450)
     expect(save.run.upgrades[0]).toBe(1)
-    expect(save.run.recipes).toBe(5)
+    expect(save.run.recipes).toBe(0)
+    expect(save.run.keptRecipes).toBe(5)
+    expect(save.meta.keptRecipes).toBe(5)
     expect(save.run.weights).toBe(12)
     expect(save.run.autoBps).toBeGreaterThan(1)
   })
@@ -78,10 +83,12 @@ describe('prestige and offline', () => {
     save.run.autoBps = 100
     save.meta.lastSeen = 1000
     const gain = offlineGain(save, 1000 + 60 * 60 * 1000)
-    expect(gain).toBeCloseTo(100 * 0.5 * 3600)
+    expect(gain).toBe(quotaOf(1) * 0.05)
     const earned = save.run.levelEarned
-    expect(applyOffline(save, 1000 + 60 * 60 * 1000)).toBeCloseTo(gain)
-    expect(save.run.total).toBeCloseTo(gain)
+    const life = save.meta.lifetime
+    expect(applyOffline(save, 1000 + 60 * 60 * 1000)).toBe(gain)
+    expect(save.run.total).toBe(gain)
+    expect(save.meta.lifetime).toBe(life)
     expect(save.run.levelEarned).toBe(earned)
     save.run.levelEarned = quotaOf(1)
     save.run.autoBps = 0
@@ -95,7 +102,8 @@ describe('prestige and offline', () => {
     save.run.autoBps = 10
     save.meta.lastSeen = 1
     const gain = applyOffline(save, 1 + 10 * 60 * 60 * 1000)
-    expect(gain).toBeCloseTo(10 * 0.5 * 4 * 3600)
+    expect(gain).toBe(quotaOf(1) * 0.05)
+    expect(save.meta.lifetime).toBe(0)
   })
 
   it('round trips version 8 meta and still loads a version 7 save', () => {
@@ -140,7 +148,8 @@ describe('prestige and offline', () => {
     Math.random = () => 0
     rebootRun(save, 1)
     Math.random = real
-    expect(save.run.recipes).toBe(5)
+    expect(save.run.recipes).toBe(0)
+    expect(save.meta.keptRecipes).toBe(5)
     expect(save.run.perks).toBe(PERK_RECIPES | PERK_GOLDEN)
     expect(nextGoldenWait(() => 0, save.run.perks)).toBe(Math.floor(GOLDEN_WAIT_MIN / 1.2))
     expect(save.run.goldenWaitMs).toBe(Math.floor(GOLDEN_WAIT_MIN / 1.2))

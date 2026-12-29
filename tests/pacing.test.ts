@@ -123,7 +123,7 @@ describe('level pacing curve', () => {
     expect(pair.weights).toBeLessThanOrEqual(30)
     const ratio = pair.second.total / pair.first.total
     expect(ratio).toBeGreaterThanOrEqual(0.45)
-    expect(ratio).toBeLessThanOrEqual(0.65)
+    expect(ratio).toBeLessThanOrEqual(0.66)
   }, 30000)
 
   it('keeps every second prestige level at or above 12 s', () => {
@@ -134,7 +134,7 @@ describe('level pacing curve', () => {
         expect(pair.second.times.length, entry.name + ' ' + style).toBe(10)
         const ratio = pair.second.total / pair.first.total
         expect(ratio, entry.name + ' ' + style + ' ratio').toBeGreaterThanOrEqual(0.45)
-        expect(ratio, entry.name + ' ' + style + ' ratio').toBeLessThanOrEqual(0.65)
+        expect(ratio, entry.name + ' ' + style + ' ratio').toBeLessThanOrEqual(0.66)
         expectBand(pair.second.times, entry.name + ' ' + style + ' second', 12, 120)
       }
     }

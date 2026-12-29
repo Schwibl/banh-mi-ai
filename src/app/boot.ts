@@ -6,7 +6,7 @@ import { t } from '../i18n'
 import { buildHeader } from '../ui/header'
 import { buildMenu, buildName, buildTitle } from '../ui/cover'
 import { buildIntro } from '../ui/intro'
-import { buildDialog, openAchievements, openScores } from '../ui/dialog'
+import { buildDialog, openAchievements, openScores, restoreDialogFocus } from '../ui/dialog'
 import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
 import { clearNotes, refreshNotes } from '../ui/notify'
@@ -98,13 +98,13 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   })
   document.getElementById('again')?.addEventListener('click', () => showScreen(model, 'name'))
   document.getElementById('winMenu')?.addEventListener('click', () => showScreen(model, 'menu'))
-  document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
+  document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements, 'winAch'))
   document.getElementById('menuBtn')?.addEventListener('click', () => {
     persistWorld(model)
     showScreen(model, 'menu')
   })
   document.getElementById('closeDialog')?.addEventListener('click', () => (document.getElementById('dialog') as HTMLDialogElement).close())
-  document.getElementById('dialog')?.addEventListener('close', () => document.getElementById('achievementsBtn')?.focus())
+  document.getElementById('dialog')?.addEventListener('close', () => restoreDialogFocus())
   document.querySelectorAll<HTMLButtonElement>('[data-lang]').forEach((b) => {
     b.addEventListener('click', () => {
       model.save.lang = b.dataset.lang === 'ru' ? 'ru' : 'en'

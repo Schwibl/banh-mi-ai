@@ -2,6 +2,7 @@ import { evaluateAchievements, type AchId } from './achievements'
 import { buyRecipe, buyUpgrade, type BuyReport } from './buy'
 import { clickGolden, type GoldenEffect } from './golden'
 import { noteClick, noteGain, noteGolden, notePlay, noteWin } from './ledger'
+import { snapshotPrestige } from './prestige'
 import { recordClick } from './math'
 import { currentRate, latchDestruction, tryAdvance } from './progression'
 import { autoPayout, capBoostPay, clickPayout, clickPayoutBase, syncStats } from './stats'
@@ -121,6 +122,7 @@ export function finishWin(save: SaveState, now: number): ScoreRow {
   save.scores = [row, ...save.scores].sort((a, b) => a.clearMs - b.clearMs).slice(0, 10)
   save.hasRun = false
   noteWin(save, save.run.elapsedMs)
+  snapshotPrestige(save)
   applyAch(save, now, { won: true })
   return row
 }

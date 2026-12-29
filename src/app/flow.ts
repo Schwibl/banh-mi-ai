@@ -14,6 +14,7 @@ import { renderWin } from '../ui/win'
 import { syncPrestigeButtons } from '../ui/prestige'
 import { resetWorld } from '../game/spawn'
 import { replenish } from '../game/replenish'
+import { clearNotes } from '../ui/notify'
 import type { AppModel } from './model'
 
 export function showScreen(model: AppModel, screen: AppModel['screen']): void {
@@ -49,17 +50,21 @@ function tBrand(lang: AppModel['save']['lang']): string {
 
 export function startNewRun(model: AppModel, name: string): void {
   model.save.name = name
-  model.save.run = emptyRun(Date.now())
-  applyRunPrestige(model.save, 0)
-  scheduleGolden(model.save.run)
-  model.save.hasRun = true
+  if (model.save.meta.won) rebootRun(model.save, Date.now())
+  else {
+    model.save.run = emptyRun(Date.now())
+    applyRunPrestige(model.save, model.save.meta.keptRecipes)
+    scheduleGolden(model.save.run)
+    model.save.hasRun = true
+  }
   model.chaosCount = 0
   model.lastMonoLevel = 0
-  model.levelAt = Date.now()
+  model.levelPlayMs = 0
+  model.world.deadIds.fill(0)
   resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
   persistSave(model.save)
-  showScreen(model, 'intro')
+  showScreen(model, model.save.meta.reboots > 0 ? 'play' : 'intro')
 }
 
 export function startReboot(model: AppModel): number {
@@ -67,8 +72,9 @@ export function startReboot(model: AppModel): number {
   model.chaosCount = 0
   model.lastMonoLevel = model.save.run.level
   model.lastMonoBand = 0
-  model.levelAt = Date.now()
+  model.levelPlayMs = 0
   model.world.deadIds.fill(0)
+  clearNotes()
   resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
   persistWorld(model)
