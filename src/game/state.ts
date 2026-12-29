@@ -21,6 +21,15 @@ export type RunState = {
   levelBakes: number
   levelEarned: number
   deadIds: Uint8Array
+  recipes: number
+  buyMode: number
+  goldenWaitMs: number
+  goldenLifeMs: number
+  goldenX: number
+  goldenY: number
+  goldenForce: number
+  frenzyLeft: number
+  stormLeft: number
 }
 
 export type SaveState = {
@@ -61,7 +70,16 @@ export function emptyRun(now: number): RunState {
     bakes: 0,
     levelBakes: 0,
     levelEarned: 0,
-    deadIds: new Uint8Array(256)
+    deadIds: new Uint8Array(256),
+    recipes: 0,
+    buyMode: 0,
+    goldenWaitMs: 90000,
+    goldenLifeMs: 0,
+    goldenX: 50,
+    goldenY: 40,
+    goldenForce: 255,
+    frenzyLeft: 0,
+    stormLeft: 0
   }
 }
 
@@ -96,6 +114,15 @@ export function cloneRun(run: RunState): RunState {
     bakes: run.bakes,
     levelBakes: run.levelBakes,
     levelEarned: run.levelEarned,
-    deadIds: new Uint8Array(run.deadIds)
+    deadIds: new Uint8Array(run.deadIds),
+    recipes: run.recipes,
+    buyMode: run.buyMode,
+    goldenWaitMs: run.goldenWaitMs,
+    goldenLifeMs: run.goldenLifeMs,
+    goldenX: run.goldenX,
+    goldenY: run.goldenY,
+    goldenForce: run.goldenForce,
+    frenzyLeft: run.frenzyLeft,
+    stormLeft: run.stormLeft
   }
 }

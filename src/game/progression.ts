@@ -1,9 +1,10 @@
 import { LEVEL_COUNT, clampLevel, quotaOf, targetOf } from './levels'
-import { combinedRate, progressRatio } from './math'
+import { progressRatio } from './math'
+import { liveRate } from './stats'
 import type { RunState } from './state'
 
 export function currentRate(run: RunState, now: number): number {
-  return combinedRate(run.autoBps, run.clickPower, run.clickTimes, now)
+  return liveRate(run, now)
 }
 
 export function quotaProgress(run: RunState): number {

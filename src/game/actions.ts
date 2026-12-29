@@ -1,13 +1,19 @@
 import { evaluateAchievements, type AchId } from './achievements'
+import { buyRecipe, buyUpgrade, type BuyReport } from './buy'
+import { clickGolden, type GoldenEffect } from './golden'
 import { recordClick } from './math'
 import { currentRate, latchDestruction, tryAdvance } from './progression'
-import { UPGRADES, upgradeCost } from './upgrades'
+import { autoPayout, clickPayout, syncStats } from './stats'
+import { UPGRADES } from './upgrades'
 import type { SaveState, ScoreRow } from './state'
 
 export type ActionResult = {
   advanced: 'stay' | 'next' | 'win'
   unlocked: AchId[]
 }
+
+export { buyRecipe, buyUpgrade }
+export type { BuyReport }
 
 function achCtx(save: SaveState, now: number, extra: Partial<{ boughtClick: boolean; boughtAuto: boolean; chaos: number; won: boolean; destruction: number }>) {
   const run = save.run
@@ -31,11 +37,14 @@ function applyAch(save: SaveState, now: number, extra: Parameters<typeof achCtx>
   return result.unlocked
 }
 
-export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
-  const run = save.run
-  const gained = Math.max(1, points) * run.clickPower
+function grant(run: SaveState['run'], gained: number): void {
   run.total += gained
   run.levelEarned += gained
+}
+
+export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
+  const run = save.run
+  grant(run, Math.max(1, points) * clickPayout(run))
   run.clicks++
   if (baked) {
     run.bakes++
@@ -53,9 +62,7 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
 export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
-  const gained = run.autoBps * (dt / 1000)
-  run.total += gained
-  run.levelEarned += gained
+  grant(run, autoPayout(run) * (dt / 1000))
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
@@ -64,27 +71,22 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   return { advanced, unlocked }
 }
 
-export function buyUpgrade(save: SaveState, index: number, now: number): AchId[] | null {
-  const def = UPGRADES[index]
-  if (!def || def.unlock > save.run.level) return null
-  const owned = save.run.upgrades[index]
-  if (owned >= 255) return null
-  const cost = upgradeCost(def, owned)
-  if (save.run.total < cost) return null
-  save.run.total -= cost
-  save.run.upgrades[index] = owned + 1
-  if (def.kind === 'click') save.run.clickPower += def.power
-  else save.run.autoBps += def.power
-  return applyAch(save, now, { boughtClick: def.kind === 'click', boughtAuto: def.kind === 'auto' })
+export function applyGolden(save: SaveState, now: number): { effect: GoldenEffect; result: ActionResult } | null {
+  const effect = clickGolden(save.run, now)
+  if (effect === null) return null
+  const rate = currentRate(save.run, now)
+  if (rate > save.run.peakBps) save.run.peakBps = rate
+  const peak = latchDestruction(save.run, now)
+  const advanced = tryAdvance(save.run, now)
+  const unlocked = applyAch(save, now, { destruction: peak, won: advanced === 'win' })
+  return { effect, result: { advanced, unlocked } }
 }
 
 export function applyChaos(save: SaveState, now: number, chaosCount: number, hits: number, baked: number): ActionResult | null {
   if (now < save.run.chaosReadyAt) return null
   if (hits <= 0) return null
   save.run.chaosReadyAt = now + 8000
-  const gained = save.run.clickPower * Math.max(1, hits)
-  save.run.total += gained
-  save.run.levelEarned += gained
+  grant(save.run, clickPayout(save.run) * Math.max(1, hits))
   save.run.clicks++
   save.run.bakes += baked
   save.run.levelBakes += baked
@@ -110,4 +112,8 @@ export function finishWin(save: SaveState, now: number): ScoreRow {
   save.hasRun = false
   applyAch(save, now, { won: true })
   return row
+}
+
+export function refreshStats(save: SaveState): void {
+  syncStats(save.run)
 }
