@@ -37,7 +37,19 @@ export function buildPlay(main: HTMLElement): void {
   const fill = el('span')
   fill.id = 'progressFill'
   bar.append(fill)
-  prog.append(top, bar)
+  const quotaRow = el('div', 'quota-row')
+  const quota = el('span', 'mono')
+  quota.id = 'quota'
+  quotaRow.append(quota)
+  const quotaBar = el('div', 'progress quota-bar')
+  quotaBar.id = 'quotaBar'
+  quotaBar.setAttribute('role', 'progressbar')
+  quotaBar.setAttribute('aria-valuemin', '0')
+  quotaBar.setAttribute('aria-valuemax', '100')
+  const quotaFill = el('span')
+  quotaFill.id = 'quotaFill'
+  quotaBar.append(quotaFill)
+  prog.append(top, bar, quotaRow, quotaBar)
   hud.append(total, prog)
   const grid = el('div', 'play-grid')
   const col = el('div', 'scene-column')
