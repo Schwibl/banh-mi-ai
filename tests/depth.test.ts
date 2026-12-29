@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { applyClick, applyTick } from '../src/game/actions'
 import { buyRecipe, buyUpgrade, setBuyMode } from '../src/game/buy'
+import { formatInt } from '../src/game/math'
+import { RECIPES } from '../src/game/recipes'
 import { crossedMilestone, milestoneMult, nextMilestone } from '../src/game/milestones'
 import { recipeOwned } from '../src/game/recipes'
 import { emptySave } from '../src/game/state'
@@ -41,10 +43,21 @@ describe('cost formula', () => {
 })
 
 describe('recipe upgrades', () => {
+  it('keeps level 1 recipes cheap enough to buy on level 1', () => {
+    expect(RECIPES[0].cost).toBeLessThan(450)
+    expect(RECIPES[1].cost).toBeLessThan(450)
+    expect(RECIPES[2].cost).toBeLessThan(450)
+    const save = emptySave(true)
+    save.hasRun = true
+    save.run.total = RECIPES[2].cost
+    expect(buyRecipe(save, 2, 0)).not.toBeNull()
+    expect(save.run.level).toBe(1)
+  })
+
   it('applies a recipe only once', () => {
     const save = emptySave(true)
     save.hasRun = true
-    save.run.total = 10000
+    save.run.total = 1000
     expect(buyRecipe(save, 0, 0)).not.toBeNull()
     expect(recipeOwned(save.run.recipes, 0)).toBe(true)
     const power = save.run.clickPower
@@ -90,6 +103,18 @@ describe('buy max math', () => {
     setBuyMode(save, 1)
     expect(buyUpgrade(save, 0, 0)).toBeNull()
     expect(save.run.upgrades[0]).toBe(0)
+  })
+})
+
+describe('number abbreviations', () => {
+  it('shortens large English and Russian totals', () => {
+    expect(formatInt(9999, 'en')).toBe('9,999')
+    expect(formatInt(12300, 'en')).toBe('12.3K')
+    expect(formatInt(1500000, 'en')).toBe('1.5M')
+    expect(formatInt(2000000000, 'en')).toBe('2B')
+    expect(formatInt(12300, 'ru')).toBe('12,3 тыс.')
+    expect(formatInt(1500000, 'ru')).toBe('1,5 млн')
+    expect(formatInt(2000000000, 'ru')).toBe('2 млрд')
   })
 })
 

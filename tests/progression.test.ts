@@ -26,9 +26,9 @@ describe('progression math', () => {
   it('scales upgrade cost with owned levels', () => {
     const def = UPGRADES[0]
     expect(upgradeCost(def, 1)).toBeGreaterThan(upgradeCost(def, 0))
-    expect(def.baseCost).toBe(72)
-    expect(upgradeCost(def, 1)).toBe(Math.ceil(72 * 1.22))
-    expect(UPGRADES[11].baseCost).toBe(18000)
+    expect(def.baseCost).toBe(86)
+    expect(upgradeCost(def, 1)).toBe(Math.ceil(86 * 1.22))
+    expect(UPGRADES[11].baseCost).toBe(21300)
     expect(UPGRADES.length).toBe(12)
   })
 })

@@ -60,6 +60,8 @@ describe('binary save codec', () => {
     expect(loaded?.run.goldenX).toBe(33)
     expect(loaded?.run.frenzyLeft).toBe(12000)
     expect(loaded?.run.stormLeft).toBe(5000)
+    save.run.boostRoom = 42
+    expect(decodeSave(encodeSave(save), false, 1)?.run.boostRoom).toBe(42)
     expect(loaded?.run.clickPower).toBe((1 + 10 * 2) * 2)
   })
 
