@@ -4,7 +4,7 @@ import type { Lang } from '../i18n'
 
 type Mark = { map: number; x: number; y: number; en: string; ru: string; subEn?: string; subRu?: string }
 
-const MARKS: Mark[] = [
+export const MARKS: Mark[] = [
   { map: 1, x: 4350, y: 3208, en: 'HAN RIVER', ru: 'РЕКА ХАН' },
   { map: 1, x: 4370, y: 1876, en: 'CẦU RỒNG', ru: 'CẦU RỒNG', subEn: 'Dragon Bridge', subRu: 'Мост Дракона' },
   { map: 1, x: 5045, y: 2088, en: 'MY KHE BEACH', ru: 'ПЛЯЖ МИ КХЕ' },
@@ -34,7 +34,7 @@ const MARKS: Mark[] = [
   { map: 3, x: 820, y: 674, en: 'EARTH', ru: 'ЗЕМЛЯ' },
   { map: 3, x: 1140, y: 360, en: 'MOON', ru: 'ЛУНА' },
   { map: 4, x: 790, y: 548, en: 'GALACTIC CORE', ru: 'ЦЕНТР ГАЛАКТИКИ' },
-  { map: 4, x: 1190, y: 805, en: 'COSMIC COALITION', ru: 'КОСМИЧЕСКИЙ СОЮЗ' },
+  { map: 4, x: 1190, y: 805, en: 'FINAL COSMIC COALITION', ru: 'ФИНАЛЬНЫЙ КОСМИЧЕСКИЙ СОЮЗ' },
   { map: 4, x: 330, y: 720, en: 'OUR SOLAR SYSTEM', ru: 'НАША СОЛНЕЧНАЯ СИСТЕМА' }
 ]
 

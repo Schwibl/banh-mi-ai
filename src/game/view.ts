@@ -12,6 +12,14 @@ export function noteView(w: World, cssW: number, cssH: number): void {
   w.viewH = cssH
 }
 
+export function pointScale(viewW: number, viewH: number): number {
+  if (viewW < 2 || viewH < 2) return 1
+  const area = viewW * viewH
+  const ref = 1044 * 651
+  if (area >= ref) return 1
+  return Math.min(1.24, Math.sqrt(ref / area))
+}
+
 export function visibleBox(w: World): ViewBox {
   if (w.viewW < 2 || w.viewH < 2) {
     return { x0: w.camX, y0: w.camY, x1: w.camX + w.camW, y1: w.camY + w.camH }

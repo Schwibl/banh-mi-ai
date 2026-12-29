@@ -9,7 +9,6 @@ import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
 import { pickAutoTarget, replenish } from '../game/replenish'
 import { renderHud } from '../ui/hud'
-import { syncSceneWide } from '../ui/play'
 import { refreshShop } from '../ui/shop'
 import { realizeActive, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups } from '../vfx/popups'
@@ -22,7 +21,6 @@ import type { AppModel } from './model'
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
   tickGolden(model, dt)
-  syncSceneWide(model.save.run.level)
   const result = applyTick(model.save, now, dt, model.chaosCount)
   if (result.advanced === 'next' || result.advanced === 'win') afterAction(model, result.advanced, result.unlocked)
   else for (const id of result.unlocked) showToast(model.save.lang, id)

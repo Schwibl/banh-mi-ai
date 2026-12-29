@@ -8,7 +8,7 @@ import { replenish } from '../src/game/replenish'
 import { liveInside, resetWorld } from '../src/game/spawn'
 import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
-import { visibleBox } from '../src/game/view'
+import { pointScale, visibleBox } from '../src/game/view'
 
 const SIZES = [[342, 400], [364, 426], [1044, 651], [1204, 831]] as const
 
@@ -83,5 +83,12 @@ describe('visible live targets', () => {
     }
     expect(live).toBeGreaterThanOrEqual(minLive(5, true))
     expect(camScale(w, 364, 426)).toBeGreaterThan(0)
+  })
+
+  it('raises click points on a smaller visible canvas', () => {
+    expect(pointScale(1200, 720)).toBe(1)
+    expect(pointScale(1044, 651)).toBe(1)
+    expect(pointScale(364, 426)).toBeGreaterThan(1)
+    expect(pointScale(342, 400)).toBeGreaterThan(pointScale(364, 426) - 0.001)
   })
 })

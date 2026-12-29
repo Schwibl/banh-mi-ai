@@ -13,8 +13,14 @@ import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
 import { resetBuyWait, shopTick, type BuyStyle } from './pacing-buy'
 
-const CSS_W = 1200
-const CSS_H = 720
+export type PaceMap = {
+  mobile: boolean
+  cssW: number
+  cssH: number
+}
+
+export const DESK_MAP: PaceMap = { mobile: false, cssW: 1200, cssH: 720 }
+export const PHONE_MAP: PaceMap = { mobile: true, cssW: 364, cssH: 426 }
 
 export type PaceResult = {
   times: number[]
@@ -28,6 +34,7 @@ export type PaceOpts = {
   style?: BuyStyle
   goldens?: boolean
   seed?: number
+  map?: PaceMap
 }
 
 function mulberry(seed: number): () => number {
@@ -53,27 +60,30 @@ function pickAim(w: ReturnType<typeof createWorld>, preferPop: boolean): number 
   return live >= 0 ? live : pop
 }
 
-function syncWorld(w: ReturnType<typeof createWorld>, level: number): void {
+function syncWorld(w: ReturnType<typeof createWorld>, level: number, cssW: number, cssH: number): void {
   if (mapOf(level) !== w.mapId) {
     resetWorld(w, level)
-    applyCam(w, level, 0, CSS_W, CSS_H)
+    applyCam(w, level, 0, cssW, cssH)
     replenish(w, true)
     return
   }
   revealLevel(w, level)
-  applyCam(w, level, 0, CSS_W, CSS_H)
+  applyCam(w, level, 0, cssW, cssH)
   replenish(w, true)
 }
 
 export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, sameSpot = false, naive = false, opts: PaceOpts = {}): PaceResult {
   const style: BuyStyle = opts.style ?? (naive || opts.naive ? 'naive' : 'smart')
+  const map = opts.map ?? DESK_MAP
+  const cssW = map.cssW
+  const cssH = map.cssH
   resetBuyWait()
   const rand = mulberry(opts.seed ?? 1)
   const save = emptySave(true)
   save.hasRun = true
-  const w = createWorld(false, true)
+  const w = createWorld(map.mobile, true)
   resetWorld(w, 1)
-  applyCam(w, 1, 0, CSS_W, CSS_H)
+  applyCam(w, 1, 0, cssW, cssH)
   replenish(w, true)
   if (opts.goldens) scheduleGolden(save.run, rand)
   let now = 0
@@ -83,8 +93,8 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   let levelStart = 0
   let lastLevel = 1
   const cues: { x: number; y: number; word: number }[] = []
-  let aimX = CSS_W / 2
-  let aimY = CSS_H / 2
+  let aimX = cssW / 2
+  let aimY = cssH / 2
   while (now < maxMs) {
     now += 50
     applyTick(save, now, 50, 0)
@@ -103,12 +113,12 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
           idx = pickAim(w, true)
         }
         if (idx >= 0) {
-          const p = worldToScreen(w, w.x[idx], w.y[idx], CSS_W, CSS_H)
+          const p = worldToScreen(w, w.x[idx], w.y[idx], cssW, cssH)
           aimX = p.x
           aimY = p.y
         }
       }
-      const hitIdx = hitWorld(w, aimX, aimY, CSS_W, CSS_H)
+      const hitIdx = hitWorld(w, aimX, aimY, cssW, cssH)
       if (hitIdx < 0) continue
       const hit = damageAt(w, hitIdx, save.run.clickPower)
       if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
@@ -124,7 +134,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       times.push((now - levelStart) / 1000)
       levelStart = now
       lastLevel = save.run.level
-      syncWorld(w, lastLevel)
+      syncWorld(w, lastLevel, cssW, cssH)
     }
     if (save.run.level === 10 && canAdvance(save.run, now)) {
       times.push((now - levelStart) / 1000)

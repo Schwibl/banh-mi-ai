@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { decodeSave, encodeSave, encodedByteLength } from '../src/game/save-codec'
+import { fromBase64Url } from '../src/game/codec-bytes'
+import { decodeSave, encodeSave, encodedByteLength, SAVE_VERSION } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
 import { grantAch } from '../src/game/achievements'
 import { crc32 } from '../src/game/crc'
@@ -123,6 +124,16 @@ describe('binary save codec', () => {
     save.name = 'Chef'
     const packed = encodeSave(save)
     expect(decodeSave(packed.slice(0, -2) + 'aa', false, 1)).toBeNull()
+  })
+
+  it('writes save version 7 and never the colliding version 5', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    const packed = encodeSave(save)
+    const raw = fromBase64Url(packed)
+    expect(SAVE_VERSION).toBe(7)
+    expect(raw?.[2]).toBe(7)
+    expect(raw?.[2]).not.toBe(5)
   })
 
   it('keeps the active save compact', () => {
