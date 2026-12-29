@@ -1,7 +1,7 @@
 import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
-import { persistSave } from '../game/storage'
-import { releaseSave, saveIsHeld } from '../game/save-extra'
+import { currentSaveReadable, persistSave } from '../game/storage'
+import { releaseSave, saveIsHeld, saveWasCopied } from '../game/save-extra'
 import { finishWin } from '../game/actions'
 import { applyRunPrestige, pendingWeights, rebootRun } from '../game/prestige'
 import { LEVEL_KEYS } from '../game/levels'
@@ -34,7 +34,7 @@ export function syncChrome(model: AppModel): void {
   document.body.classList.toggle('reduced', model.save.reduced)
   const key = LEVEL_KEYS[model.save.run.level - 1]
   syncHeader(lang, model.save.reduced, model.save.run.level, levelTitle(lang, key), model.screen === 'play', model.screen === 'play' || model.screen === 'win')
-  syncCover(lang, model.save.hasRun, saveIsHeld() && !model.saveWait)
+  syncCover(lang, model.save.hasRun, saveIsHeld() && !model.saveWait, saveWasCopied())
   syncIntro(lang)
   syncPlayChrome(lang)
   if (model.screen === 'play') renderShop(lang, model.save.run)
@@ -50,6 +50,10 @@ function tBrand(lang: AppModel['save']['lang']): string {
 }
 
 export function startNewRun(model: AppModel, name: string): void {
+  if (saveIsHeld() && currentSaveReadable(model.save.reduced, Date.now())) {
+    location.reload()
+    return
+  }
   model.save.name = name
   if (model.save.meta.won && pendingWeights(model.save) >= 1) rebootRun(model.save, Date.now())
   else {
@@ -66,7 +70,7 @@ export function startNewRun(model: AppModel, name: string): void {
   resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
   releaseSave()
-  persistSave(model.save)
+  persistSave(model.save, true)
   showScreen(model, model.save.meta.reboots > 0 ? 'play' : 'intro')
 }
 

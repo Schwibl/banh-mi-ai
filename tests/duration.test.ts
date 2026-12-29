@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countText } from '../src/ui/offline'
+import { capText, countText, genitiveText } from '../src/ui/offline'
 
 const NS = [1, 2, 5, 11, 21, 22, 25, 111]
 
@@ -31,5 +31,18 @@ describe('duration plurals', () => {
     expect(countText('ru', 22, true)).toBe('22 часа')
     expect(countText('ru', 25, true)).toBe('25 часов')
     expect(countText('ru', 111, true)).toBe('111 часов')
+  })
+
+  it('uses Russian genitive forms after posle', () => {
+    expect(genitiveText('ru', 1, true)).toBe('1 часа')
+    expect(genitiveText('ru', 2, true)).toBe('2 часов')
+    expect(genitiveText('ru', 5, true)).toBe('5 часов')
+    expect(genitiveText('ru', 8, true)).toBe('8 часов')
+    expect(genitiveText('ru', 21, true)).toBe('21 часа')
+    expect(genitiveText('ru', 22, true)).toBe('22 часов')
+    expect(capText('ru', 2 * 3600000)).toBe('2 часов')
+    expect(capText('en', 2 * 3600000)).toBe('2 hours')
+    expect(capText('ru', 4.8 * 3600000)).toBe('4,8 часа')
+    expect(capText('en', 4.8 * 3600000)).toBe('4.8 hours')
   })
 })

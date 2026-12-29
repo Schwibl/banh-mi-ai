@@ -10,6 +10,14 @@ function pluralKey(lang: Lang, n: number, one: string, few: string, many: string
   return many
 }
 
+function genitiveKey(lang: Lang, n: number, one: string, many: string): string {
+  if (lang !== 'ru') return n === 1 ? one : many
+  const mod10 = n % 10
+  const mod100 = n % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  return many
+}
+
 export function countText(lang: Lang, n: number, hours: boolean): string {
   const key = hours
     ? pluralKey(lang, n, 'offlineHour', 'offlineHoursFew', 'offlineHours')
@@ -17,10 +25,30 @@ export function countText(lang: Lang, n: number, hours: boolean): string {
   return t(lang, key).split('{n}').join(String(n))
 }
 
+export function genitiveText(lang: Lang, n: number, hours: boolean): string {
+  const key = hours
+    ? genitiveKey(lang, n, 'offlineHourGen', 'offlineHoursGen')
+    : genitiveKey(lang, n, 'offlineMinGen', 'offlineMinsGen')
+  return t(lang, key).split('{n}').join(String(n))
+}
+
 export function awayText(lang: Lang, awayMs: number): string {
   const hours = awayMs / 3600000
   if (hours >= 1) return countText(lang, Math.max(1, Math.round(hours)), true)
   return countText(lang, Math.max(1, Math.round(awayMs / 60000)), false)
+}
+
+export function capText(lang: Lang, capMs: number): string {
+  const hours = capMs / 3600000
+  if (hours >= 1) {
+    if (Math.abs(hours - Math.round(hours)) > 0.05) {
+      const n = hours.toFixed(1)
+      if (lang === 'ru') return n.split('.').join(',') + ' часа'
+      return n + ' hours'
+    }
+    return genitiveText(lang, Math.max(1, Math.round(hours)), true)
+  }
+  return genitiveText(lang, Math.max(1, Math.round(capMs / 60000)), false)
 }
 
 export function openOffline(lang: Lang, gain: number, awayMs: number, capMs: number): void {
@@ -44,7 +72,7 @@ export function openOffline(lang: Lang, gain: number, awayMs: number, capMs: num
   body.textContent = t(lang, key)
     .split('{n}').join(formatInt(gain, lang))
     .split('{t}').join(awayText(lang, awayMs))
-    .split('{c}').join(awayText(lang, capMs))
+    .split('{c}').join(capText(lang, capMs))
   const smile = document.createElement('p')
   smile.textContent = t(lang, 'offlineSmile')
   card.append(face, body, smile)

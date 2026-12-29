@@ -68,6 +68,8 @@ input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .save-note p { font-size: 15px; line-height: 1.4; }
 .save-note button:hover { background: var(--color-surface-hover); }
 .save-note .primary:hover { background: #FFD99F; }
+.save-ask { display: grid; gap: 12px; }
+.save-ask button:hover { background: #FFD99F; }
 #startForm { display: flex; flex-direction: column; gap: 12px; }
 .cover-note { font-size: 14px !important; text-align: center; }
 .intro { background: #FFF8EE; }

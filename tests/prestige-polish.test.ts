@@ -146,6 +146,8 @@ describe('prestige polish', () => {
     expect(ruPrestige.perkOfflines.includes('2,5')).toBe(true)
     expect(ruPrestige.offlineBodyCap.includes('задремали')).toBe(true)
     expect(ruPrestige.offlineBodyCap.includes('{c}')).toBe(true)
+    expect(ruPrestige.offlineHoursGen).toBe('{n} часов')
+    expect(ruPrestige.offlineHourGen).toBe('{n} часа')
     expect(enPrestige.weightsBonus.includes('8.2')).toBe(true)
     expect(enPrestige.weightsBonus.includes('1.5')).toBe(true)
     expect(ruPrestige.rebootAsk).toBe('Начать забег заново? Веса останутся.')
