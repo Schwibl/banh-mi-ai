@@ -67,6 +67,9 @@ describe('golden banh mi', () => {
     const before = save.run.total
     applyTick(save, 1000, 1000, 0)
     expect(save.run.total - before).toBeCloseTo(1005)
+    expect(save.run.frenzyLeft).toBe(0)
+    expect(save.run.boostRoom).toBe(0)
+    expect(autoPayout(save.run)).toBe(1000)
   })
 
   it('ends an active boost when the level advances', () => {

@@ -115,6 +115,10 @@ describe('number abbreviations', () => {
     expect(formatInt(12300, 'ru')).toBe('12,3 тыс.')
     expect(formatInt(1500000, 'ru')).toBe('1,5 млн')
     expect(formatInt(2000000000, 'ru')).toBe('2 млрд')
+    expect(formatInt(999500, 'en')).toBe('1M')
+    expect(formatInt(999500, 'ru')).toBe('1 млн')
+    expect(formatInt(999499, 'en')).toBe('999K')
+    expect(formatInt(999500000, 'en')).toBe('1B')
   })
 })
 

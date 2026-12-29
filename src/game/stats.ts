@@ -40,6 +40,11 @@ export function capBoostPay(run: RunState, boosted: number, base: number): numbe
   if (extra <= 0) return boosted
   const allow = Math.min(extra, Math.max(0, run.boostRoom))
   run.boostRoom -= allow
+  if (run.boostRoom <= 0) {
+    run.frenzyLeft = 0
+    run.stormLeft = 0
+    run.boostRoom = 0
+  }
   return base + allow
 }
 
