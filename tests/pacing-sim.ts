@@ -10,6 +10,8 @@ import { replenish } from '../src/game/replenish'
 import { resetWorld, revealLevel } from '../src/game/spawn'
 import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
+import { buyRecipe } from '../src/game/buy'
+import { RECIPES, recipeOwned } from '../src/game/recipes'
 import { UPGRADES, upgradeCost } from '../src/game/upgrades'
 import { createWorld } from '../src/game/world'
 
@@ -21,6 +23,21 @@ export type PaceResult = {
   total: number
   stalled: boolean
   level: number
+}
+
+function bestRecipe(save: ReturnType<typeof emptySave>): number {
+  let best = -1
+  let bestCost = 1e18
+  for (let i = 0; i < RECIPES.length; i++) {
+    const r = RECIPES[i]
+    if (r.unlock > save.run.level || recipeOwned(save.run.recipes, i)) continue
+    if (save.run.total < r.cost) continue
+    if (r.cost < bestCost) {
+      bestCost = r.cost
+      best = i
+    }
+  }
+  return best
 }
 
 function bestBuy(save: ReturnType<typeof emptySave>): number {
@@ -37,6 +54,27 @@ function bestBuy(save: ReturnType<typeof emptySave>): number {
       bestScore = score
       best = i
     }
+  }
+  return best
+}
+
+function cheapestItem(save: ReturnType<typeof emptySave>): { kind: 'recipe' | 'upgrade'; index: number } | null {
+  let best: { kind: 'recipe' | 'upgrade'; index: number } | null = null
+  let bestCost = 1e18
+  for (let i = 0; i < RECIPES.length; i++) {
+    const r = RECIPES[i]
+    if (r.unlock > save.run.level || recipeOwned(save.run.recipes, i)) continue
+    if (save.run.total < r.cost || r.cost >= bestCost) continue
+    bestCost = r.cost
+    best = { kind: 'recipe', index: i }
+  }
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const u = UPGRADES[i]
+    if (u.unlock > save.run.level || save.run.upgrades[i] >= 255) continue
+    const cost = upgradeCost(u, save.run.upgrades[i])
+    if (save.run.total < cost || cost >= bestCost) continue
+    bestCost = cost
+    best = { kind: 'upgrade', index: i }
   }
   return best
 }
@@ -65,7 +103,7 @@ function syncWorld(w: ReturnType<typeof createWorld>, level: number): void {
   replenish(w, true)
 }
 
-export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, sameSpot = false): PaceResult {
+export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, sameSpot = false, naive = false): PaceResult {
   const save = emptySave(true)
   save.hasRun = true
   const w = createWorld(false, true)
@@ -109,10 +147,24 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       buyAcc += 50
       if (buyAcc >= 500) {
         buyAcc = 0
-        for (let n = 0; n < 8; n++) {
-          const idx = bestBuy(save)
-          if (idx < 0) break
-          buyUpgrade(save, idx, now)
+        if (naive) {
+          for (let n = 0; n < 12; n++) {
+            const item = cheapestItem(save)
+            if (!item) break
+            if (item.kind === 'recipe') buyRecipe(save, item.index, now)
+            else buyUpgrade(save, item.index, now)
+          }
+        } else {
+          for (let n = 0; n < 4; n++) {
+            const rec = bestRecipe(save)
+            if (rec < 0) break
+            buyRecipe(save, rec, now)
+          }
+          for (let n = 0; n < 8; n++) {
+            const idx = bestBuy(save)
+            if (idx < 0) break
+            buyUpgrade(save, idx, now)
+          }
         }
       }
     }

@@ -30,6 +30,26 @@ describe('level pacing curve', () => {
     expect(run.stalled).toBe(false)
     expect(run.times.length).toBe(10)
     expect(run.level).toBe(10)
+    expect(run.times[9]).toBeLessThan(5 * 60)
+  })
+
+  it('lets a naive 3 cps buyer finish level 10 in under 4 minutes', () => {
+    const run = simulatePace(3, true, 50 * 60 * 1000, false, true)
+    expect(run.stalled).toBe(false)
+    expect(run.times.length).toBe(10)
+    expect(run.times[9]).toBeLessThan(4 * 60)
+  })
+
+  it('lets a naive 6 cps buyer finish with every level between 20 s and 120 s', () => {
+    const run = simulatePace(6, true, 40 * 60 * 1000, false, true)
+    expect(run.stalled).toBe(false)
+    expect(run.times.length).toBe(10)
+    expect(run.total).toBeGreaterThanOrEqual(8 * 60)
+    expect(run.total).toBeLessThanOrEqual(12 * 60)
+    for (let i = 0; i < 10; i++) {
+      expect(run.times[i], 'naive level ' + (i + 1)).toBeGreaterThanOrEqual(20)
+      expect(run.times[i], 'naive level ' + (i + 1)).toBeLessThanOrEqual(120)
+    }
   })
 
   it('lets a no upgrade 6 cps clicker clear level 1 in 50 to 90 s and then needs upgrades for level 2', () => {

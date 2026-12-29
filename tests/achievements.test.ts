@@ -40,7 +40,7 @@ describe('achievements', () => {
     save.hasRun = true
     save.run.total = 1000
     const unlocked = buyUpgrade(save, 0, 0)
-    expect(unlocked).toContain('upgrade')
+    expect(unlocked?.unlocked).toContain('upgrade')
     expect(ACHIEVEMENTS.length).toBeGreaterThan(10)
   })
 
