@@ -130,9 +130,10 @@ body.reduced .realize { animation: none !important; }
   .realize strong { font-size: 14px; }
 }
 @media (max-width: 599px) {
-  .note-stack { top: auto; bottom: 6px; width: calc(100% - 12px); max-height: 28%; gap: 4px; overflow: hidden; }
+  .note-stack { top: auto; bottom: 6px; width: calc(100% - 12px); max-height: 46%; gap: 4px; overflow: visible; }
   .toast, .monologue, .realize { padding: 4px 8px; border-width: 2px; border-radius: 12px; box-shadow: 0 2px 0 #4A3728; }
   .toast-icon { width: 28px; height: 28px; border-radius: 8px; }
   .toast small, .monologue small, .realize small { font-size: 10px; }
-  .toast strong, .monologue strong, .realize strong { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .toast strong, .monologue strong { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .realize strong { font-size: 12px; line-height: 1.25; display: block; overflow: visible; }
 }

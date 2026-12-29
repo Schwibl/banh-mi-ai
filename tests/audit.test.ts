@@ -19,8 +19,8 @@ function boot(level: number, reduced = true) {
   return w
 }
 
-const WATER = [[686.8, 367], [630.4, 383], [926.3, 455.5], [722.9, 605.8], [700, 400], [920, 455], [950, 500]]
-const LAND = [[678, 500], [900, 500], [850, 540], [505, 410], [615, 410], [620, 300]]
+const WATER = [[920, 455], [950, 500], [900, 500], [850, 540], [770, 560], [778, 576], [812, 492]]
+const LAND = [[704, 486], [750, 576], [715, 632], [590, 500], [330, 160], [255, 550]]
 
 describe('audit blockers', () => {
   it('recycles slots across 500 destructions without dropping live targets to zero', () => {

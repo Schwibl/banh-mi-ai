@@ -26,9 +26,9 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   if (img) drawMap(ctx, img, w, s, ox, oy)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
-  paintLabels(ctx, w, cssW, cssH, lang)
   const order = sortIdx(w)
   for (const i of order) drawEnt(ctx, w, i, cssW, cssH, reduced)
+  paintLabels(ctx, w, cssW, cssH, lang)
 }
 
 function sortIdx(w: World): number[] {
@@ -144,10 +144,12 @@ function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void 
 function drawMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, s: number, ox: number, oy: number): void {
   const iw = img.naturalWidth || img.width
   const ih = img.naturalHeight || img.height
-  const x0 = Math.max(0, w.camX)
-  const y0 = Math.max(0, w.camY)
-  const x1 = Math.min(iw, w.camX + w.camW)
-  const y1 = Math.min(ih, w.camY + w.camH)
+  const cssW = ox * 2 + w.camW * s
+  const cssH = oy * 2 + w.camH * s
+  const x0 = Math.max(0, w.camX + (0 - ox) / s)
+  const y0 = Math.max(0, w.camY + (0 - oy) / s)
+  const x1 = Math.min(iw, w.camX + (cssW - ox) / s)
+  const y1 = Math.min(ih, w.camY + (cssH - oy) / s)
   if (x1 <= x0 || y1 <= y0) return
   ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
 }

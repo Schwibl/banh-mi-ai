@@ -1,5 +1,8 @@
 import { camScale } from './camera'
-import { K_STAND, MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, minLive } from './kinds'
+import {
+  K_BRIDGE, K_CITY, K_EARTH, K_FLAG, K_FORT, K_MOON, K_MOUNTAIN, K_PLANET, K_STAND, K_SUN,
+  MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, minLive
+} from './kinds'
 import { compactGone, type World } from './world'
 
 export type ViewBox = { x0: number; y0: number; x1: number; y1: number }
@@ -37,8 +40,15 @@ export function inVisible(w: World, x: number, y: number): boolean {
 export function liveCap(w: World): number {
   const floor = minLive(w.level, w.mobile)
   if (w.viewW < 2 || w.viewH < 2) return 192
-  const slots = Math.floor((w.viewW * w.viewH) / (52 * 52))
-  return Math.max(floor, slots)
+  const gap = w.viewW < 600 ? 52 : w.level === 4 ? 64 : 46
+  const slots = Math.floor((w.viewW * w.viewH) / (gap * gap))
+  const cap = Math.max(floor, slots)
+  if (w.level === 4 && !w.mobile) return Math.min(cap, 22)
+  return cap
+}
+
+export function pinnedTarget(kind: number): boolean {
+  return kind === K_STAND || kind === K_BRIDGE || kind === K_EARTH || kind === K_MOON || kind === K_SUN || kind === K_PLANET || kind === K_CITY || kind === K_MOUNTAIN || kind === K_FLAG || kind === K_FORT
 }
 
 export function balanceLive(w: World): void {
@@ -49,51 +59,41 @@ export function balanceLive(w: World): void {
   const live: number[] = []
   const idle: number[] = []
   for (let i = 0; i < w.count; i++) {
-    if (w.state[i] === ST_IDLE) idle.push(i)
-    else if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) live.push(i)
-  }
-  live.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
-  const keptAt: number[] = []
-  let kept = 0
-  for (const i of live) {
-    const inside = w.x[i] >= box.x0 && w.x[i] <= box.x1 && w.y[i] >= box.y0 && w.y[i] <= box.y1
-    if (inside && (kept < cap || w.kind[i] === K_STAND) && (w.kind[i] === K_STAND || spaced(w, i, keptAt))) {
-      keptAt.push(i)
-      kept++
+    const pin = pinnedTarget(w.kind[i])
+    const st = w.state[i]
+    if (st !== ST_LIVE && st !== ST_HIT && st !== ST_IDLE) continue
+    if (pin) {
+      if (st === ST_IDLE && inside(w, i, box, 0)) w.state[i] = ST_LIVE
+      if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) live.push(i)
       continue
     }
-    if (w.kind[i] === K_STAND) continue
-    w.state[i] = ST_IDLE
+    if ((st === ST_LIVE || st === ST_HIT) && !inside(w, i, box, -16)) {
+      w.state[i] = ST_IDLE
+      idle.push(i)
+      continue
+    }
+    if (st === ST_IDLE) idle.push(i)
+    else live.push(i)
+  }
+  live.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
+  let kept = live.length
+  for (let n = live.length - 1; n >= 0 && kept > cap; n--) {
+    if (pinnedTarget(w.kind[live[n]])) continue
+    w.state[live[n]] = ST_IDLE
+    idle.push(live[n])
+    kept--
   }
   idle.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
   for (const i of idle) {
     if (kept >= cap) break
-    if (w.x[i] < box.x0 || w.x[i] > box.x1 || w.y[i] < box.y0 || w.y[i] > box.y1) continue
-    if (!spaced(w, i, keptAt)) continue
-    w.state[i] = ST_LIVE
-    keptAt.push(i)
-    kept++
-  }
-  const floor = minLive(w.level, w.mobile)
-  if (kept >= floor) return
-  for (const i of idle) {
-    if (kept >= floor) break
-    if (w.state[i] !== ST_IDLE) continue
-    if (w.x[i] < box.x0 || w.x[i] > box.x1 || w.y[i] < box.y0 || w.y[i] > box.y1) continue
+    if (w.state[i] !== ST_IDLE || !inside(w, i, box, 16)) continue
     w.state[i] = ST_LIVE
     kept++
   }
 }
 
-function spaced(w: World, i: number, keptAt: number[]): boolean {
-  if (w.viewW < 2 || w.viewH < 2 || w.level < 4 || w.viewW >= 600) return true
-  const s = camScale(w, w.viewW, w.viewH)
-  for (const k of keptAt) {
-    const dx = (w.x[i] - w.x[k]) * s
-    const dy = (w.y[i] - w.y[k]) * s
-    if (dx * dx + dy * dy < 44 * 44) return false
-  }
-  return true
+function inside(w: World, i: number, box: ViewBox, pad: number): boolean {
+  return w.x[i] >= box.x0 + pad && w.x[i] <= box.x1 - pad && w.y[i] >= box.y0 + pad && w.y[i] <= box.y1 - pad
 }
 
 export function recycleIdle(w: World): void {
@@ -102,6 +102,7 @@ export function recycleIdle(w: World): void {
   let freed = 0
   for (let i = 0; i < w.count && w.count - freed > MAX_ENT - 24; i++) {
     if (w.state[i] !== ST_IDLE) continue
+    if (pinnedTarget(w.kind[i])) continue
     if (w.x[i] >= box.x0 && w.x[i] <= box.x1 && w.y[i] >= box.y0 && w.y[i] <= box.y1) continue
     w.state[i] = ST_GONE
     freed++
@@ -110,7 +111,7 @@ export function recycleIdle(w: World): void {
 }
 
 function rank(w: World, i: number, cx: number, cy: number): number {
-  if (w.kind[i] === K_STAND) return -1
+  if (pinnedTarget(w.kind[i])) return -1
   const dx = w.x[i] - cx
   const dy = w.y[i] - cy
   return dx * dx + dy * dy

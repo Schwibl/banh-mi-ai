@@ -12,23 +12,14 @@ export type CamAnim = {
   to: CamRect
   fromMap: number
   toMap: number
+  fromLevel: number
+  toLevel: number
   cover: number
   swapped: boolean
 }
 
 export function createCam(): CamAnim {
-  return {
-    active: false,
-    swap: false,
-    t: 0,
-    dur: 1.4,
-    from: camOf(1),
-    to: camOf(1),
-    fromMap: 1,
-    toMap: 1,
-    cover: 0,
-    swapped: false
-  }
+  return { active: false, swap: false, t: 0, dur: 1.4, from: camOf(1), to: camOf(1), fromMap: 1, toMap: 1, fromLevel: 1, toLevel: 1, cover: 0, swapped: false }
 }
 
 export function easeCam(t: number): number {
@@ -45,6 +36,8 @@ export function startCam(anim: CamAnim, fromLevel: number, toLevel: number, redu
   anim.to = camOf(toLevel)
   anim.fromMap = mapOf(fromLevel)
   anim.toMap = mapOf(toLevel)
+  anim.fromLevel = fromLevel
+  anim.toLevel = toLevel
   anim.cover = 0
   anim.swapped = false
 }
@@ -78,6 +71,7 @@ export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0)
   fitView(w, cssW, cssH)
   clampCam(w)
   noteView(w, cssW, cssH)
+  w.fit = lerpFit(anim.fromLevel, anim.toLevel, e, cssW, cssH, w)
   if (u >= 1) {
     anim.active = false
     anim.cover = 0
@@ -86,6 +80,7 @@ export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0)
     fitView(w, cssW, cssH)
     clampCam(w)
     noteView(w, cssW, cssH)
+    w.fit = fitTarget(anim.toLevel, cssW, cssH, w)
     balanceLive(w)
     return true
   }
@@ -94,12 +89,14 @@ export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0)
 
 export function applyCam(w: World, level: number, drift: number, cssW = 0, cssH = 0): void {
   const cam = camOf(level)
+  const resized = w.viewW !== cssW || w.viewH !== cssH
   applyRect(w, cam, 1 + Math.min(0.03, drift))
   fitView(w, cssW, cssH)
   clampCam(w)
   noteView(w, cssW, cssH)
+  w.fit = fitTarget(level, cssW, cssH, w)
   restoreSeed(w)
-  balanceLive(w)
+  if (resized) balanceLive(w)
 }
 
 export function fitView(w: World, cssW: number, cssH: number): void {
@@ -140,18 +137,10 @@ function applyRect(w: World, cam: CamRect, zoomOut: number): void {
 }
 
 function lerpRect(w: World, a: CamRect, b: CamRect, t: number): void {
-  const acx = a.x + a.w / 2
-  const acy = a.y + a.h / 2
-  const bcx = b.x + b.w / 2
-  const bcy = b.y + b.h / 2
-  const aw = a.w
-  const bw = b.w
-  const ah = a.h
-  const bh = b.h
-  const wdt = aw * Math.pow(bw / aw, t)
-  const hgt = ah * Math.pow(bh / ah, t)
-  const cx = acx + (bcx - acx) * t
-  const cy = acy + (bcy - acy) * t
+  const wdt = a.w * Math.pow(b.w / a.w, t)
+  const hgt = a.h * Math.pow(b.h / a.h, t)
+  const cx = a.x + a.w / 2 + (b.x + b.w / 2 - a.x - a.w / 2) * t
+  const cy = a.y + a.h / 2 + (b.y + b.h / 2 - a.y - a.h / 2) * t
   w.camW = wdt
   w.camH = hgt
   w.camX = cx - wdt / 2
@@ -162,13 +151,25 @@ export function fullViewLevel(level: number): boolean {
   return level === 4 || level === 6 || level === 8 || level === 10
 }
 
+export function fitTarget(level: number, cssW: number, cssH: number, w: World): number {
+  if (level === 6 || level === 8 || level === 10) return 0
+  if (level >= 4) return 1
+  if (cssW > 0 && cssW <= 599 && fullViewLevel(level)) return 1
+  const cover = Math.max(cssW / Math.max(1, w.camW), cssH / Math.max(1, w.camH))
+  if (level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return 1
+  return 0
+}
+
+function lerpFit(from: number, to: number, t: number, cssW: number, cssH: number, w: World): number {
+  const a = fitTarget(from, cssW, cssH, w)
+  const b = fitTarget(to, cssW, cssH, w)
+  return a + (b - a) * t
+}
+
 export function camScale(w: World, cssW: number, cssH: number): number {
   const cover = Math.max(cssW / w.camW, cssH / w.camH)
   const contain = Math.min(cssW / w.camW, cssH / w.camH)
-  if (w.level >= 4) return contain
-  if (cssW > 0 && cssW <= 599 && fullViewLevel(w.level)) return contain
-  if (w.level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return contain
-  return cover
+  return cover + (contain - cover) * Math.max(0, Math.min(1, w.fit))
 }
 
 export function worldToScreen(w: World, x: number, y: number, cssW: number, cssH: number): { x: number; y: number; s: number } {

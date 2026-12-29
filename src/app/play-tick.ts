@@ -5,7 +5,7 @@ import { clearParticles, drawParticles, stepParticles } from '../engine/particle
 import { paintCover, paintDust, paintWorld } from '../engine/paint'
 import { applyCam, stepCam, swapReady, worldToScreen } from '../game/camera'
 import { damageAt } from '../game/combat'
-import { liveInside, resetWorld, revealLevel } from '../game/spawn'
+import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
 import { pickAutoTarget, replenish } from '../game/replenish'
 import { renderHud } from '../ui/hud'
@@ -64,7 +64,6 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     paintDust(css, model.dustX, model.dustY, model.dustT)
     if (!model.save.reduced) drawParticles(css, fx.particles)
   }
-  fx.canvas.dataset.live = String(liveInside(model.world))
   if (now - model.hudAt > 100) {
     model.hudAt = now
     renderHud(model.save.lang, model.save.run, now, Math.min(100, model.save.run.bakes * 1.2))

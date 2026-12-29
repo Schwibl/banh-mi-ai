@@ -23,6 +23,7 @@ export function holdLane(w: World, i: number): void {
     w.y[i] = w.homeY[i] < 2000 ? DISTRICT_TOP : DISTRICT_BOT
     return
   }
+  if (Math.abs(w.homeY[i] - MAP1_LANE_TOP) > 28 && Math.abs(w.homeY[i] - MAP1_LANE_BOT) > 28) return
   w.y[i] = w.face[i] < 0 ? MAP1_LANE_TOP : MAP1_LANE_BOT
 }
 

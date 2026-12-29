@@ -53,6 +53,12 @@ function drive(w: World, i: number, dt: number): void {
   const dir = w.face[i] < 0 ? -1 : 1
   const spd = w.kind[i] === 19 ? 45 : w.kind[i] === 17 ? 86 : 68
   holdLane(w, i)
+  if (w.kind[i] === K_BOAT && w.mapId === 2) {
+    w.x[i] += dir * 16 * dt
+    w.y[i] = w.homeY[i]
+    if (Math.abs(w.x[i] - w.homeX[i]) > 22) w.face[i] = dir > 0 ? -1 : 1
+    return
+  }
   if (w.kind[i] === K_BOAT) { w.y[i] += dir * 36 * dt; wrapLane(w, i); return }
   const nx = w.x[i] + dir * spd * dt
   if (onWater(w.mapId, w.kind[i], nx, w.y[i])) {
@@ -112,16 +118,14 @@ function tickFood(w: World, dt: number): void {
   for (let i = 0; i < w.count; i++) {
     if (!isFood(w.kind[i]) || w.state[i] > 1) continue
     if (w.cool[i] > 0) w.cool[i] = Math.max(0, w.cool[i] - dt)
-    w.x[i] = w.homeX[i]
-    w.y[i] = w.homeY[i]
+    w.x[i] = w.homeX[i]; w.y[i] = w.homeY[i]
   }
 }
 
 function wrapTraffic(w: World): void {
   for (let i = 0; i < w.count; i++) {
     if (!isRoadVehicle(w.kind[i]) && w.kind[i] !== 33) continue
-    if (w.state[i] !== ST_LIVE) continue
-    w.x[i] += w.face[i] * 20 * 0.016
+    if (w.state[i] !== ST_LIVE) continue; w.x[i] += w.face[i] * 20 * 0.016
     wrapLane(w, i)
   }
 }

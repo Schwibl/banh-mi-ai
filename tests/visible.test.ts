@@ -10,7 +10,7 @@ import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
 import { visibleBox } from '../src/game/view'
 
-const SIZES = [[360, 800], [390, 844], [1440, 900], [1920, 1080]] as const
+const SIZES = [[342, 400], [364, 426], [1044, 651], [1204, 831]] as const
 
 function boot(level: number, cssW: number, cssH: number, mobile: boolean) {
   const w = createWorld(mobile, true)
@@ -48,19 +48,22 @@ describe('visible live targets', () => {
     }
   }, 20000)
 
-  it('keeps same map live zoom at least 2x on a 1440 canvas', () => {
-    for (let level = 2; level <= 10; level++) {
-      if (mapOf(level) !== mapOf(level - 1)) continue
-      const prev = boot(level - 1, 1440, 900, false)
-      const next = boot(level, 1440, 900, false)
-      const a = visibleBox(prev)
-      const b = visibleBox(next)
-      expect((b.x1 - b.x0) / (a.x1 - a.x0), 'L' + (level - 1) + ' to L' + level).toBeGreaterThanOrEqual(2)
+  it('keeps same map live zoom at least 2x on landscape canvases', () => {
+    const landscapes = [[1044, 651], [1204, 831], [1440, 900], [1920, 1080]] as const
+    for (const [cssW, cssH] of landscapes) {
+      for (let level = 2; level <= 10; level++) {
+        if (mapOf(level) !== mapOf(level - 1)) continue
+        const prev = boot(level - 1, cssW, cssH, false)
+        const next = boot(level, cssW, cssH, false)
+        const a = visibleBox(prev)
+        const b = visibleBox(next)
+        expect((b.x1 - b.x0) / (a.x1 - a.x0), 'L' + (level - 1) + ' to L' + level + ' ' + cssW).toBeGreaterThanOrEqual(2)
+      }
     }
   })
 
   it('spawns replenished targets inside the visible inset', () => {
-    const w = boot(5, 390, 844, true)
+    const w = boot(5, 364, 426, true)
     for (let i = 0; i < w.count; i++) {
       if (w.state[i] === ST_LIVE) while (w.hp[i] > 0) damageAt(w, i, 1)
     }
@@ -74,11 +77,11 @@ describe('visible live targets', () => {
       expect(w.x[i]).toBeLessThanOrEqual(box.x1 + 1)
       expect(w.y[i]).toBeGreaterThanOrEqual(box.y0 - 1)
       expect(w.y[i]).toBeLessThanOrEqual(box.y1 + 1)
-      const p = worldToScreen(w, w.x[i], w.y[i], 390, 844)
+      const p = worldToScreen(w, w.x[i], w.y[i], 364, 426)
       expect(p.x).toBeGreaterThan(0)
-      expect(p.x).toBeLessThan(390)
+      expect(p.x).toBeLessThan(364)
     }
     expect(live).toBeGreaterThanOrEqual(minLive(5, true))
-    expect(camScale(w, 390, 844)).toBeGreaterThan(0)
+    expect(camScale(w, 364, 426)).toBeGreaterThan(0)
   })
 })

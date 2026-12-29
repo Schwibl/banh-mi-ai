@@ -13,9 +13,9 @@ export const LEVEL_CAM: CamRect[] = [
   { x: MAP1_STAND_X - 500, y: MAP1_STAND_Y - 312, w: 1000, h: 625 },
   { x: MAP1_STAND_X - 1250, y: MAP1_STAND_Y - 781, w: 2500, h: 1562 },
   { x: 20, y: 20, w: MAP1_W - 40, h: MAP1_H - 40 },
-  { x: 248, y: 128, w: 1040, h: 700 },
-  { x: -400, y: 91, w: 2240, h: 794 },
-  { x: 552, y: 168, w: 660, h: 540 },
+  { x: 646, y: 450, w: 148, h: 220 },
+  { x: 14, y: 91, w: 1412, h: 794 },
+  { x: 655, y: 210, w: 530, h: 400 },
   { x: 14, y: 91, w: 1412, h: 794 },
   { x: 65, y: 405, w: 535, h: 410 },
   { x: 14, y: 91, w: 1412, h: 794 }
@@ -39,7 +39,7 @@ export function mapUrl(mapId: number): string {
 
 export function mapView(mapId: number): CamRect {
   if (mapId === 1) return { x: 20, y: 20, w: MAP1_W - 40, h: MAP1_H - 40 }
-  if (mapId === 2) return { x: -400, y: 40, w: 2240, h: 820 }
+  if (mapId === 2) return { x: 14, y: 91, w: 1412, h: 794 }
   return { x: 14, y: 91, w: 1412, h: 794 }
 }
 

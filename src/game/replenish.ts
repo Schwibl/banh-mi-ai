@@ -1,3 +1,4 @@
+import { nearBody } from './fallen'
 import { addEnt, compactGone, recount, type World } from './world'
 import { liveInside, seedHome } from './spawn'
 import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
@@ -121,7 +122,10 @@ function placeSpot(w: World, n: number, kind: number): { x: number; y: number; f
   const py = Math.max(box.y0 + 8, Math.min(box.y1 - 8, p.y))
   if (onWater(w.mapId, kind, px, py)) return null
   const face = edge === 1 || edge === 3 ? -1 : 1
-  return { x: px, y: py, face }
+  const ox = nearBody(w, px, py) ? px + 28 : px
+  const oy = nearBody(w, px, py) ? py + 16 : py
+  if (ox === px || onWater(w.mapId, kind, ox, oy) || !inVisible(w, ox, oy)) return { x: px, y: py, face }
+  return { x: ox, y: oy, face }
 }
 
 function tableSpot(w: World, n: number): { x: number; y: number; face: number } | null {
