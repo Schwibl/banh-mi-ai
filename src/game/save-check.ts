@@ -21,6 +21,7 @@ export function validSave(save: SaveState): boolean {
   if (!Number.isInteger(run.level) || run.level < 1 || run.level > LEVEL_COUNT) return false
   if (!finiteNonNeg(run.total) || !finiteNonNeg(run.clickPower) || !finiteNonNeg(run.autoBps)) return false
   if (!finiteNonNeg(run.clicks) || !finiteNonNeg(run.elapsedMs) || !finiteNonNeg(run.peakBps)) return false
+  if (!finiteNonNeg(run.levelEarned) || !finiteNonNeg(run.bakes) || !finiteNonNeg(run.levelBakes)) return false
   if (!Number.isFinite(run.peakDest) || run.peakDest < 0 || run.peakDest > 1) return false
   if (run.upgrades.length !== UPGRADES.length) return false
   for (let i = 0; i < run.upgrades.length; i++) {

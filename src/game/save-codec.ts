@@ -5,7 +5,7 @@ import { emptyRun, emptySave, type SaveState, type ScoreRow } from './state'
 import { UPGRADES } from './upgrades'
 import { migrateV2 } from './save-migrate'
 
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 export const SAVE_KEY = 'bm1'
 
 function writeRun(w: Writer, save: SaveState): void {
@@ -20,6 +20,7 @@ function writeRun(w: Writer, save: SaveState): void {
   w.f32(r.peakDest)
   w.u32(r.bakes)
   w.u8(Math.min(255, r.levelBakes))
+  w.f64(r.levelEarned)
   w.u8(r.upgrades.length)
   w.bytes(r.upgrades)
   let n = 0
@@ -33,7 +34,7 @@ function writeRun(w: Writer, save: SaveState): void {
   }
 }
 
-function readRun(r: Reader, now: number) {
+function readRun(r: Reader, now: number, ver: number) {
   const run = emptyRun(now)
   run.level = r.u8()
   run.total = r.f64()
@@ -45,6 +46,7 @@ function readRun(r: Reader, now: number) {
   run.peakDest = r.f32()
   run.bakes = r.u32()
   run.levelBakes = r.u8()
+  if (ver >= 4) run.levelEarned = r.f64()
   const n = r.u8()
   const ups = r.bytes(n)
   run.upgrades = new Uint8Array(UPGRADES.length)
@@ -129,9 +131,9 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
     if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
     const ver = r.u8()
     if (ver === 2) return decodeV2(r, reduced, now)
-    if (ver !== SAVE_VERSION) return null
+    if (ver !== 3 && ver !== SAVE_VERSION) return null
     const save = readHeader(r, reduced)
-    if (save.hasRun) save.run = readRun(r, now)
+    if (save.hasRun) save.run = readRun(r, now, ver)
     if (r.pos !== body.length) return null
     if (!validSave(save)) return null
     return save

@@ -33,7 +33,9 @@ function applyAch(save: SaveState, now: number, extra: Parameters<typeof achCtx>
 
 export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
   const run = save.run
-  run.total += Math.max(1, points) * run.clickPower
+  const gained = Math.max(1, points) * run.clickPower
+  run.total += gained
+  run.levelEarned += gained
   run.clicks++
   if (baked) {
     run.bakes++
@@ -51,7 +53,9 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
 export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
-  run.total += run.autoBps * (dt / 1000)
+  const gained = run.autoBps * (dt / 1000)
+  run.total += gained
+  run.levelEarned += gained
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
@@ -78,7 +82,9 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, hit
   if (now < save.run.chaosReadyAt) return null
   if (hits <= 0) return null
   save.run.chaosReadyAt = now + 8000
-  save.run.total += save.run.clickPower * Math.max(1, hits)
+  const gained = save.run.clickPower * Math.max(1, hits)
+  save.run.total += gained
+  save.run.levelEarned += gained
   save.run.clicks++
   save.run.bakes += baked
   save.run.levelBakes += baked
