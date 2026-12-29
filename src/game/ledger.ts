@@ -29,6 +29,6 @@ export function noteWin(save: SaveState, ms: number): void {
 }
 
 export function stampSeen(save: SaveState, now: number): void {
-  if (save.meta.lastSeen > now) save.meta.lastSeen = now
+  if (save.meta.lastSeen > now + 5 * 60 * 1000) save.meta.lastSeen = now
   else if (now > save.meta.lastSeen) save.meta.lastSeen = now
 }

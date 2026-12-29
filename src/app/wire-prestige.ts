@@ -41,8 +41,11 @@ export function wirePrestige(model: AppModel): void {
     const note = document.getElementById('monoText')
     if (note) note.textContent = jokeLine(model.save.lang, model.save.meta.reboots)
   })
-  if (model.offlineGain > 0) {
+  if (model.offlineGain >= 1) {
     showAway(model.offlineGain, model.offlineAway)
+    model.offlineGain = 0
+    persistSave(model.save)
+  } else if (model.offlineGain > 0) {
     model.offlineGain = 0
     persistSave(model.save)
   }
@@ -55,8 +58,8 @@ export function wirePrestige(model: AppModel): void {
     const seen = model.save.meta.lastSeen
     const away = offlineAwayMs(model.save, now)
     const gain = applyOffline(model.save, now)
-    if (gain <= 0) {
-      if (model.save.meta.lastSeen !== seen) persistSave(model.save)
+    if (gain < 1) {
+      if (gain > 0 || model.save.meta.lastSeen !== seen) persistSave(model.save)
       return
     }
     showAway(gain, away)

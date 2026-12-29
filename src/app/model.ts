@@ -59,6 +59,6 @@ export function createModel(): AppModel {
     autoAt: 0,
     levelPlayMs: save.meta.levelPlayMs,
     offlineGain,
-    offlineAway: offlineGain > 0 ? away : 0
+    offlineAway: offlineGain >= 1 ? away : 0
   }
 }

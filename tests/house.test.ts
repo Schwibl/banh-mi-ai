@@ -54,7 +54,8 @@ describe('house rules', () => {
     ...walk(join(ROOT, 'tests')),
     join(ROOT, 'index.html'),
     join(ROOT, 'vite.config.ts'),
-    join(ROOT, 'vitest.config.ts')
+    join(ROOT, 'vitest.config.ts'),
+    join(ROOT, 'vitest.sweep.config.ts')
   ]
 
   it('keeps every source and test file at or under 200 lines', () => {

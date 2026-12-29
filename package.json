@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:sweep": "vitest run tests/pacing-sweep.test.ts"
+    "test:sweep": "vitest run --config vitest.sweep.config.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

@@ -50,7 +50,7 @@ export function recipeCost(run: { recipes: number; perks: number; keptRecipes: n
   const base = RECIPES[index].cost
   if ((run.perks & 4) === 0) return base
   if (!recipeOwned(run.keptRecipes, index) || recipeOwned(run.recipes, index)) return base
-  return Math.ceil(base * 0.7)
+  return Math.ceil(base * 0.8)
 }
 
 export function grantRecipe(bits: number, index: number): number {
