@@ -1,4 +1,6 @@
 import { qaForceGolden, tapGolden } from './play-golden'
+import { clearPopups, spawnPopup } from '../vfx/popups'
+import { t } from '../i18n'
 import type { PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
@@ -10,6 +12,9 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       clickGolden: () => void
       grant: (n: number) => void
       level: () => number
+      popup: (text: string, wrap?: boolean, x?: number, y?: number) => void
+      goldenPopup: (effect?: number) => void
+      clearPopups: () => void
     }
   }
   host.__bmQa = {
@@ -19,6 +24,14 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       model.save.run.total += n
       model.save.run.levelEarned += n
     },
-    level: () => model.save.run.level
+    level: () => model.save.run.level,
+    popup: (text: string, wrap = false, x = fx.view.cssW - 8, y = 40) => {
+      spawnPopup(fx.popups, text, x, y, fx.view.cssW, fx.view.cssH, 0, 0, wrap)
+    },
+    goldenPopup: (effect = 2) => {
+      const key = effect === 0 ? 'frenzy' : effect === 1 ? 'lucky' : 'storm'
+      spawnPopup(fx.popups, t(model.save.lang, key), fx.view.cssW - 8, 48, fx.view.cssW, fx.view.cssH, 0, 0, true)
+    },
+    clearPopups: () => clearPopups(fx.popups)
   }
 }
