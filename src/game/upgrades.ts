@@ -22,8 +22,8 @@ export const UPGRADES: UpgradeDef[] = [
   { id: 'c4', kind: 'click', unlock: 5, power: 6, baseCost: 4260, icon: 'c4-banh-mi-que-press' },
   { id: 'a5', kind: 'auto', unlock: 6, power: 40, baseCost: 6860, icon: 'a5-automated-bakery-district' },
   { id: 'c5', kind: 'click', unlock: 7, power: 14, baseCost: 9940, icon: 'c5-mandatory-mayo-injector' },
-  { id: 'a6', kind: 'auto', unlock: 8, power: 90, baseCost: 15100, icon: 'a6-orbital-baguette-forge' },
-  { id: 'c6', kind: 'click', unlock: 9, power: 28, baseCost: 21300, icon: 'c6-quantum-crust-slicer' }
+  { id: 'a6', kind: 'auto', unlock: 8, power: 84, baseCost: 15100, icon: 'a6-orbital-baguette-forge' },
+  { id: 'c6', kind: 'click', unlock: 9, power: 38, baseCost: 21300, icon: 'c6-quantum-crust-slicer' }
 ]
 
 export function upgradeCost(def: UpgradeDef, owned: number): number {

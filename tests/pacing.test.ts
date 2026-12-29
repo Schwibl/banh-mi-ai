@@ -103,15 +103,17 @@ describe('level pacing curve', () => {
         expectBand(slow.times, entry.name + ' ' + style + ' 3cps', 0, 165)
       }
       for (const aim of ['bake', 'tap'] as const) {
-        const fast = simulatePace(6, true, 40 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
-        expect(fast.stalled, entry.name + ' ' + aim).toBe(false)
-        expectBand(fast.times, entry.name + ' ' + aim + ' 6cps', 20, 120)
-        const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
-        expect(slow.stalled, entry.name + ' ' + aim).toBe(false)
-        expectBand(slow.times, entry.name + ' ' + aim + ' 3cps', 0, 165)
+        for (const style of ALL) {
+          const fast = simulatePace(6, true, 40 * 60 * 1000, false, false, { style, map: entry.map, aim })
+          expect(fast.stalled, entry.name + ' ' + aim + ' ' + style).toBe(false)
+          expectBand(fast.times, entry.name + ' ' + aim + ' ' + style + ' 6cps', 20, 120)
+          const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style, map: entry.map, aim })
+          expect(slow.stalled, entry.name + ' ' + aim + ' ' + style).toBe(false)
+          expectBand(slow.times, entry.name + ' ' + aim + ' ' + style + ' 3cps', 0, 165)
+        }
       }
     }
-  }, 180000)
+  }, 300000)
 
   it('makes a second prestige run take 45 to 65 percent of the first run', () => {
     const pair = simulatePrestige(6, 'smart', 7)
@@ -123,6 +125,20 @@ describe('level pacing curve', () => {
     expect(ratio).toBeGreaterThanOrEqual(0.45)
     expect(ratio).toBeLessThanOrEqual(0.65)
   }, 30000)
+
+  it('keeps every second prestige level at or above 12 s', () => {
+    for (const entry of MAPS) {
+      for (const style of ALL) {
+        const pair = simulatePrestige(6, style, 7, entry.map)
+        expect(pair.second.stalled, entry.name + ' ' + style).toBe(false)
+        expect(pair.second.times.length, entry.name + ' ' + style).toBe(10)
+        const ratio = pair.second.total / pair.first.total
+        expect(ratio, entry.name + ' ' + style + ' ratio').toBeGreaterThanOrEqual(0.45)
+        expect(ratio, entry.name + ' ' + style + ' ratio').toBeLessThanOrEqual(0.65)
+        expectBand(pair.second.times, entry.name + ' ' + style + ' second', 12, 120)
+      }
+    }
+  }, 180000)
 
   it('keeps golden clicks from collapsing 6 cps pacing', () => {
     for (const style of ALL) {

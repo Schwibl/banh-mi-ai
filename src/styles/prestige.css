@@ -1,4 +1,4 @@
-.stat-list, .perk-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.stat-list, .perk-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; min-width: 0; max-width: 100%; }
 .stat-list li, .perk-list li {
   display: grid;
   gap: 6px;
@@ -6,14 +6,18 @@
   border: 2px solid #4A3728;
   border-radius: 18px;
   background: #FFF8EC;
+  min-width: 0;
 }
-.stat-list li { grid-template-columns: 1fr auto; align-items: center; }
+.stat-list li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.stat-list li:hover, .perk-list li:hover { background: #FFF1C9; }
+.stat-list span, .stat-list strong, .perk-list strong, .perk-list span { overflow-wrap: anywhere; }
 .stat-list strong, .perk-list strong { font-size: 16px; }
 .perk-list span { font-size: 14px; font-weight: 700; color: #5C4432; }
-.perk-list button, .reboot-card button { min-height: 44px; min-width: 44px; }
+.perk-list button, .reboot-card button { min-height: 44px; min-width: 44px; width: 100%; }
 .perk-list button:hover, .reboot-card button:hover { background: var(--color-surface-hover); }
 .perk-list button:disabled { opacity: 0.62; }
-.weights-shop, .reboot-card, .offline-card { display: grid; gap: 12px; }
+.perk-list button:disabled:hover { background: var(--color-surface-default); transform: none; }
+.weights-shop, .reboot-card, .offline-card { display: grid; gap: 12px; min-width: 0; max-width: 100%; }
 .reboot-joke {
   padding: 12px 14px;
   border: 3px solid #4A3728;
@@ -39,3 +43,11 @@
 #rebootBtn, #weightsBtn, #statsBtn, #winReboot { min-height: 44px; }
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
+#dialogContent { overflow-x: hidden; }
+#closeDialog { width: 100%; min-height: 44px; }
+@media (max-width: 420px) {
+  dialog { width: calc(100% - 16px); padding: 14px; }
+  dialog h2 { font-size: 24px; margin-bottom: 12px; }
+  .stat-list li { grid-template-columns: 1fr; gap: 4px; }
+  .stat-list strong { justify-self: start; }
+}
