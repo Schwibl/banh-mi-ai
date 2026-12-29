@@ -32,7 +32,7 @@ export function validSave(save: SaveState): boolean {
   if (run.recipes >= (1 << RECIPES.length)) return false
   if (run.buyMode !== 0 && run.buyMode !== 1 && run.buyMode !== 2) return false
   if (!finiteNonNeg(run.goldenWaitMs) || !finiteNonNeg(run.goldenLifeMs)) return false
-  if (!finiteNonNeg(run.frenzyLeft) || !finiteNonNeg(run.stormLeft)) return false
+  if (!finiteNonNeg(run.frenzyLeft) || !finiteNonNeg(run.stormLeft) || !finiteNonNeg(run.boostRoom)) return false
   if (run.goldenX < 0 || run.goldenX > 100 || run.goldenY < 0 || run.goldenY > 100) return false
   return true
 }

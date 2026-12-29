@@ -30,6 +30,7 @@ export type RunState = {
   goldenForce: number
   frenzyLeft: number
   stormLeft: number
+  boostRoom: number
 }
 
 export type SaveState = {
@@ -79,7 +80,8 @@ export function emptyRun(now: number): RunState {
     goldenY: 40,
     goldenForce: 255,
     frenzyLeft: 0,
-    stormLeft: 0
+    stormLeft: 0,
+    boostRoom: 0
   }
 }
 
@@ -123,6 +125,7 @@ export function cloneRun(run: RunState): RunState {
     goldenY: run.goldenY,
     goldenForce: run.goldenForce,
     frenzyLeft: run.frenzyLeft,
-    stormLeft: run.stormLeft
+    stormLeft: run.stormLeft,
+    boostRoom: run.boostRoom
   }
 }

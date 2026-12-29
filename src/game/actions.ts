@@ -3,7 +3,7 @@ import { buyRecipe, buyUpgrade, type BuyReport } from './buy'
 import { clickGolden, type GoldenEffect } from './golden'
 import { recordClick } from './math'
 import { currentRate, latchDestruction, tryAdvance } from './progression'
-import { autoPayout, clickPayout, syncStats } from './stats'
+import { autoPayout, capBoostPay, clickPayout, clickPayoutBase, syncStats } from './stats'
 import { UPGRADES } from './upgrades'
 import type { SaveState, ScoreRow } from './state'
 
@@ -44,7 +44,8 @@ function grant(run: SaveState['run'], gained: number): void {
 
 export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
   const run = save.run
-  grant(run, Math.max(1, points) * clickPayout(run))
+  const n = Math.max(1, points)
+  grant(run, capBoostPay(run, n * clickPayout(run), n * clickPayoutBase(run)))
   run.clicks++
   if (baked) {
     run.bakes++
@@ -62,7 +63,7 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
 export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
-  grant(run, autoPayout(run) * (dt / 1000))
+  grant(run, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * (dt / 1000)))
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
@@ -71,8 +72,8 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   return { advanced, unlocked }
 }
 
-export function applyGolden(save: SaveState, now: number): { effect: GoldenEffect; result: ActionResult } | null {
-  const effect = clickGolden(save.run, now)
+export function applyGolden(save: SaveState, now: number, rand = Math.random): { effect: GoldenEffect; result: ActionResult } | null {
+  const effect = clickGolden(save.run, now, rand)
   if (effect === null) return null
   const rate = currentRate(save.run, now)
   if (rate > save.run.peakBps) save.run.peakBps = rate
@@ -86,7 +87,8 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, hit
   if (now < save.run.chaosReadyAt) return null
   if (hits <= 0) return null
   save.run.chaosReadyAt = now + 8000
-  grant(save.run, clickPayout(save.run) * Math.max(1, hits))
+  const n = Math.max(1, hits)
+  grant(save.run, capBoostPay(save.run, clickPayout(save.run) * n, clickPayoutBase(save.run) * n))
   save.run.clicks++
   save.run.bakes += baked
   save.run.levelBakes += baked

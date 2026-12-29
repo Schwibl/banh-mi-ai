@@ -1,4 +1,6 @@
 import type { Reader, Writer } from './codec-bytes'
+import { BOOST_QUOTA_CAP } from './golden'
+import { quotaOf } from './levels'
 import { emptyRun } from './state'
 import { syncStats } from './stats'
 import { UPGRADES } from './upgrades'
@@ -35,6 +37,7 @@ export function writeRun(w: Writer, run: ReturnType<typeof emptyRun>): void {
   w.u8(run.goldenForce)
   w.u32(Math.max(0, run.frenzyLeft) >>> 0)
   w.u32(Math.max(0, run.stormLeft) >>> 0)
+  w.f64(Math.max(0, run.boostRoom))
 }
 
 export function readRun(r: Reader, now: number, ver: number) {
@@ -69,6 +72,8 @@ export function readRun(r: Reader, now: number, ver: number) {
     run.goldenForce = r.u8()
     run.frenzyLeft = r.u32()
     run.stormLeft = r.u32()
+    if (ver >= 6) run.boostRoom = r.f64()
+    else if (run.frenzyLeft > 0 || run.stormLeft > 0) run.boostRoom = quotaOf(run.level) * BOOST_QUOTA_CAP
   }
   syncStats(run)
   return run
