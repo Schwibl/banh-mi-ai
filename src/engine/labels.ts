@@ -1,4 +1,4 @@
-import { worldToScreen } from '../game/camera'
+import { screenToWorld, worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import type { Lang } from '../i18n'
 
@@ -8,35 +8,39 @@ export const MARKS: Mark[] = [
   { map: 1, x: 4350, y: 3208, en: 'HAN RIVER', ru: 'РЕКА ХАН' },
   { map: 1, x: 4370, y: 1876, en: 'CẦU RỒNG', ru: 'CẦU RỒNG', subEn: 'Dragon Bridge', subRu: 'Мост Дракона' },
   { map: 1, x: 7410, y: 2280, en: 'MY KHE BEACH', ru: 'ПЛЯЖ МИ КХЕ' },
-  { map: 1, x: 5860, y: 1680, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
+  { map: 1, x: 7720, y: 340, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
   { map: 2, x: 330, y: 160, en: 'CHINA', ru: 'КИТАЙ' },
   { map: 2, x: 255, y: 550, en: 'INDIA', ru: 'ИНДИЯ' },
-  { map: 2, x: 1090, y: 126, en: 'MONGOLIA', ru: 'МОНГОЛИЯ' },
+  { map: 2, x: 1010, y: 276, en: 'MONGOLIA', ru: 'МОНГОЛИЯ' },
   { map: 2, x: 1180, y: 300, en: 'JAPAN', ru: 'ЯПОНИЯ' },
-  { map: 2, x: 1020, y: 250, en: 'KOREA', ru: 'КОРЕЯ' },
+  { map: 2, x: 1040, y: 312, en: 'KOREA', ru: 'КОРЕЯ' },
   { map: 2, x: 1000, y: 620, en: 'PHILIPPINES', ru: 'ФИЛИППИНЫ' },
   { map: 2, x: 180, y: 835, en: 'INDIAN OCEAN', ru: 'ИНДИЙСКИЙ ОКЕАН' },
   { map: 2, x: 1320, y: 365, en: 'PACIFIC OCEAN', ru: 'ТИХИЙ ОКЕАН' },
-  { map: 2, x: 670, y: 515, en: 'LAOS', ru: 'ЛАОС' },
-  { map: 2, x: 900, y: 280, en: 'CHINA', ru: 'КИТАЙ' },
+  { map: 2, x: 670, y: 510, en: 'LAOS', ru: 'ЛАОС' },
+  { map: 2, x: 860, y: 335, en: 'CHINA', ru: 'КИТАЙ' },
+  { map: 2, x: 600, y: 575, en: 'THAILAND', ru: 'ТАИЛАНД' },
+  { map: 2, x: 680, y: 610, en: 'CAMBODIA', ru: 'КАМБОДЖА' },
   { map: 2, x: 718, y: 498, en: 'HANOI', ru: 'ХАНОЙ' },
-  { map: 2, x: 742, y: 546, en: 'CẦU RỒNG', ru: 'CẦU RỒNG', subEn: 'Dragon Bridge', subRu: 'Мост Дракона' },
   { map: 2, x: 778, y: 578, en: 'DA NANG', ru: 'ДАНАНГ' },
-  { map: 2, x: 744, y: 628, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
+  { map: 2, x: 728, y: 622, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
+  { map: 2, x: 868, y: 492, en: 'EAST SEA', ru: 'ВОСТОЧНОЕ МОРЕ' },
+  { map: 2, x: 830, y: 538, en: 'Quần đảo Hoàng Sa', ru: 'Quần đảo Hoàng Sa' },
+  { map: 2, x: 888, y: 656, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
   { map: 3, x: 190, y: 655, en: 'SUN', ru: 'СОЛНЦЕ' },
   { map: 3, x: 390, y: 350, en: 'MERCURY', ru: 'МЕРКУРИЙ' },
   { map: 3, x: 385, y: 716, en: 'VENUS', ru: 'ВЕНЕРА' },
   { map: 3, x: 425, y: 201, en: 'MARS', ru: 'МАРС' },
-  { map: 3, x: 755, y: 811, en: 'JUPITER', ru: 'ЮПИТЕР' },
-  { map: 3, x: 1335, y: 325, en: 'SATURN', ru: 'САТУРН' },
+  { map: 3, x: 810, y: 742, en: 'JUPITER', ru: 'ЮПИТЕР' },
+  { map: 3, x: 1072, y: 112, en: 'SATURN', ru: 'САТУРН' },
   { map: 3, x: 1330, y: 530, en: 'URANUS', ru: 'УРАН' },
   { map: 3, x: 1325, y: 703, en: 'NEPTUNE', ru: 'НЕПТУН' },
-  { map: 3, x: 735, y: 390, en: 'DA NANG', ru: 'ДАНАНГ' },
+  { map: 3, x: 858, y: 404, en: 'DA NANG', ru: 'ДАНАНГ' },
   { map: 3, x: 820, y: 548, en: 'EARTH', ru: 'ЗЕМЛЯ' },
   { map: 3, x: 1140, y: 360, en: 'MOON', ru: 'ЛУНА' },
   { map: 4, x: 790, y: 548, en: 'GALACTIC CORE', ru: 'ЦЕНТР ГАЛАКТИКИ' },
   { map: 4, x: 1190, y: 805, en: 'FINAL COSMIC COALITION', ru: 'ФИНАЛЬНЫЙ КОСМИЧЕСКИЙ СОЮЗ' },
-  { map: 4, x: 330, y: 720, en: 'OUR SOLAR SYSTEM', ru: 'НАША СОЛНЕЧНАЯ СИСТЕМА' }
+  { map: 4, x: 442, y: 667, en: 'OUR SOLAR SYSTEM', ru: 'НАША СОЛНЕЧНАЯ СИСТЕМА' }
 ]
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
@@ -60,7 +64,8 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): s
 export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, lang: Lang): void {
   ctx.save()
   const narrow = cssW <= 599
-  ctx.font = narrow ? '800 12px Nunito, sans-serif' : '800 15px Nunito, sans-serif'
+  ctx.font = narrow ? '800 12px Nunito, "Noto Sans", "Segoe UI", sans-serif' : '800 15px Nunito, "Noto Sans", "Segoe UI", sans-serif'
+  if (typeof document !== 'undefined') void document.fonts?.load(ctx.font, 'Quần đảo Hoàng Sa Trường')
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.lineWidth = 4
@@ -70,6 +75,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
     if (mark.map !== w.mapId) continue
+    if (w.level === 7 && mark.en === 'JUPITER') continue
     const p = worldToScreen(w, mark.x, mark.y, cssW, cssH)
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     const text = lang === 'ru' ? mark.ru : mark.en
@@ -116,6 +122,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     placed.push({ x, y, hw, hh, lines, sub, lineH, bot })
   }
   separate(placed, cssW, cssH)
+  if (w.mapId === 2) keepHcmcLand(placed, w, cssW, cssH)
   for (const item of placed) {
     const top = item.y - ((item.lines.length - 1) * item.lineH) / 2
     for (let i = 0; i < item.lines.length; i++) {
@@ -123,10 +130,10 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
       ctx.fillText(item.lines[i], item.x, top + i * item.lineH)
     }
     if (item.sub) {
-      ctx.font = narrow ? '700 10px Nunito, sans-serif' : '700 11px Nunito, sans-serif'
+      ctx.font = narrow ? '700 10px Nunito, "Noto Sans", "Segoe UI", sans-serif' : '700 11px Nunito, "Noto Sans", "Segoe UI", sans-serif'
       ctx.strokeText(item.sub, item.x, item.y + item.hh - 2)
       ctx.fillText(item.sub, item.x, item.y + item.hh - 2)
-      ctx.font = narrow ? '800 12px Nunito, sans-serif' : '800 15px Nunito, sans-serif'
+      ctx.font = narrow ? '800 12px Nunito, "Noto Sans", "Segoe UI", sans-serif' : '800 15px Nunito, "Noto Sans", "Segoe UI", sans-serif'
     }
   }
   ctx.restore()
@@ -156,6 +163,15 @@ function separate(placed: { x: number; y: number; hw: number; hh: number; bot: n
         clampLabel(b, cssW, cssH)
       }
     }
+  }
+}
+
+function keepHcmcLand(placed: { x: number; y: number; lines: string[] }[], w: World, cssW: number, cssH: number): void {
+  for (const item of placed) {
+    const text = item.lines.join(' ')
+    if (text !== 'HO CHI MINH CITY' && text !== 'ХОШИМИН') continue
+    const world = screenToWorld(w, item.x, item.y, cssW, cssH)
+    if (world.x > 740) item.x -= (world.x - 740) * worldToScreen(w, 0, 0, cssW, cssH).s
   }
 }
 

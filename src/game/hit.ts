@@ -1,10 +1,11 @@
 import { RAD_OF, ST_DEAD, ST_GONE, ST_LIVE, ST_HIT, ST_POP } from './kinds'
 import { worldToScreen } from './camera'
+import { bodyScale } from '../engine/planet-scale'
 import type { World } from './world'
 
 function hitHalf(w: World, i: number, cssW: number, cssH: number): { x: number; y: number; half: number } {
   const p = worldToScreen(w, w.x[i], w.y[i], cssW, cssH)
-  const rad = Math.max(22, RAD_OF[w.kind[i]] * p.s + 6)
+  const rad = Math.max(22, RAD_OF[w.kind[i]] * bodyScale(w.level, w.kind[i], w.x[i], w.y[i]) * p.s + 6)
   return { x: p.x, y: p.y, half: Math.max(22, rad) }
 }
 

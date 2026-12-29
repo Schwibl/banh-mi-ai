@@ -16,8 +16,8 @@ export function settledCam(level: number, cssW: number, cssH: number): CamRect {
   const narrow = cssW > 0 && cssW <= 599
   if (level === 4 && cssW > 1 && cssH > 1) {
     if (narrow) {
-      cam.x = 1560
-      cam.w = 6040
+      cam.x = 1835
+      cam.w = 6365
       cam.h = cam.w * cssH / cssW
       cam.y = 2000 - cam.h / 2
     } else {

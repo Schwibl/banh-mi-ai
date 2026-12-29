@@ -52,7 +52,7 @@ export function liveCap(w: World): number {
   const gap = w.viewW < 600 ? 52 : w.level === 4 ? 64 : 46
   const slots = Math.floor((w.viewW * w.viewH) / (gap * gap))
   const cap = Math.max(floor, slots)
-  if (w.level === 4 && !w.mobile) return Math.min(cap, 30)
+  if (w.level === 4 && !w.mobile) return Math.min(cap, 25)
   if (w.level === 4 && w.mobile) return Math.min(Math.max(floor, 16), 18)
   return cap
 }
@@ -146,23 +146,28 @@ function liveNow(w: World): number {
 }
 
 function dropWest(w: World): boolean {
-  let pick = -1
-  let best = -1
-  const cx = w.camX + w.camW / 2
-  const cy = w.camY + w.camH / 2
-  for (let i = 0; i < w.count; i++) {
-    if (w.state[i] !== ST_LIVE || pinnedTarget(w.kind[i]) || w.x[i] >= MAP1_EAST_X0) continue
-    const dx = w.x[i] - cx
-    const dy = w.y[i] - cy
-    const d = dx * dx + dy * dy
-    if (d > best) {
-      best = d
-      pick = i
+  for (const city of [false, true]) {
+    let pick = -1
+    let best = -1
+    const cx = w.camX + w.camW / 2
+    const cy = w.camY + w.camH / 2
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] !== ST_LIVE || w.x[i] >= MAP1_EAST_X0) continue
+      if (city ? w.kind[i] !== K_CITY : pinnedTarget(w.kind[i])) continue
+      const dx = w.x[i] - cx
+      const dy = w.y[i] - cy
+      const d = dx * dx + dy * dy
+      if (d > best) {
+        best = d
+        pick = i
+      }
+    }
+    if (pick >= 0) {
+      w.state[pick] = ST_IDLE
+      return true
     }
   }
-  if (pick < 0) return false
-  w.state[pick] = ST_IDLE
-  return true
+  return false
 }
 
 function inside(w: World, i: number, box: ViewBox, pad: number): boolean {

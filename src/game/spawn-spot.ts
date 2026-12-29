@@ -31,6 +31,7 @@ export function placeSpot(w: World, n: number, kind: number): { x: number; y: nu
   for (let k = 0; k < 72; k++) {
     const jx = box.x0 + 10 + ((n * 47 + k * 67 + w.baked * 13) % spanX)
     const jy = box.y0 + 10 + ((n * 31 + k * 43 + w.count * 7) % spanY)
+    if (w.mapId === 2 && onWater(w.mapId, kind, jx, jy)) continue
     const p = landSpot(w.mapId, kind, jx, jy)
     if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y)) continue
     if (!nearBody(w, p.x, p.y)) return { x: p.x, y: p.y, face }
@@ -42,6 +43,7 @@ export function placeSpot(w: World, n: number, kind: number): { x: number; y: nu
   }
   for (let y = box.y0 + 12; y <= box.y1 - 12; y += 14) {
     for (let x = box.x0 + 12; x <= box.x1 - 12; x += 14) {
+      if (w.mapId === 2 && onWater(w.mapId, kind, x, y)) continue
       const p = landSpot(w.mapId, kind, x, y)
       if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y) || nearBody(w, p.x, p.y)) continue
       return { x: p.x, y: p.y, face }

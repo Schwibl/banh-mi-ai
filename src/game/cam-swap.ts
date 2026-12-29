@@ -83,7 +83,7 @@ function nestOf(to: CamRect, mark: Mark, mapId: number, targetPx: number, cssW: 
 function pair(fromLevel: number): { out: Mark; inn: Mark } {
   if (fromLevel === 4) return { out: { x: 3190, y: 1926, span: 8160 }, inn: { x: 746, y: 562, span: 137 } }
   if (fromLevel === 6) return { out: { x: 705, y: 573, span: 168 }, inn: { x: 820, y: 440, span: 412 } }
-  return { out: { x: 720, y: 450, span: 1180 }, inn: { x: 330, y: 620, span: 240 } }
+  return { out: { x: 720, y: 450, span: 1180 }, inn: { x: 442, y: 567, span: 240 } }
 }
 
 export function swapEnds(fromLevel: number, toLevel: number, cssW: number, cssH: number): { from: CamRect; to: CamRect; wide: CamRect; nest: CamRect } {

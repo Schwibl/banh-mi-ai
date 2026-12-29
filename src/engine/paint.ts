@@ -13,6 +13,7 @@ import { K_BOAT, K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, 
 import { paintAmbient } from './ambient'
 import { paintFallen } from './fallen-paint'
 import { paintLabels } from './labels'
+import { paintL8Bodies } from './planet-scale'
 import type { Lang } from '../i18n'
 import { ST_IDLE } from '../game/kinds'
 
@@ -25,6 +26,7 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   if (img) drawMap(ctx, img, w, s, ox, oy)
+  if (img) paintL8Bodies(ctx, img, w, cssW, cssH)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
   const order = sortIdx(w)

@@ -136,7 +136,7 @@ describe('nested map continuity', () => {
     const sontra = MARKS.find((mark) => mark.en === 'SƠN TRÀ')
     expect(beach?.x).toBeGreaterThan(MAP1_SAND_X0)
     expect(beach?.x).toBeLessThan(MAP1_SEA_X0)
-    expect(sontra?.x).toBeGreaterThan(MAP1_EAST_X0)
+    expect(sontra?.x).toBeGreaterThan(7400)
     expect(sontra?.ru).toBe('ШОНЧА')
     const l3 = camOf(3)
     expect(l3.x + l3.w).toBeLessThan(MAP1_EAST_X0)

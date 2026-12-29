@@ -21,11 +21,11 @@ export const LEVEL_CAM: CamRect[] = [
   { x: MAP1_STAND_X - 500, y: MAP1_STAND_Y - 312, w: 1000, h: 625 },
   { x: MAP1_STAND_X - 1250, y: MAP1_STAND_Y - 781, w: 2500, h: 1562 },
   { x: 20, y: Math.round((MAP1_H - Math.round((MAP1_W - 40) * 3960 / 6360)) / 2), w: MAP1_W - 40, h: Math.round((MAP1_W - 40) * 3960 / 6360) },
-  { x: 646, y: 450, w: 148, h: 220 },
+  { x: 600, y: 424, w: 390, h: 268 },
   { x: 14, y: 91, w: 1412, h: 794 },
   { x: 616, y: 168, w: 620, h: 396 },
   { x: 14, y: 91, w: 1412, h: 794 },
-  { x: 65, y: 418, w: 535, h: 390 },
+  { x: 177, y: 365, w: 535, h: 390 },
   { x: 14, y: 91, w: 1412, h: 794 }
 ]
 
