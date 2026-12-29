@@ -2,7 +2,6 @@ import { fitCanvas } from '../engine/canvas'
 import { createParticles } from '../engine/particles'
 import { preloadMaps } from '../engine/maps'
 import { persistSave } from '../game/storage'
-import { releaseSave } from '../game/save-extra'
 import { t } from '../i18n'
 import { buildHeader } from '../ui/header'
 import { buildMenu, buildName, buildTitle } from '../ui/cover'
@@ -25,6 +24,7 @@ import { changeBuyMode, purchase, purchaseRecipe } from './play-shop'
 import { installQa } from './qa'
 import { bootWorld, resetFx, tickPlay } from './play-tick'
 import { wirePrestige } from './wire-prestige'
+import { wireSaveNote } from '../ui/save-note'
 
 export function boot(): void {
   const root = document.getElementById('app')
@@ -79,17 +79,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     continueRun(model)
     renderShop(model.save.lang, model.save.run)
   })
-  document.getElementById('newGameBtn')?.addEventListener('click', () => showScreen(model, 'name'))
-  document.getElementById('saveFreshBtn')?.addEventListener('click', () => {
-    releaseSave()
-    persistSave(model.save)
-    model.saveWait = false
-    syncChrome(model)
-  })
-  document.getElementById('saveWaitBtn')?.addEventListener('click', () => {
-    model.saveWait = true
-    syncChrome(model)
-  })
+  wireSaveNote(model)
   document.getElementById('achievementsBtn')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
   document.getElementById('highscoresBtn')?.addEventListener('click', () => openScores(model.save.lang, model.save.scores, model.save.name))
   document.getElementById('startForm')?.addEventListener('submit', (e) => {

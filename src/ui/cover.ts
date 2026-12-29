@@ -129,7 +129,7 @@ export function buildName(main: HTMLElement): void {
   main.append(sec)
 }
 
-export function syncCover(lang: Lang, hasRun: boolean, held = false): void {
+export function syncCover(lang: Lang, hasRun: boolean, held = false, copied = true): void {
   const set = (id: string, key: string) => {
     const n = document.getElementById(id)
     if (n) n.textContent = t(lang, key)
@@ -150,7 +150,7 @@ export function syncCover(lang: Lang, hasRun: boolean, held = false): void {
   set('statsBtn', 'stats')
   set('weightsBtn', 'weightsShop')
   set('rebootBtn', 'reboot')
-  set('saveNoteText', 'saveCrumb')
+  set('saveNoteText', copied ? 'saveCrumb' : 'saveCrumbLost')
   set('saveFreshBtn', 'saveFresh')
   set('saveWaitBtn', 'saveWait')
   set('nameBrand', 'brand')

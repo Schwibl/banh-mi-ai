@@ -84,6 +84,10 @@ export const enUi = {
   popUseless: 'useless!',
   scrollHint: 'More upgrades below',
   saveCrumb: 'Your old lunch plan got crumbly. We kept a copy.',
+  saveCrumbLost: 'Your old lunch plan got crumbly and we could not keep a copy.',
   saveFresh: 'Start fresh',
-  saveWait: 'Keep waiting'
+  saveWait: 'Keep waiting',
+  saveAsk: 'Start a new lunch plan and replace the old save?',
+  saveAskGo: 'Replace save',
+  saveAskWait: 'Keep the old save'
 }

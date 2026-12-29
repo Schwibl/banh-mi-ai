@@ -53,6 +53,26 @@ describe('save rollback guard', () => {
     const extra = [...Array(store.length).keys()].map((i) => store.key(i)).filter((key) => key && key.startsWith(SAVE_BAK_KEY + '.'))
     expect(extra.length).toBe(1)
     expect(store.getItem(extra[0]!)).toBe('broken-save')
+    loadSave(false, 11)
+    const again = [...Array(store.length).keys()].map((i) => store.key(i)).filter((key) => key && key.startsWith(SAVE_BAK_KEY + '.'))
+    expect(again.length).toBe(1)
+  })
+
+  it('caps extra backup slots at 3 and replaces the oldest extra copy', () => {
+    const store = memoryStore()
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: store })
+    store.setItem(SAVE_BAK_KEY, 'first-copy')
+    store.setItem(SAVE_BAK_KEY + '.1', 'slot-a')
+    store.setItem(SAVE_BAK_KEY + '.2', 'slot-b')
+    store.setItem(SAVE_BAK_KEY + '.3', 'slot-c')
+    store.setItem(SAVE_KEY, 'broken-save')
+    loadSave(false, 10)
+    expect(store.getItem(SAVE_BAK_KEY)).toBe('first-copy')
+    const extra = [...Array(store.length).keys()].map((i) => store.key(i)).filter((key) => key && key.startsWith(SAVE_BAK_KEY + '.'))
+    expect(extra.length).toBe(3)
+    expect(store.getItem(SAVE_BAK_KEY + '.1')).toBe('broken-save')
+    expect(store.getItem(SAVE_BAK_KEY + '.2')).toBe('slot-b')
+    expect(store.getItem(SAVE_BAK_KEY + '.3')).toBe('slot-c')
   })
 
   it('skips overwriting bm1 when the backup write fails', () => {
@@ -72,6 +92,8 @@ describe('save rollback guard', () => {
     persistSave(loaded.save)
     expect(store.getItem(SAVE_KEY)).toBe('broken-save')
     expect(saveIsHeld()).toBe(true)
+    persistSave(loaded.save, true)
+    expect(store.getItem(SAVE_KEY)).toBe(encodeSaveV8(loaded.save))
   })
 
   it('writes future meta under a separate key and still loads the 73 byte save', () => {
@@ -98,6 +120,16 @@ describe('save rollback guard', () => {
     const extra = JSON.parse(store.getItem(SAVE_EXTRA_KEY)!) as { v: number, keep: string }
     expect(extra.v).toBe(1)
     expect(extra.keep).toBe('yes')
+  })
+
+  it('keeps a future bma.meta version unchanged', () => {
+    const store = memoryStore()
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: store })
+    store.setItem(SAVE_EXTRA_KEY, '{"v":2,"keep":"later"}')
+    const save = emptySave(true)
+    save.hasRun = true
+    persistSave(save)
+    expect(store.getItem(SAVE_EXTRA_KEY)).toBe('{"v":2,"keep":"later"}')
   })
 
   it('leaves a slightly future lastSeen alone and clamps only a far future stamp', () => {

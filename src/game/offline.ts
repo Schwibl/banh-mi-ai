@@ -14,6 +14,12 @@ export function offlineCapMs(save: SaveState): number {
   return hasPerk(save.meta.perks, PERK_OFFLINE) ? OFFLINE_PERK_MS : OFFLINE_CAP_MS
 }
 
+export function offlineDialogCapMs(save: SaveState): number {
+  const share = hasPerk(save.meta.perks, PERK_OFFLINE) ? OFFLINE_PERK_SHARE : OFFLINE_LEVEL_SHARE
+  const fill = (share / OFFLINE_HOUR_SHARE) * 3600000
+  return Math.min(offlineCapMs(save), fill)
+}
+
 export function clampSeen(save: SaveState, now: number): void {
   if (save.meta.lastSeen > now + OFFLINE_FUTURE_MS) save.meta.lastSeen = now
 }
