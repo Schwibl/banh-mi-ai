@@ -50,16 +50,19 @@ function buyItem(save: Save, item: Item, now: number): void {
   else buyUpgrade(save, item.index, now, 0)
 }
 
-export function bestTen(save: Save, bestBuy: (save: Save, bias: number) => number, cps: number): number {
+export function bestTen(save: Save, bestBuy: (save: Save, bias: number) => number): number {
   let bulk = -1
   let bulkScore = -1
+  let tens = 0
   for (let i = 0; i < UPGRADES.length; i++) {
     const u = UPGRADES[i]
     if (u.unlock > save.run.level || save.run.upgrades[i] >= 255) continue
     if (save.run.upgrades[i] < 10) continue
     const n = Math.min(10, 255 - save.run.upgrades[i])
+    if (n < 10) continue
+    tens++
     const cost = bulkCost(u, save.run.upgrades[i], n)
-    if (n < 10 || save.run.total < cost) continue
+    if (cost > save.run.total) continue
     const score = (n * u.power) / Math.max(1, cost)
     if (score > bulkScore) {
       bulkScore = score
@@ -67,11 +70,21 @@ export function bestTen(save: Save, bestBuy: (save: Save, bias: number) => numbe
     }
   }
   if (bulk >= 0) return bulk
-  for (let i = 0; i < UPGRADES.length; i++) {
-    const u = UPGRADES[i]
-    if (u.unlock > save.run.level || save.run.upgrades[i] < 10 || save.run.upgrades[i] >= 255) continue
-    const need = bulkCost(u, save.run.upgrades[i], Math.min(10, 255 - save.run.upgrades[i]))
-    if (need > save.run.total && need - save.run.total <= liveGain(save, cps) * 15) return -1
+  if (tens > 0) {
+    let best = -1
+    let bestScore = -1
+    for (let i = 0; i < UPGRADES.length; i++) {
+      const u = UPGRADES[i]
+      if (u.unlock > save.run.level || save.run.upgrades[i] >= 10) continue
+      const cost = upgradeCost(u, save.run.upgrades[i])
+      if (save.run.total < cost) continue
+      const score = u.power / cost
+      if (score > bestScore) {
+        bestScore = score
+        best = i
+      }
+    }
+    return best
   }
   return bestBuy(save, 1)
 }
@@ -89,7 +102,7 @@ function trialTen(save: Save, cps: number, index: number): number {
 }
 
 export function saverTick(save: Save, now: number, cps: number, trialGain: (save: Save, cps: number, kind: 'recipe' | 'upgrade', index: number) => number, seconds = 10): void {
-  const wait = Math.max(10, Math.min(20, seconds))
+  const wait = Math.max(10, Math.min(30, seconds))
   const budget = horizon(save, cps, wait)
   let best: Item | null = null
   let bestScore = -1

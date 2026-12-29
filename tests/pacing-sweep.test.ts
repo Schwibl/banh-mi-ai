@@ -1,5 +1,5 @@
 import { describe, it } from 'vitest'
-import { checkRuns } from './pacing-runs.test'
+import { checkRuns } from './pacing-check'
 import type { BuyStyle } from './pacing-buy'
 
 const STYLES: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'ten', 'value', 'saver', 'saver20', 'clicksave']

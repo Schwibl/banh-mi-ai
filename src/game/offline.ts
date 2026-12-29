@@ -6,13 +6,15 @@ export const OFFLINE_CAP_MS = 2 * 60 * 60 * 1000
 export const OFFLINE_PERK_MS = 8 * 60 * 60 * 1000
 export const OFFLINE_MIN_MS = 30000
 export const OFFLINE_LEVEL_SHARE = 0.05
+export const OFFLINE_PERK_SHARE = 0.12
+export const OFFLINE_FUTURE_MS = 5 * 60 * 1000
 
 export function offlineCapMs(save: SaveState): number {
   return hasPerk(save.meta.perks, PERK_OFFLINE) ? OFFLINE_PERK_MS : OFFLINE_CAP_MS
 }
 
 export function clampSeen(save: SaveState, now: number): void {
-  if (save.meta.lastSeen > now) save.meta.lastSeen = now
+  if (save.meta.lastSeen > now + OFFLINE_FUTURE_MS) save.meta.lastSeen = now
 }
 
 export function offlineAwayMs(save: SaveState, now: number): number {
@@ -23,7 +25,8 @@ export function offlineAwayMs(save: SaveState, now: number): number {
 }
 
 export function offlineLevelCap(save: SaveState): number {
-  return quotaOf(save.run.level) * OFFLINE_LEVEL_SHARE
+  const share = hasPerk(save.meta.perks, PERK_OFFLINE) ? OFFLINE_PERK_SHARE : OFFLINE_LEVEL_SHARE
+  return quotaOf(save.run.level) * share
 }
 
 export function offlineGain(save: SaveState, now: number): number {
@@ -33,7 +36,7 @@ export function offlineGain(save: SaveState, now: number): number {
   const used = Math.min(away, window)
   const rate = Math.max(0, save.run.autoBps) * 0.5
   const raw = rate * (used / 1000)
-  const filled = offlineLevelCap(save) * (used / window)
+  const filled = offlineLevelCap(save) * Math.min(1, used / OFFLINE_CAP_MS)
   const room = Math.max(0, offlineLevelCap(save) - save.meta.offlinePaid)
   return Math.min(raw, filled, room)
 }

@@ -165,7 +165,7 @@ export function shopTick(save: Save, now: number, style: BuyStyle, cps = 6): voi
     return
   }
   if (style === 'saver' || style === 'saver20') {
-    const seconds = style === 'saver20' ? 20 : 10
+    const seconds = style === 'saver20' ? 22 : 10
     for (let n = 0; n < 4; n++) saverTick(save, now, cps, trialGain, seconds)
     return
   }
@@ -182,9 +182,9 @@ export function shopTick(save: Save, now: number, style: BuyStyle, cps = 6): voi
   }
   const bias = style === 'click' ? 4 : 1
   for (let n = 0; n < 8; n++) {
-    const idx = style === 'max' ? bestMax(save, 2) : style === 'ten' ? bestTen(save, bestBuy, cps) : bestBuy(save, bias)
+    const idx = style === 'max' ? bestMax(save, 2) : style === 'ten' ? bestTen(save, bestBuy) : bestBuy(save, bias)
     if (idx < 0) break
-    buyUpgrade(save, idx, now, style === 'ten' && save.run.upgrades[idx] >= 10 && bestMax(save, 10) >= 0 ? 1 : 0)
+    if (buyUpgrade(save, idx, now, style === 'ten' && save.run.upgrades[idx] >= 10 && bestMax(save, 10) >= 0 ? 1 : 0) && style === 'ten') break
   }
   if (style === 'max') {
     if (bestMax(save, 2) >= 0) maxWait = 0

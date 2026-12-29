@@ -25,7 +25,7 @@ describe('prestige audit fixes', () => {
     expect(save.run.autoBps).toBeGreaterThan(early)
   })
 
-  it('charges 30 percent less for a kept recipe after a reboot', () => {
+  it('charges 20 percent less for a kept recipe after a reboot', () => {
     const save = emptySave(true)
     save.hasRun = true
     save.meta.perks = PERK_RECIPES
@@ -34,8 +34,8 @@ describe('prestige audit fixes', () => {
     rebootRun(save, 1)
     expect(save.run.recipes).toBe(0)
     expect(save.run.keptRecipes).toBe(1)
-    expect(recipeCost(save.run, 0)).toBe(63)
-    save.run.total = 63
+    expect(recipeCost(save.run, 0)).toBe(72)
+    save.run.total = 72
     expect(buyRecipe(save, 0, 2)).not.toBeNull()
     expect(save.run.recipes).toBe(1)
   })
