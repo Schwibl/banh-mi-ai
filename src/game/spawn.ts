@@ -2,14 +2,17 @@ import { addEnt, recount, type World } from './world'
 import { camOf, mapOf } from './maps'
 
 import { MAP1_SPAWNS } from './spawn-m1'
+import { MAP1_L4_SPAWNS } from './spawn-m1b'
 import { MAP2_SPAWNS } from './spawn-m2'
 import { MAP3_SPAWNS } from './spawn-m3'
 import { MAP4_SPAWNS } from './spawn-m4'
 import { clampLand, onWater } from './land'
 import { K_STAND, isCivilian, isEnemy, minLive } from './kinds'
 import { clearFallen } from './fallen'
+import { shiftMap1 } from './map1'
 
-const TABLES = [MAP1_SPAWNS, MAP1_SPAWNS, MAP2_SPAWNS, MAP3_SPAWNS, MAP4_SPAWNS]
+const MAP1_WORLD = shiftMap1(MAP1_SPAWNS).concat(Array.from(MAP1_L4_SPAWNS))
+const TABLES = [MAP1_WORLD, MAP1_WORLD, MAP2_SPAWNS, MAP3_SPAWNS, MAP4_SPAWNS]
 
 export function resetWorld(w: World, level: number, keepDead = false): void {
   w.level = level

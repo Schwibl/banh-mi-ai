@@ -7,6 +7,7 @@ import { damageAt } from '../src/game/combat'
 import { stepWorld } from '../src/game/step'
 import { ST_LIVE, isRoadVehicle, K_CARRIER, K_SAT } from '../src/game/kinds'
 import { map2Water } from '../src/game/water-mask'
+import { MAP1_LANE_TOP } from '../src/game/map1'
 
 function boot(level: number, reduced = false) {
   const w = createWorld(false, reduced)
@@ -26,7 +27,7 @@ describe('p3 polish', () => {
     const lanes: number[][] = [[], []]
     for (let i = 0; i < w.count; i++) {
       if (!isRoadVehicle(w.kind[i]) || w.state[i] !== ST_LIVE) continue
-      lanes[w.y[i] > 560 ? 1 : 0].push(w.x[i])
+      lanes[w.y[i] > MAP1_LANE_TOP + 40 ? 1 : 0].push(w.x[i])
     }
     for (const lane of lanes) {
       lane.sort((a, b) => a - b)

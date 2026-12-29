@@ -1,4 +1,4 @@
-import { camOf, isSwap, mapOf, type CamRect } from './maps'
+import { camOf, isSwap, mapOf, mapView, type CamRect } from './maps'
 import type { World } from './world'
 
 export type CamAnim = {
@@ -38,7 +38,7 @@ export function startCam(anim: CamAnim, fromLevel: number, toLevel: number, redu
   anim.active = true
   anim.swap = isSwap(fromLevel, toLevel)
   anim.t = 0
-  anim.dur = reduced ? 0.2 : anim.swap ? 1.8 : 1.4
+  anim.dur = reduced ? 0.2 : anim.swap ? 1.8 : 1.6
   anim.from = camOf(fromLevel)
   anim.to = camOf(toLevel)
   anim.fromMap = mapOf(fromLevel)
@@ -93,20 +93,22 @@ export function applyCam(w: World, level: number, drift: number, cssW = 0, cssH 
 
 export function fitView(w: World, cssW: number, cssH: number): void {
   if (cssW < 2 || cssH < 2) return
+  if (cssW >= cssH) return
   if (w.camH <= w.camW * 1.05) return
+  const view = mapView(w.mapId)
   const aspect = cssW / cssH
   let width = w.camW
   let height = w.camH
   if (width / height < aspect) width = height * aspect
   else height = width / aspect
-  width = Math.min(1412, width)
-  height = Math.min(794, height)
+  width = Math.min(view.w, width)
+  height = Math.min(view.h, height)
   const cx = w.camX + w.camW / 2
   const cy = w.camY + w.camH / 2
   w.camW = width
   w.camH = height
-  w.camX = Math.max(14, Math.min(14 + 1412 - width, cx - width / 2))
-  w.camY = Math.max(91, Math.min(91 + 794 - height, cy - height / 2))
+  w.camX = Math.max(view.x, Math.min(view.x + view.w - width, cx - width / 2))
+  w.camY = Math.max(view.y, Math.min(view.y + view.h - height, cy - height / 2))
 }
 
 function applyRect(w: World, cam: CamRect, zoomOut: number): void {
@@ -137,10 +139,14 @@ function lerpRect(w: World, a: CamRect, b: CamRect, t: number): void {
   w.camY = cy - hgt / 2
 }
 
+export function fullViewLevel(level: number): boolean {
+  return level === 4 || level === 6 || level === 8 || level === 10
+}
+
 export function camScale(w: World, cssW: number, cssH: number): number {
   const cover = Math.max(cssW / w.camW, cssH / w.camH)
   const contain = Math.min(cssW / w.camW, cssH / w.camH)
-  if (cssW > 0 && cssW <= 430 && (w.level === 8 || w.level === 10)) return contain
+  if (cssW > 0 && cssW <= 599 && fullViewLevel(w.level)) return contain
   if (w.level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return contain
   return cover
 }

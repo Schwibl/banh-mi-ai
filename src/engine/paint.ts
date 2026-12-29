@@ -42,7 +42,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   if (p.x < -80 || p.y < -80 || p.x > cssW + 80 || p.y > cssH + 80) return
   const kind = w.kind[i]
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
-  const scale = Math.max(0.45, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.level <= 3 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
+  const scale = Math.max(0.45, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
   ctx.save()
   ctx.translate(p.x, p.y)
   let scx = scale

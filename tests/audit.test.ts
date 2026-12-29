@@ -9,6 +9,7 @@ import { compactGone } from '../src/game/world'
 import { replenish } from '../src/game/replenish'
 import { onWater } from '../src/game/land'
 import { map2Water } from '../src/game/water-mask'
+import { MAP1_LANE_LEFT, MAP1_LANE_RIGHT, map1Y } from '../src/game/map1'
 
 function boot(level: number, reduced = true) {
   const w = createWorld(false, reduced)
@@ -53,10 +54,10 @@ describe('audit blockers', () => {
     expect(liveInside(w)).toBeGreaterThanOrEqual(minLive(2, false))
   })
 
-  it('matches rendered map 2 water and keeps land entities dry on L4 to L6', () => {
+  it('matches rendered map 2 water and keeps land entities dry on L5 to L6', () => {
     for (const p of WATER) expect(map2Water(p[0], p[1]), p.join(',')).toBe(true)
     for (const p of LAND) expect(map2Water(p[0], p[1]), p.join(',')).toBe(false)
-    for (const level of [4, 5, 6]) {
+    for (const level of [5, 6]) {
       const w = boot(level, false)
       for (let i = 0; i < w.count; i++) {
         expect(onWater(2, w.kind[i], w.x[i], w.y[i]), 'spawn L' + level).toBe(false)
@@ -80,16 +81,16 @@ describe('audit blockers', () => {
   })
 
   it('swaps world entities at the masked midpoint', () => {
-    const w = boot(3)
+    const w = boot(4)
     const before = w.mapId
     const street = w.kind[0]
     const anim = createCam()
-    startCam(anim, 3, 4, false)
+    startCam(anim, 4, 5, false)
     let swappedAt = -1
     while (anim.active) {
       stepCam(anim, w, 0.05, 1044, 620)
       if (swapReady(anim)) {
-        resetWorld(w, 4)
+        resetWorld(w, 5)
         replenish(w, true)
         anim.swapped = true
         swappedAt = camProgress(anim)
@@ -99,7 +100,7 @@ describe('audit blockers', () => {
     expect(swappedAt).toBeGreaterThanOrEqual(0.5)
     expect(swappedAt).toBeLessThan(1)
     expect(w.mapId).toBe(2)
-    expect(w.level).toBe(4)
+    expect(w.level).toBe(5)
     expect(street).not.toBe(w.kind[0] === street && w.mapId === 1)
   })
 
@@ -116,10 +117,10 @@ describe('audit blockers', () => {
     }
     for (let i = 0; i < w.count; i++) {
       if (!isRoadVehicle(w.kind[i]) || w.state[i] > 1) continue
-      expect(w.y[i]).toBeGreaterThanOrEqual(520)
-      expect(w.y[i]).toBeLessThanOrEqual(610)
-      expect(w.x[i]).toBeGreaterThanOrEqual(220)
-      expect(w.x[i]).toBeLessThanOrEqual(1220)
+      expect(w.y[i]).toBeGreaterThanOrEqual(map1Y(520))
+      expect(w.y[i]).toBeLessThanOrEqual(map1Y(610))
+      expect(w.x[i]).toBeGreaterThanOrEqual(MAP1_LANE_LEFT)
+      expect(w.x[i]).toBeLessThanOrEqual(MAP1_LANE_RIGHT)
     }
   })
 

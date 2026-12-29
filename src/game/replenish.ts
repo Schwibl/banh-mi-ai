@@ -3,6 +3,7 @@ import { liveInside } from './spawn'
 import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
 import { landSpot, onWater } from './land'
 import { TABLE_SPOTS, foodKind, onTable } from './food'
+import { MAP1_LANE_BOT, MAP1_LANE_LEFT, MAP1_LANE_RIGHT, MAP1_LANE_TOP, map1X } from './map1'
 
 export function collectRemains(w: World): void {
   let minorDead = 0
@@ -93,11 +94,11 @@ function placeSpot(w: World, n: number, kind: number): { x: number; y: number; f
   if (w.level <= 1 || isFood(kind)) return tableSpot(w, n)
   if (w.mapId === 1 && isRoadVehicle(kind)) {
     const lane = n % 2
-    const y = lane ? 605 : 526
+    const y = lane ? MAP1_LANE_BOT : MAP1_LANE_TOP
     const face = lane ? 1 : -1
     const prefer = w.camX + 24 + ((n * 83 + w.count * 29) % Math.max(40, w.camW - 48))
     const x = clearLaneX(w, y, prefer)
-    if (x < 230 || x > 1210) return { x: clearLaneX(w, y, lane ? 280 : 1120), y, face }
+    if (x < MAP1_LANE_LEFT || x > MAP1_LANE_RIGHT) return { x: clearLaneX(w, y, lane ? map1X(280) : map1X(1120)), y, face }
     return { x, y, face }
   }
   const edge = n % 4
@@ -155,8 +156,8 @@ function clearLaneX(w: World, y: number, prefer: number): number {
   for (let d = 52; d <= 920; d += 40) {
     const right = prefer + d
     const left = prefer - d
-    if (right <= 1200 && !laneBusy(w, y, right)) return right
-    if (left >= 240 && !laneBusy(w, y, left)) return left
+    if (right <= MAP1_LANE_RIGHT && !laneBusy(w, y, right)) return right
+    if (left >= MAP1_LANE_LEFT && !laneBusy(w, y, left)) return left
   }
   return prefer
 }
@@ -172,7 +173,7 @@ function laneBusy(w: World, y: number, x: number): boolean {
 
 function pickKind(w: World, n: number): number {
   if (w.level <= 1) return foodKind(n + w.count)
-  if (w.level <= 3) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
+  if (w.level <= 4) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
   if (w.level <= 6) return n % 3 === 0 ? K_SOLDIER : n % 3 === 1 ? K_PERSON : 1
   if (w.level <= 8) return n % 2 === 0 ? K_FIGHTER : K_SAT
   return n % 2 === 0 ? K_UFO : K_FIGHTER

@@ -1,4 +1,5 @@
 import { breadIcon } from '../art/cover'
+import { fullViewLevel } from '../game/camera'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
 import { mountGolden } from './golden'
@@ -136,6 +137,13 @@ function shopGroup(kind: string, titleId: string, itemsId: string): HTMLElement 
   cue.append(fade, hint)
   g.append(head, items, cue)
   return g
+}
+
+export function syncSceneWide(level: number): void {
+  const scene = document.getElementById('scene')
+  if (!scene) return
+  const wide = window.innerWidth <= 599 && fullViewLevel(level)
+  scene.classList.toggle('wide', wide)
 }
 
 export function syncPlayChrome(lang: Lang): void {

@@ -1,5 +1,6 @@
 import { HP_OF, MAX_ENT, ST_GONE, ST_HIT, ST_LIVE } from './kinds'
 import { MAX_FALLEN } from './fallen'
+import { camOf } from './maps'
 
 export type World = {
   mapId: number
@@ -54,10 +55,10 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     hover: -1,
     mobile,
     reduced,
-    camX: 510,
-    camY: 270,
-    camW: 400,
-    camH: 202,
+    camX: camOf(1).x,
+    camY: camOf(1).y,
+    camW: camOf(1).w,
+    camH: camOf(1).h,
     id: new Uint16Array(MAX_ENT),
     kind: new Uint8Array(MAX_ENT),
     hp: new Uint8Array(MAX_ENT),

@@ -125,7 +125,7 @@ describe('entity click rules', () => {
   })
 
   it('never places land entities on map 2 water', () => {
-    for (const level of [4, 5, 6]) {
+    for (const level of [5, 6]) {
       const w = boot(level)
       for (let i = 0; i < w.count; i++) {
         expect(onWater(2, w.kind[i], w.x[i], w.y[i]), 'L' + level + ' kind ' + w.kind[i]).toBe(false)
@@ -139,7 +139,7 @@ describe('entity click rules', () => {
     for (let n = 0; n < 80; n++) stepWorld(w, 0.05, cues)
     for (let i = 0; i < w.count; i++) {
       if (w.state[i] > 1) continue
-      expect(onWater(2, w.kind[i], w.x[i], w.y[i])).toBe(false)
+      expect(onWater(1, w.kind[i], w.x[i], w.y[i])).toBe(false)
     }
   })
 
@@ -155,7 +155,7 @@ describe('entity click rules', () => {
   })
 
   it('keeps replenished map 2 targets off the water', () => {
-    for (const level of [4, 5, 6]) {
+    for (const level of [5, 6]) {
       const w = boot(level)
       for (let i = 0; i < w.count; i++) {
         if (w.state[i] === ST_LIVE) {
