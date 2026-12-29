@@ -22,7 +22,7 @@ export function purchaseRecipe(model: AppModel, index: number, fx: PlayFx): void
   const unlocked = buyRecipe(model.save, index, performance.now())
   if (!unlocked) return
   for (const id of unlocked) showToast(model.save.lang, id)
-  spawnPopup(fx.popups, t(model.save.lang, 'r' + (index + 1)), fx.view.cssW * 0.5, fx.view.cssH * 0.32, fx.view.cssW, fx.view.cssH, 2, 0)
+  spawnPopup(fx.popups, t(model.save.lang, 'rec' + (index + 1)), fx.view.cssW * 0.5, fx.view.cssH * 0.32, fx.view.cssW, fx.view.cssH, 2, 0)
   renderShop(model.save.lang, model.save.run)
   persistWorld(model)
 }

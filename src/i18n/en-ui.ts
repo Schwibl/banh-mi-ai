@@ -2,7 +2,7 @@ export const enUi = {
   brand: 'Banh Mi AI',
   title: 'Title',
   play: 'Play',
-  win: 'Win',
+  winScreen: 'Win',
   language: 'Language',
   motionFull: 'Motion: Full',
   motionReduced: 'Motion: Reduced',
