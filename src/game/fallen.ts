@@ -42,7 +42,7 @@ export function bodyGap(w: World, x: number, y: number): number {
 }
 
 export function bodySpan(w: World): number {
-  return w.mapId === 1 ? 40 : 24
+  return w.mapId === 1 ? 40 : w.mapId === 2 ? 25 : 24
 }
 
 export function nearBody(w: World, x: number, y: number): boolean {
@@ -69,6 +69,9 @@ export function dropOldestFallen(w: World): void {
       w.fallenX[k - 1] = w.fallenX[k]
       w.fallenY[k - 1] = w.fallenY[k]
     }
+    w.fallenHead = Math.max(0, w.fallenHead - 1)
+  } else {
+    w.fallenHead = (w.fallenHead + 1) % MAX_FALLEN
   }
   w.fallenN--
 }

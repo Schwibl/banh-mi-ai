@@ -1,38 +1,40 @@
-import { screenToWorld, worldToScreen } from '../game/camera'
+import { worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import type { Lang } from '../i18n'
+import { settleMap2 } from './label-fit'
 
-type Mark = { map: number; x: number; y: number; en: string; ru: string; subEn?: string; subRu?: string }
+type Mark = { map: number; x: number; y: number; en: string; ru: string; subEn?: string; subRu?: string; rot?: number }
 
 export const MARKS: Mark[] = [
   { map: 1, x: 4350, y: 3208, en: 'HAN RIVER', ru: 'РЕКА ХАН' },
   { map: 1, x: 4370, y: 1876, en: 'CẦU RỒNG', ru: 'CẦU RỒNG', subEn: 'Dragon Bridge', subRu: 'Мост Дракона' },
-  { map: 1, x: 7410, y: 2280, en: 'MY KHE BEACH', ru: 'ПЛЯЖ МИ КХЕ' },
-  { map: 1, x: 7720, y: 340, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
+  { map: 1, x: 7410, y: 2480, en: 'MY KHE BEACH', ru: 'ПЛЯЖ МИ КХЕ', rot: -90 },
+  { map: 1, x: 6400, y: 320, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
+  { map: 1, x: 6840, y: 3840, en: 'MARBLE MOUNTAINS', ru: 'МРАМОРНЫЕ ГОРЫ' },
   { map: 2, x: 330, y: 160, en: 'CHINA', ru: 'КИТАЙ' },
   { map: 2, x: 255, y: 550, en: 'INDIA', ru: 'ИНДИЯ' },
-  { map: 2, x: 1010, y: 276, en: 'MONGOLIA', ru: 'МОНГОЛИЯ' },
+  { map: 2, x: 1090, y: 126, en: 'MONGOLIA', ru: 'МОНГОЛИЯ' },
   { map: 2, x: 1180, y: 300, en: 'JAPAN', ru: 'ЯПОНИЯ' },
-  { map: 2, x: 1040, y: 312, en: 'KOREA', ru: 'КОРЕЯ' },
+  { map: 2, x: 1020, y: 250, en: 'KOREA', ru: 'КОРЕЯ' },
   { map: 2, x: 1000, y: 620, en: 'PHILIPPINES', ru: 'ФИЛИППИНЫ' },
   { map: 2, x: 180, y: 835, en: 'INDIAN OCEAN', ru: 'ИНДИЙСКИЙ ОКЕАН' },
   { map: 2, x: 1320, y: 365, en: 'PACIFIC OCEAN', ru: 'ТИХИЙ ОКЕАН' },
   { map: 2, x: 670, y: 510, en: 'LAOS', ru: 'ЛАОС' },
   { map: 2, x: 860, y: 335, en: 'CHINA', ru: 'КИТАЙ' },
-  { map: 2, x: 600, y: 575, en: 'THAILAND', ru: 'ТАИЛАНД' },
+  { map: 2, x: 560, y: 540, en: 'THAILAND', ru: 'ТАИЛАНД' },
   { map: 2, x: 680, y: 610, en: 'CAMBODIA', ru: 'КАМБОДЖА' },
   { map: 2, x: 718, y: 498, en: 'HANOI', ru: 'ХАНОЙ' },
-  { map: 2, x: 778, y: 578, en: 'DA NANG', ru: 'ДАНАНГ' },
-  { map: 2, x: 728, y: 622, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
+  { map: 2, x: 748, y: 568, en: 'DA NANG', ru: 'ДАНАНГ' },
+  { map: 2, x: 724, y: 616, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
   { map: 2, x: 868, y: 492, en: 'EAST SEA', ru: 'ВОСТОЧНОЕ МОРЕ' },
   { map: 2, x: 830, y: 538, en: 'Quần đảo Hoàng Sa', ru: 'Quần đảo Hoàng Sa' },
-  { map: 2, x: 888, y: 656, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
+  { map: 2, x: 863, y: 656, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
   { map: 3, x: 190, y: 655, en: 'SUN', ru: 'СОЛНЦЕ' },
   { map: 3, x: 390, y: 350, en: 'MERCURY', ru: 'МЕРКУРИЙ' },
   { map: 3, x: 385, y: 716, en: 'VENUS', ru: 'ВЕНЕРА' },
   { map: 3, x: 425, y: 201, en: 'MARS', ru: 'МАРС' },
-  { map: 3, x: 810, y: 742, en: 'JUPITER', ru: 'ЮПИТЕР' },
-  { map: 3, x: 1072, y: 112, en: 'SATURN', ru: 'САТУРН' },
+  { map: 3, x: 810, y: 700, en: 'JUPITER', ru: 'ЮПИТЕР' },
+  { map: 3, x: 1000, y: 168, en: 'SATURN', ru: 'САТУРН' },
   { map: 3, x: 1330, y: 530, en: 'URANUS', ru: 'УРАН' },
   { map: 3, x: 1325, y: 703, en: 'NEPTUNE', ru: 'НЕПТУН' },
   { map: 3, x: 858, y: 404, en: 'DA NANG', ru: 'ДАНАНГ' },
@@ -71,7 +73,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.lineWidth = 4
   ctx.strokeStyle = '#FFF8EC'
   ctx.fillStyle = '#4A3728'
-  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number }[] = []
+  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number }[] = []
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
     if (mark.map !== w.mapId) continue
@@ -84,9 +86,14 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     let textW = 0
     for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width)
     if (sub) textW = Math.max(textW, ctx.measureText(sub).width)
-    const hw = Math.min(maxW / 2, textW / 2 + 8)
+    let hw = Math.min(maxW / 2, textW / 2 + 8)
     const lineH = narrow ? 13 : 16
-    const hh = (lines.length * lineH) / 2 + (sub ? (narrow ? 10 : 12) : 2)
+    let hh = (lines.length * lineH) / 2 + (sub ? (narrow ? 10 : 12) : 2)
+    if (mark.rot) {
+      const swap = hw
+      hw = hh
+      hh = swap
+    }
     const bot = narrow ? 90 : 8
     const x0 = Math.max(hw + 4, Math.min(cssW - hw - 4, p.x))
     const y0 = Math.max(hh + 4, Math.min(cssH - hh - bot, p.y))
@@ -95,7 +102,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     const spots = narrow
       ? [[0, 0], [0, 16], [0, -16], [22, 0], [-22, 0], [0, 32], [0, -32], [28, 18], [-28, 18], [28, -18], [-28, -18], [0, 48], [0, -48], [44, 0], [-44, 0], [0, 64], [-56, 24], [56, 24]]
       : [[0, 0], [0, 18], [0, -18], [24, 0], [-24, 0], [0, 34], [0, -34], [28, 16], [-28, 16], [28, -16], [-28, -16], [0, 50], [42, 0], [-42, 0], [0, -50]]
-    const drift = narrow ? 72 : 48
+    const drift = narrow ? 28 : 36
     let placedOk = false
     for (const spot of spots) {
       const nx = Math.max(hw + 4, Math.min(cssW - hw - 4, x0 + spot[0]))
@@ -119,11 +126,17 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
         }
       }
     }
-    placed.push({ x, y, hw, hh, lines, sub, lineH, bot })
+    placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0 })
   }
   separate(placed, cssW, cssH)
-  if (w.mapId === 2) keepHcmcLand(placed, w, cssW, cssH)
+  if (w.mapId === 2) settleMap2(placed, MARKS.filter((mark) => mark.map === 2), w, cssW, cssH)
   for (const item of placed) {
+    ctx.save()
+    if (item.rot) {
+      ctx.translate(item.x, item.y)
+      ctx.rotate((item.rot * Math.PI) / 180)
+      ctx.translate(-item.x, -item.y)
+    }
     const top = item.y - ((item.lines.length - 1) * item.lineH) / 2
     for (let i = 0; i < item.lines.length; i++) {
       ctx.strokeText(item.lines[i], item.x, top + i * item.lineH)
@@ -135,6 +148,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
       ctx.fillText(item.sub, item.x, item.y + item.hh - 2)
       ctx.font = narrow ? '800 12px Nunito, "Noto Sans", "Segoe UI", sans-serif' : '800 15px Nunito, "Noto Sans", "Segoe UI", sans-serif'
     }
+    ctx.restore()
   }
   ctx.restore()
 }
@@ -163,15 +177,6 @@ function separate(placed: { x: number; y: number; hw: number; hh: number; bot: n
         clampLabel(b, cssW, cssH)
       }
     }
-  }
-}
-
-function keepHcmcLand(placed: { x: number; y: number; lines: string[] }[], w: World, cssW: number, cssH: number): void {
-  for (const item of placed) {
-    const text = item.lines.join(' ')
-    if (text !== 'HO CHI MINH CITY' && text !== 'ХОШИМИН') continue
-    const world = screenToWorld(w, item.x, item.y, cssW, cssH)
-    if (world.x > 740) item.x -= (world.x - 740) * worldToScreen(w, 0, 0, cssW, cssH).s
   }
 }
 

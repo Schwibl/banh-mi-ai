@@ -103,7 +103,7 @@ describe('nested map continuity', () => {
     expect(laos!.x).toBeLessThan(hanoi!.x - 40)
   })
 
-  it('zooms out on both sides of every map swap', () => {
+  it('matches landmark size across every map swap', () => {
     for (const [cssW, cssH] of [[342, 400], [364, 426], [884, 471], [1044, 651], [1204, 831]] as const) {
       for (const [fromLevel, toLevel] of [[4, 5], [6, 7], [8, 9]] as const) {
         const ends = swapEnds(fromLevel, toLevel, cssW, cssH)
@@ -136,8 +136,10 @@ describe('nested map continuity', () => {
     const sontra = MARKS.find((mark) => mark.en === 'SƠN TRÀ')
     expect(beach?.x).toBeGreaterThan(MAP1_SAND_X0)
     expect(beach?.x).toBeLessThan(MAP1_SEA_X0)
-    expect(sontra?.x).toBeGreaterThan(7400)
+    expect(sontra?.x).toBeGreaterThan(5600)
+    expect(sontra?.x).toBeLessThan(7200)
     expect(sontra?.ru).toBe('ШОНЧА')
+    expect(MARKS.find((mark) => mark.en === 'MARBLE MOUNTAINS')?.ru).toBe('МРАМОРНЫЕ ГОРЫ')
     const l3 = camOf(3)
     expect(l3.x + l3.w).toBeLessThan(MAP1_EAST_X0)
     const l4 = boot(4)

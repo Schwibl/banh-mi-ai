@@ -1,7 +1,7 @@
 import { isSwap, mapOf, type CamRect } from './maps'
 import { restoreSeed } from './spawn'
 import { balanceLive, noteView } from './view'
-import { clampCam, clampSpacePlay, fillCanvas, fitTarget, fitView, phoneSpace, settledCam } from './cam-fit'
+import { clampCam, clampSpacePlay, fillCanvas, fitTarget, fitView, phoneSpace, settledCam, shownCam } from './cam-fit'
 import { swapEnds } from './cam-swap'
 import type { World } from './world'
 
@@ -82,19 +82,19 @@ export function syncCam(anim: CamAnim, w: World, cssW = 0, cssH = 0): void {
     const ends = swapEnds(anim.fromLevel, anim.toLevel, cssW, cssH)
     anim.from = ends.from
     anim.to = ends.to
-    anim.cover = u < 0.5 ? 0 : Math.max(0, 1 - (u - 0.5) / 0.3)
+    anim.cover = u < 0.5 ? 0 : Math.max(0, 1 - (u - 0.5) / 0.5)
     if (u >= 0.5) {
       w.mapId = anim.toMap
-      const hold = 0.72
-      const t = u <= hold ? 0 : easeCam((u - hold) / (1 - hold))
-      lerpRect(w, ends.nest, ends.to, t)
+      const t = easeCam((u - 0.5) / 0.5)
+      if (anim.fromLevel === 6 && anim.toLevel === 7) lerpRect(w, zoomIn(ends.to, 0.88), ends.to, t)
+      else lerpRect(w, ends.nest, ends.to, t)
     } else {
       w.mapId = anim.fromMap
       lerpRect(w, ends.from, ends.wide, easeCam(u / 0.5))
     }
   } else {
-    const from = settledCam(anim.fromLevel, cssW, cssH)
-    const to = settledCam(anim.toLevel, cssW, cssH)
+    const from = shownCam(anim.fromLevel, cssW, cssH)
+    const to = shownCam(anim.toLevel, cssW, cssH)
     anim.from = from
     anim.to = to
     lerpRect(w, from, to, e)
@@ -111,7 +111,6 @@ export function syncCam(anim: CamAnim, w: World, cssW = 0, cssH = 0): void {
       anim.outFit = w.fit
     }
   } else {
-    fitView(w, cssW, cssH)
     clampCam(w)
     if (!phoneSpace(cssW, cssH)) clampSpacePlay(w)
   }
@@ -140,6 +139,12 @@ function applyRect(w: World, cam: CamRect, zoomOut: number): void {
   w.camH = cam.h * zoomOut
   w.camX = cx - w.camW / 2
   w.camY = cy - w.camH / 2
+}
+
+function zoomIn(cam: CamRect, factor: number): CamRect {
+  const w = cam.w * factor
+  const h = cam.h * factor
+  return { x: cam.x + (cam.w - w) / 2, y: cam.y + (cam.h - h) / 2, w, h }
 }
 
 function lerpRect(w: World, a: CamRect, b: CamRect, t: number): void {

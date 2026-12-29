@@ -5,7 +5,8 @@ import { applyCam } from '../src/game/camera'
 import { replenish } from '../src/game/replenish'
 import { damageAt } from '../src/game/combat'
 import { liveCap } from '../src/game/view'
-import { MAP1_EAST_X0, MAP1_SAND_X0, MAP1_SEA_X0, map1River } from '../src/game/map1'
+import { onWater } from '../src/game/land'
+import { MAP1_EAST_X0, MAP1_SAND_X0, MAP1_SEA_X0, map1Peninsula, map1River } from '../src/game/map1'
 import { K_HOUSE, K_UMBRELLA, ST_DEAD, ST_LIVE, ST_POP, isPerson, isRoadVehicle } from '../src/game/kinds'
 
 function boot(mobile: boolean, cssW: number, cssH: number) {
@@ -65,5 +66,30 @@ describe('east bank targets', () => {
     expect(map1River(MAP1_SAND_X0 + 40, 1800)).toBe(false)
     expect(map1River(MAP1_SEA_X0 + 40, 1800)).toBe(true)
     expect(map1River(4410, 1968)).toBe(false)
+    expect(map1Peninsula(6400, 320)).toBe(true)
+    expect(onWater(1, 1, 6400, 320)).toBe(true)
+    expect(onWater(1, 1, 6840, 3500)).toBe(true)
+    expect(map1River(3400, 1800)).toBe(false)
+  })
+
+  it('respawns L4 targets across both banks', () => {
+    const w = boot(false, 1440, 900)
+    for (let n = 0; n < 18; n++) {
+      for (let i = 0; i < w.count; i++) {
+        if (w.state[i] !== ST_LIVE) continue
+        damageAt(w, i, 99)
+        break
+      }
+      replenish(w, true)
+    }
+    let east = 0
+    let live = 0
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] !== ST_LIVE) continue
+      live++
+      if (w.x[i] >= MAP1_EAST_X0) east++
+    }
+    expect(live).toBeGreaterThan(10)
+    expect(east).toBeGreaterThanOrEqual(4)
   })
 })

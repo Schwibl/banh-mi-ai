@@ -30,30 +30,39 @@ export function map1Y(y: number): number {
 }
 
 export function map1Peninsula(x: number, y: number): boolean {
-  if (y < 130 || y > 930) return false
-  if (x < 7260 || x > 8020) return false
-  const dx = (x - 7680) / 340
-  const dy = (y - 500) / 400
+  if (y < -220 || y > 1020) return false
+  if (x < 4720 || x > 8180) return false
+  const dx = (x - 6400) / 1720
+  const dy = (y - 400) / 560
   if (dx * dx + dy * dy <= 1) return true
-  const nx = (x - 7360) / 150
-  const ny = (y - 780) / 170
-  return nx * nx + ny * ny <= 1
+  const nx = (x - 7600) / 620
+  const ny = (y - 180) / 380
+  if (nx * nx + ny * ny <= 1) return true
+  return x >= 4760 && x <= 7480 && y >= 560 && y <= 1020
+}
+
+export function map1Marble(x: number, y: number): boolean {
+  return x >= 6560 && x <= 7100 && y >= 3220 && y <= 3800
+}
+
+export function map1Solid(x: number, y: number): boolean {
+  return map1Peninsula(x, y) || map1Marble(x, y)
 }
 
 export function map1Bay(x: number, y: number): boolean {
   if (map1Peninsula(x, y)) return false
-  if (y < -1200 || y > 760) return false
-  if (x < MAP1_RIVER_X0 || x > 7520) return false
-  const shore = 80 + Math.max(0, x - MAP1_RIVER_X0) * 0.18
-  return y <= Math.min(740, shore + 40)
+  if (y < -980 || y > 640) return false
+  if (x < 1760 || x > 4780) return false
+  const shore = x >= MAP1_RIVER_X0 ? 80 + (MAP1_RIVER_X1 - x) * 0.12 : 160 + ((MAP1_RIVER_X0 - x) / 1800) * 420
+  return y <= shore
 }
 
 export function map1River(x: number, y: number): boolean {
   if (map1Peninsula(x, y)) return false
   if (map1Bay(x, y)) return true
+  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20 && y >= -980 && y <= 3960) return true
   if (y < 40 || y > 3960) return false
   if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return !map1Bridge(y)
-  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20) return true
   return false
 }
 

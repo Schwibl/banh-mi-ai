@@ -1,6 +1,6 @@
 import { getMapImage, loadMapImage } from './maps'
+import { drawMapImage } from './map-cache'
 import { camScale, worldToScreen } from '../game/camera'
-import { mapPad, mapPadX } from '../game/maps'
 import { isFood, isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
 import { isFallenKind } from '../game/fallen'
 import type { World } from '../game/world'
@@ -145,18 +145,9 @@ function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void 
 }
 
 function drawMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, s: number, ox: number, oy: number): void {
-  const pad = mapPad(w.mapId)
-  const padX = mapPadX(w.mapId)
-  const iw = img.naturalWidth || img.width
-  const ih = img.naturalHeight || img.height
   const cssW = ox * 2 + w.camW * s
   const cssH = oy * 2 + w.camH * s
-  const x0 = Math.max(-padX, w.camX + (0 - ox) / s)
-  const y0 = Math.max(-pad, w.camY + (0 - oy) / s)
-  const x1 = Math.min(iw - padX, w.camX + (cssW - ox) / s)
-  const y1 = Math.min(ih - pad, w.camY + (cssH - oy) / s)
-  if (x1 <= x0 || y1 <= y0) return
-  ctx.drawImage(img, x0 + padX, y0 + pad, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
+  drawMapImage(ctx, img, w.mapId, w.camX, w.camY, s, ox, oy, cssW, cssH)
 }
 
 export function paintCover(ctx: CanvasRenderingContext2D, cssW: number, cssH: number, cover: number, swap: boolean): void {

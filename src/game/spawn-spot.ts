@@ -23,14 +23,13 @@ export function placeSpot(w: World, n: number, kind: number): { x: number; y: nu
     return { x, y, face }
   }
   const box = visibleBox(w)
-  const spanX = Math.max(8, box.x1 - box.x0 - 20)
-  const spanY = Math.max(8, box.y1 - box.y0 - 20)
   const face = n % 2 ? -1 : 1
   let pick: { x: number; y: number; face: number } | null = null
   let pickD = -1
   for (let k = 0; k < 72; k++) {
-    const jx = box.x0 + 10 + ((n * 47 + k * 67 + w.baked * 13) % spanX)
-    const jy = box.y0 + 10 + ((n * 31 + k * 43 + w.count * 7) % spanY)
+    const spot = sampleSpot(w, box, n, k)
+    const jx = spot.x
+    const jy = spot.y
     if (w.mapId === 2 && onWater(w.mapId, kind, jx, jy)) continue
     const p = landSpot(w.mapId, kind, jx, jy)
     if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y)) continue
@@ -41,16 +40,42 @@ export function placeSpot(w: World, n: number, kind: number): { x: number; y: nu
       pick = { x: p.x, y: p.y, face }
     }
   }
-  for (let y = box.y0 + 12; y <= box.y1 - 12; y += 14) {
-    for (let x = box.x0 + 12; x <= box.x1 - 12; x += 14) {
-      if (w.mapId === 2 && onWater(w.mapId, kind, x, y)) continue
-      const p = landSpot(w.mapId, kind, x, y)
-      if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y) || nearBody(w, p.x, p.y)) continue
-      return { x: p.x, y: p.y, face }
+  const start = w.level === 4 ? 4740 : box.x0 + 12
+  for (let pass = 0; pass < 2; pass++) {
+    const x0 = pass === 0 ? Math.max(box.x0 + 12, start) : box.x0 + 12
+    const x1 = pass === 0 && w.level === 4 ? Math.min(box.x1 - 12, 7320) : box.x1 - 12
+    if (pass === 1 && w.level !== 4) break
+    for (let y = box.y0 + 12; y <= box.y1 - 12; y += 14) {
+      for (let x = x0; x <= x1; x += 14) {
+        if (w.mapId === 2 && onWater(w.mapId, kind, x, y)) continue
+        const p = landSpot(w.mapId, kind, x, y)
+        if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y) || nearBody(w, p.x, p.y)) continue
+        return { x: p.x, y: p.y, face }
+      }
     }
   }
   if (pick && bodyGap(w, pick.x, pick.y) >= bodySpan(w) * bodySpan(w)) return pick
   return null
+}
+
+function sampleSpot(w: World, box: { x0: number; y0: number; x1: number; y1: number }, n: number, k: number): { x: number; y: number } {
+  let x0 = box.x0
+  let x1 = box.x1
+  if (w.level === 4 && w.mapId === 1) {
+    const east = ((n * 17 + k * 13 + w.baked) % 100) < 39
+    x0 = east ? Math.max(box.x0, 4740) : box.x0
+    x1 = east ? Math.min(box.x1, 7320) : Math.min(box.x1, 4120)
+    if (x1 - x0 < 40) {
+      x0 = box.x0
+      x1 = box.x1
+    }
+  }
+  const spanX = Math.max(8, x1 - x0 - 20)
+  const spanY = Math.max(8, box.y1 - box.y0 - 20)
+  return {
+    x: x0 + 10 + ((n * 47 + k * 67 + w.baked * 13) % spanX),
+    y: box.y0 + 10 + ((n * 31 + k * 43 + w.count * 7) % spanY)
+  }
 }
 
 function tableSpot(w: World, n: number): { x: number; y: number; face: number } | null {
