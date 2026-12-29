@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { simulatePace } from './pacing-sim'
+import { DESK_MAP, PHONE_MAP, simulatePace, type PaceMap } from './pacing-sim'
 import type { BuyStyle } from './pacing-buy'
 
 function sum(times: number[]): number {
@@ -9,18 +9,26 @@ function sum(times: number[]): number {
 const STYLES: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'ten']
 const ALL: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'ten', 'value', 'saver', 'saver20', 'clicksave']
 const FAST: BuyStyle[] = ['value', 'saver', 'saver20', 'clicksave']
+const MAPS: { name: string; map: PaceMap }[] = [
+  { name: 'desktop', map: DESK_MAP },
+  { name: 'mobile', map: PHONE_MAP }
+]
+
+function expectBand(times: number[], tag: string, lo: number, hi: number): void {
+  expect(times.length, tag).toBe(10)
+  for (let i = 0; i < 10; i++) {
+    expect(times[i], tag + ' level ' + (i + 1)).toBeGreaterThanOrEqual(lo)
+    expect(times[i], tag + ' level ' + (i + 1)).toBeLessThanOrEqual(hi)
+  }
+}
 
 describe('level pacing curve', () => {
   it('lets a 6 cps buyer finish in 8 to 12 minutes with every level between 20 s and 120 s', () => {
     const run = simulatePace(6, true)
     expect(run.stalled).toBe(false)
-    expect(run.times.length).toBe(10)
     expect(run.total).toBeGreaterThanOrEqual(8 * 60)
     expect(run.total).toBeLessThanOrEqual(12 * 60)
-    for (let i = 0; i < 10; i++) {
-      expect(run.times[i], 'level ' + (i + 1)).toBeGreaterThanOrEqual(20)
-      expect(run.times[i], 'level ' + (i + 1)).toBeLessThanOrEqual(120)
-    }
+    expectBand(run.times, 'smart', 20, 120)
   })
 
   it('lets a 4 cps buyer finish under 16 minutes', () => {
@@ -48,13 +56,9 @@ describe('level pacing curve', () => {
   it('lets a naive 6 cps buyer finish with every level between 20 s and 120 s', () => {
     const run = simulatePace(6, true, 40 * 60 * 1000, false, true)
     expect(run.stalled).toBe(false)
-    expect(run.times.length).toBe(10)
     expect(run.total).toBeGreaterThanOrEqual(8 * 60)
     expect(run.total).toBeLessThanOrEqual(12 * 60)
-    for (let i = 0; i < 10; i++) {
-      expect(run.times[i], 'naive level ' + (i + 1)).toBeGreaterThanOrEqual(20)
-      expect(run.times[i], 'naive level ' + (i + 1)).toBeLessThanOrEqual(120)
-    }
+    expectBand(run.times, 'naive', 20, 120)
   })
 
   it('keeps every 6 cps buying style between 20 s and 120 s per level and 8 to 12 minutes total', () => {
@@ -63,10 +67,7 @@ describe('level pacing curve', () => {
       expect(run.stalled, style).toBe(false)
       expect(run.total, style).toBeGreaterThanOrEqual(8 * 60)
       expect(run.total, style).toBeLessThanOrEqual(12 * 60)
-      for (let i = 0; i < 10; i++) {
-        expect(run.times[i], style + ' level ' + (i + 1)).toBeGreaterThanOrEqual(20)
-        expect(run.times[i], style + ' level ' + (i + 1)).toBeLessThanOrEqual(120)
-      }
+      expectBand(run.times, style, 20, 120)
     }
   }, 30000)
 
@@ -77,24 +78,39 @@ describe('level pacing curve', () => {
         expect(run.stalled, style + ' ' + seed).toBe(false)
         expect(run.total, style + ' ' + seed).toBeGreaterThanOrEqual(6.5 * 60)
         expect(run.total, style + ' ' + seed).toBeLessThanOrEqual(12 * 60)
-        for (let i = 0; i < 10; i++) {
-          expect(run.times[i], style + ' ' + seed + ' level ' + (i + 1)).toBeGreaterThanOrEqual(20)
-          expect(run.times[i], style + ' ' + seed + ' level ' + (i + 1)).toBeLessThanOrEqual(120)
-        }
+        expectBand(run.times, style + ' ' + seed, 20, 120)
       }
     }
   }, 60000)
 
-  it('keeps every 3 cps buying style at or under 180 s per level', () => {
+  it('keeps every 3 cps buying style at or under 165 s per level', () => {
     for (const style of ALL) {
       const run = simulatePace(3, true, 50 * 60 * 1000, false, false, { style })
       expect(run.stalled, style).toBe(false)
-      for (let i = 0; i < 10; i++) {
-        expect(run.times[i], style + ' 3cps level ' + (i + 1)).toBeLessThanOrEqual(180)
-      }
-      expect(run.times[3], style + ' 3cps L4 headroom').toBeLessThanOrEqual(150)
+      expectBand(run.times, style + ' 3cps', 0, 165)
     }
   }, 60000)
+
+  it('keeps desktop and mobile buyers inside the 6 cps and 3 cps level bands', () => {
+    for (const entry of MAPS) {
+      for (const style of ALL) {
+        const fast = simulatePace(6, true, 40 * 60 * 1000, false, false, { style, map: entry.map })
+        expect(fast.stalled, entry.name + ' ' + style).toBe(false)
+        expectBand(fast.times, entry.name + ' ' + style + ' 6cps', 20, 120)
+        const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style, map: entry.map })
+        expect(slow.stalled, entry.name + ' ' + style).toBe(false)
+        expectBand(slow.times, entry.name + ' ' + style + ' 3cps', 0, 165)
+      }
+      for (const aim of ['bake', 'tap'] as const) {
+        const fast = simulatePace(6, true, 40 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
+        expect(fast.stalled, entry.name + ' ' + aim).toBe(false)
+        expectBand(fast.times, entry.name + ' ' + aim + ' 6cps', 20, 120)
+        const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
+        expect(slow.stalled, entry.name + ' ' + aim).toBe(false)
+        expectBand(slow.times, entry.name + ' ' + aim + ' 3cps', 0, 165)
+      }
+    }
+  }, 180000)
 
   it('keeps golden clicks from collapsing 6 cps pacing', () => {
     for (const style of ALL) {

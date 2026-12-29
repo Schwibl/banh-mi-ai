@@ -1,5 +1,6 @@
 import { HP_OF, MAX_ENT, ST_GONE, ST_HIT, ST_LIVE } from './kinds'
 import { MAX_FALLEN } from './fallen'
+import { camOf } from './maps'
 
 export type World = {
   mapId: number
@@ -16,6 +17,9 @@ export type World = {
   camY: number
   camW: number
   camH: number
+  viewW: number
+  viewH: number
+  fit: number
   id: Uint16Array
   kind: Uint8Array
   hp: Uint8Array
@@ -33,6 +37,7 @@ export type World = {
   homeY: Float32Array
   cool: Float32Array
   deadIds: Uint8Array
+  seedGone: Set<string>
   fallenN: number
   fallenHead: number
   fallenKind: Uint8Array
@@ -54,10 +59,13 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     hover: -1,
     mobile,
     reduced,
-    camX: 510,
-    camY: 270,
-    camW: 400,
-    camH: 202,
+    camX: camOf(1).x,
+    camY: camOf(1).y,
+    camW: camOf(1).w,
+    camH: camOf(1).h,
+    viewW: 0,
+    viewH: 0,
+    fit: 0,
     id: new Uint16Array(MAX_ENT),
     kind: new Uint8Array(MAX_ENT),
     hp: new Uint8Array(MAX_ENT),
@@ -75,6 +83,7 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     homeY: new Float32Array(MAX_ENT),
     cool: new Float32Array(MAX_ENT),
     deadIds: new Uint8Array(256),
+    seedGone: new Set<string>(),
     fallenN: 0,
     fallenHead: 0,
     fallenKind: new Uint8Array(MAX_FALLEN),
@@ -122,9 +131,14 @@ export function recount(w: World): number {
   return n
 }
 
+export function seedKey(kind: number, x: number, y: number): string {
+  return kind + ':' + Math.round(x) + ':' + Math.round(y)
+}
+
 export function markDead(w: World, i: number): void {
   const id = w.id[i]
   if (id < 256) w.deadIds[id] = 1
+  w.seedGone.add(seedKey(w.kind[i], w.homeX[i], w.homeY[i]))
 }
 
 export function findId(w: World, id: number): number {

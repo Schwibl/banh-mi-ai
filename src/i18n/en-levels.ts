@@ -12,7 +12,7 @@ export const enLevels = {
   hintStand: 'A glass cart in a Da Nang alley. Click the neighbors, not the floor.',
   hintStreet: 'Tube houses, scooters, and lunch on both sidewalks.',
   hintBlock: 'The whole block is coming to help. How kind of them.',
-  hintCity: 'The Han River, Dragon Bridge, and My Khe Beach join lunch.',
+  hintCity: 'The Han River, Dragon Bridge, and My Khe Beach join lunch around the same stand.',
   hintCountry: 'Vietnam shares one very long sandwich.',
   hintAsia: 'The continent is smiling, and the fleets are still trying.',
   hintOrbit: 'Earth and the Moon take their seats.',

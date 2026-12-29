@@ -1,8 +1,12 @@
+import { bodyGap, nearBody } from './fallen'
 import { addEnt, compactGone, recount, type World } from './world'
-import { liveInside } from './spawn'
-import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
+import { liveInside, seedHome } from './spawn'
+import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_COP, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
 import { landSpot, onWater } from './land'
 import { TABLE_SPOTS, foodKind, onTable } from './food'
+import { MAP1_LANE_BOT, MAP1_LANE_LEFT, MAP1_LANE_RIGHT, MAP1_LANE_TOP, MAP1_STAND_X, MAP1_STAND_Y } from './map1'
+import { DISTRICT_BOT, DISTRICT_LEFT, DISTRICT_RIGHT, DISTRICT_TOP } from './lanes'
+import { balanceLive, inVisible, liveCap, recycleIdle, visibleBox } from './view'
 
 export function collectRemains(w: World): void {
   let minorDead = 0
@@ -33,14 +37,15 @@ export function collectRemains(w: World): void {
 
 export function replenish(w: World, force: boolean): number {
   collectRemains(w)
+  balanceLive(w)
+  recycleIdle(w)
   const have = liveInside(w)
   const min = minLive(w.level, w.mobile)
-  const want = wantLive(w.level, w.mobile)
+  const want = Math.min(wantLive(w.level, w.mobile), liveCap(w))
   if (!force && have >= want) {
     recount(w)
     return 0
   }
-  if (have >= min && !force && have >= want) return 0
   const need = Math.max(0, (have < min ? min + 2 : want) - have)
   let spawned = 0
   for (let n = 0; n < need; n++) {
@@ -58,25 +63,17 @@ function ensureRoom(w: World): void {
   let pick = -1
   let best = -1
   for (let i = 0; i < w.count; i++) {
-    if (w.state[i] !== ST_DEAD) continue
-    if (w.hitT[i] >= best) {
-      best = w.hitT[i]
-      pick = i
-    }
+    if (w.state[i] !== ST_DEAD || seedHome(w, w.kind[i], w.homeX[i], w.homeY[i])) continue
+    if (w.hitT[i] >= best) { best = w.hitT[i]; pick = i }
   }
   if (pick < 0) {
     for (let i = 0; i < w.count; i++) {
-      if (w.state[i] !== ST_LIVE) continue
-      if (isMinorRemain(w.kind[i])) {
-        pick = i
-        break
-      }
+      if (w.state[i] !== ST_LIVE || !isMinorRemain(w.kind[i])) continue
+      pick = i
+      break
     }
   }
-  if (pick >= 0) {
-    w.state[pick] = ST_GONE
-    compactGone(w)
-  }
+  if (pick >= 0) { w.state[pick] = ST_GONE; compactGone(w) }
 }
 
 function spawnOne(w: World, n: number): boolean {
@@ -93,36 +90,34 @@ function placeSpot(w: World, n: number, kind: number): { x: number; y: number; f
   if (w.level <= 1 || isFood(kind)) return tableSpot(w, n)
   if (w.mapId === 1 && isRoadVehicle(kind)) {
     const lane = n % 2
-    const y = lane ? 605 : 526
+    const box = visibleBox(w)
+    const district = w.level >= 4 && box.x0 < DISTRICT_RIGHT && box.x1 > DISTRICT_LEFT && box.y0 < DISTRICT_BOT + 30 && box.y1 > DISTRICT_TOP - 30
+    const y = district ? (lane ? DISTRICT_BOT : DISTRICT_TOP) : (lane ? MAP1_LANE_BOT : MAP1_LANE_TOP)
+    const left = district ? DISTRICT_LEFT : MAP1_LANE_LEFT
+    const right = district ? DISTRICT_RIGHT : MAP1_LANE_RIGHT
     const face = lane ? 1 : -1
-    const prefer = w.camX + 24 + ((n * 83 + w.count * 29) % Math.max(40, w.camW - 48))
-    const x = clearLaneX(w, y, prefer)
-    if (x < 230 || x > 1210) return { x: clearLaneX(w, y, lane ? 280 : 1120), y, face }
-    return { x, y, face }
+    const prefer = Math.max(left, Math.min(right, box.x0 + 24 + ((n * 83 + w.count * 29) % Math.max(40, box.x1 - box.x0 - 48))))
+    return { x: clearLaneX(w, y, prefer, left, right), y, face }
   }
-  const edge = n % 4
-  let x = w.camX + 20
-  let y = w.camY + 20
-  if (edge === 0) {
-    x = w.camX + 18
-    y = w.camY + w.camH * (0.2 + (n % 5) * 0.12)
-  } else if (edge === 1) {
-    x = w.camX + w.camW - 18
-    y = w.camY + w.camH * (0.25 + (n % 5) * 0.12)
-  } else if (edge === 2) {
-    x = w.camX + w.camW * (0.2 + (n % 5) * 0.12)
-    y = w.camY + 18
-  } else {
-    x = w.camX + w.camW * (0.22 + (n % 5) * 0.12)
-    y = w.camY + w.camH - 18
+  const box = visibleBox(w)
+  const spanX = Math.max(8, box.x1 - box.x0 - 20)
+  const spanY = Math.max(8, box.y1 - box.y0 - 20)
+  const face = n % 2 ? -1 : 1
+  let pick: { x: number; y: number; face: number } | null = null
+  let pickD = -1
+  for (let k = 0; k < 28; k++) {
+    const jx = box.x0 + 10 + ((n * 47 + k * 67 + w.baked * 13) % spanX)
+    const jy = box.y0 + 10 + ((n * 31 + k * 43 + w.count * 7) % spanY)
+    const p = landSpot(w.mapId, kind, jx, jy)
+    if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y)) continue
+    if (!nearBody(w, p.x, p.y)) return { x: p.x, y: p.y, face }
+    const gap = bodyGap(w, p.x, p.y)
+    if (gap > pickD) {
+      pickD = gap
+      pick = { x: p.x, y: p.y, face }
+    }
   }
-  const p = landSpot(w.mapId, kind, x, y)
-  if (!p || onWater(w.mapId, kind, p.x, p.y)) return null
-  const px = Math.max(w.camX + 16, Math.min(w.camX + w.camW - 16, p.x))
-  const py = Math.max(w.camY + 16, Math.min(w.camY + w.camH - 16, p.y))
-  if (onWater(w.mapId, kind, px, py)) return null
-  const face = edge === 1 || edge === 3 ? -1 : 1
-  return { x: px, y: py, face }
+  return pick
 }
 
 function tableSpot(w: World, n: number): { x: number; y: number; face: number } | null {
@@ -131,32 +126,34 @@ function tableSpot(w: World, n: number): { x: number; y: number; face: number } 
     const i = (n + k) % count
     const x = TABLE_SPOTS[i * 2]
     const y = TABLE_SPOTS[i * 2 + 1]
-    if (!onTable(x, y) || spotBusy(w, x, y)) continue
+    if (!onTable(x, y) || spotBusy(w, x, y) || !inVisible(w, x, y)) continue
     return { x, y, face: 1 }
   }
-  const x = 640 + (n * 17) % 160
-  const y = 350 + (n * 13) % 90
-  if (!spotBusy(w, x, y)) return { x, y, face: 1 }
-  return { x: 700 + (n % 5) * 8, y: 400 + (n % 4) * 6, face: 1 }
+  const box = visibleBox(w)
+  const x = Math.max(box.x0 + 8, Math.min(box.x1 - 8, MAP1_STAND_X - 40 + (n * 17) % 80))
+  const y = Math.max(box.y0 + 8, Math.min(box.y1 - 8, MAP1_STAND_Y - 10 + (n * 13) % 50))
+  if (onTable(x, y) && !spotBusy(w, x, y) && inVisible(w, x, y)) return { x, y, face: 1 }
+  return { x: Math.max(box.x0 + 8, Math.min(box.x1 - 8, MAP1_STAND_X)), y: Math.max(box.y0 + 8, Math.min(box.y1 - 8, MAP1_STAND_Y + 20)), face: 1 }
 }
 
 function spotBusy(w: World, x: number, y: number): boolean {
+  const gap = w.mapId === 1 ? 26 : 8
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] > 1) continue
     const dx = w.x[i] - x
     const dy = w.y[i] - y
-    if (dx * dx + dy * dy < 26 * 26) return true
+    if (dx * dx + dy * dy < gap * gap) return true
   }
   return false
 }
 
-function clearLaneX(w: World, y: number, prefer: number): number {
+function clearLaneX(w: World, y: number, prefer: number, left: number, right: number): number {
   if (!laneBusy(w, y, prefer)) return prefer
   for (let d = 52; d <= 920; d += 40) {
-    const right = prefer + d
-    const left = prefer - d
-    if (right <= 1200 && !laneBusy(w, y, right)) return right
-    if (left >= 240 && !laneBusy(w, y, left)) return left
+    const hi = prefer + d
+    const lo = prefer - d
+    if (hi <= right && !laneBusy(w, y, hi)) return hi
+    if (lo >= left && !laneBusy(w, y, lo)) return lo
   }
   return prefer
 }
@@ -172,6 +169,7 @@ function laneBusy(w: World, y: number, x: number): boolean {
 
 function pickKind(w: World, n: number): number {
   if (w.level <= 1) return foodKind(n + w.count)
+  if (w.level === 4) return w.baked % 16 === 0 ? K_COP : n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
   if (w.level <= 3) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
   if (w.level <= 6) return n % 3 === 0 ? K_SOLDIER : n % 3 === 1 ? K_PERSON : 1
   if (w.level <= 8) return n % 2 === 0 ? K_FIGHTER : K_SAT
@@ -183,8 +181,7 @@ export function pickAutoTarget(w: World): number {
   if (liveInside(w) <= min) return -1
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] !== 0 && w.state[i] !== 1) continue
-    if (w.x[i] < w.camX || w.x[i] > w.camX + w.camW) continue
-    if (w.y[i] < w.camY || w.y[i] > w.camY + w.camH) continue
+    if (!inVisible(w, w.x[i], w.y[i])) continue
     return i
   }
   return -1

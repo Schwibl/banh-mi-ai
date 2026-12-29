@@ -1,5 +1,7 @@
 import { isFood, isMinorRemain, isMobile, isRoadVehicle, isVehicle, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_FIGHTER, K_DREAD, K_UFO, K_PARKED, K_BOAT, ST_DEAD, ST_GONE, ST_LIVE, ST_HIT } from './kinds'
 import { clampLand, onWater } from './land'
+import { MAP1_LANE_LEFT, MAP1_LANE_RIGHT } from './map1'
+import { holdLane, wrapMap1 } from './lanes'
 import type { World } from './world'
 
 export function stepMotion(w: World, dt: number): void {
@@ -27,7 +29,7 @@ export function stepMotion(w: World, dt: number): void {
     }
     if (w.panic[i] > 0) continue
     if (kind === K_PARKED) continue
-    if (isRoadVehicle(kind) || kind === 33 || kind === 37 || kind === K_JET || kind === K_FIGHTER) {
+    if (isRoadVehicle(kind) || kind === K_BOAT || kind === 33 || kind === 37 || kind === K_JET || kind === K_FIGHTER) {
       drive(w, i, dt)
     } else if (kind === K_PLANET || kind === K_MOON) {
       w.x[i] = w.homeX[i]
@@ -50,8 +52,15 @@ export function stepMotion(w: World, dt: number): void {
 function drive(w: World, i: number, dt: number): void {
   const dir = w.face[i] < 0 ? -1 : 1
   const spd = w.kind[i] === 19 ? 45 : w.kind[i] === 17 ? 86 : 68
+  holdLane(w, i)
+  if (w.kind[i] === K_BOAT && w.mapId === 2) {
+    w.x[i] += dir * 16 * dt
+    w.y[i] = w.homeY[i]
+    if (Math.abs(w.x[i] - w.homeX[i]) > 22) w.face[i] = dir > 0 ? -1 : 1
+    return
+  }
+  if (w.kind[i] === K_BOAT) { w.y[i] += dir * 36 * dt; wrapLane(w, i); return }
   const nx = w.x[i] + dir * spd * dt
-  if (w.mapId === 1 && isRoadVehicle(w.kind[i])) w.y[i] = w.face[i] < 0 ? 526 : 605
   if (onWater(w.mapId, w.kind[i], nx, w.y[i])) {
     w.face[i] = dir > 0 ? -1 : 1
     holdLand(w, i)
@@ -109,25 +118,24 @@ function tickFood(w: World, dt: number): void {
   for (let i = 0; i < w.count; i++) {
     if (!isFood(w.kind[i]) || w.state[i] > 1) continue
     if (w.cool[i] > 0) w.cool[i] = Math.max(0, w.cool[i] - dt)
-    w.x[i] = w.homeX[i]
-    w.y[i] = w.homeY[i]
+    w.x[i] = w.homeX[i]; w.y[i] = w.homeY[i]
   }
 }
 
 function wrapTraffic(w: World): void {
   for (let i = 0; i < w.count; i++) {
     if (!isRoadVehicle(w.kind[i]) && w.kind[i] !== 33) continue
-    if (w.state[i] !== ST_LIVE) continue
-    w.x[i] += w.face[i] * 20 * 0.016
+    if (w.state[i] !== ST_LIVE) continue; w.x[i] += w.face[i] * 20 * 0.016
     wrapLane(w, i)
   }
 }
 
 function wrapLane(w: World, i: number): void {
+  if (wrapMap1(w, i)) { keepCarrier(w, i); return }
   if (w.mapId === 1 && isRoadVehicle(w.kind[i])) {
-    w.y[i] = w.face[i] < 0 ? 526 : 605
-    if (w.face[i] < 0 && w.x[i] < 230) w.x[i] = wrapLaneX(w, i, 1210)
-    if (w.face[i] > 0 && w.x[i] > 1210) w.x[i] = wrapLaneX(w, i, 230)
+    holdLane(w, i)
+    if (w.face[i] < 0 && w.x[i] < MAP1_LANE_LEFT) w.x[i] = wrapLaneX(w, i, MAP1_LANE_RIGHT)
+    if (w.face[i] > 0 && w.x[i] > MAP1_LANE_RIGHT) w.x[i] = wrapLaneX(w, i, MAP1_LANE_LEFT)
     keepCarrier(w, i)
     return
   }
@@ -142,8 +150,8 @@ function wrapLaneX(w: World, i: number, prefer: number): number {
   const y = w.y[i]
   if (!laneNear(w, i, y, prefer)) return prefer
   for (let d = 48; d <= 240; d += 36) {
-    const a = prefer + (prefer < 700 ? d : -d)
-    if (a >= 230 && a <= 1210 && !laneNear(w, i, y, a)) return a
+    const a = prefer + (prefer < (MAP1_LANE_LEFT + MAP1_LANE_RIGHT) / 2 ? d : -d)
+    if (a >= MAP1_LANE_LEFT && a <= MAP1_LANE_RIGHT && !laneNear(w, i, y, a)) return a
   }
   return prefer
 }

@@ -125,7 +125,7 @@ describe('entity click rules', () => {
   })
 
   it('never places land entities on map 2 water', () => {
-    for (const level of [4, 5, 6]) {
+    for (const level of [5, 6]) {
       const w = boot(level)
       for (let i = 0; i < w.count; i++) {
         expect(onWater(2, w.kind[i], w.x[i], w.y[i]), 'L' + level + ' kind ' + w.kind[i]).toBe(false)
@@ -139,23 +139,28 @@ describe('entity click rules', () => {
     for (let n = 0; n < 80; n++) stepWorld(w, 0.05, cues)
     for (let i = 0; i < w.count; i++) {
       if (w.state[i] > 1) continue
-      expect(onWater(2, w.kind[i], w.x[i], w.y[i])).toBe(false)
+      expect(onWater(1, w.kind[i], w.x[i], w.y[i])).toBe(false)
     }
   })
 
   it('fits the Vietnam camera so the country stays visible on landscape', () => {
     const w = boot(5)
     applyCam(w, 5, 0, 1044, 620)
-    expect(w.camH).toBeGreaterThan(700)
-    expect(w.camY).toBeLessThan(130)
-    expect(w.camW).toBeLessThan(1100)
+    expect(w.camW).toBeLessThan(220)
+    expect(w.camH).toBeLessThan(280)
+    expect(w.camX).toBeGreaterThan(620)
+    expect(w.camY).toBeGreaterThan(430)
+    expect(w.camX + w.camW).toBeLessThan(820)
+    expect(w.camY + w.camH).toBeGreaterThan(650)
+    expect(w.camX).toBeLessThan(666)
+    expect(w.camY).toBeLessThan(467)
     const asia = boot(6)
     applyCam(asia, 6, 0, 1044, 620)
     expect(w.camW).toBeLessThan(asia.camW)
   })
 
   it('keeps replenished map 2 targets off the water', () => {
-    for (const level of [4, 5, 6]) {
+    for (const level of [5, 6]) {
       const w = boot(level)
       for (let i = 0; i < w.count; i++) {
         if (w.state[i] === ST_LIVE) {

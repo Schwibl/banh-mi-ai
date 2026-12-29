@@ -30,7 +30,14 @@ export function renderHud(lang: Lang, run: RunState, now: number, bakedPct: numb
   if (total) total.textContent = formatInt(run.total, lang)
   if (rateEl) rateEl.textContent = formatInt(rate, lang) + ' ' + t(lang, 'perSec')
   if (targetEl) targetEl.textContent = t(lang, 'target') + ': ' + formatInt(target, lang) + t(lang, 'rate')
-  if (quotaEl) quotaEl.textContent = t(lang, 'quota') + ': ' + formatInt(run.levelEarned, lang) + ' / ' + formatInt(quota, lang)
+  const shown = Math.min(run.levelEarned, quota)
+  if (quotaEl) quotaEl.textContent = t(lang, 'quota') + ': ' + formatInt(shown, lang) + ' / ' + formatInt(quota, lang)
+  const hint = document.getElementById('quotaHint')
+  if (hint) {
+    const wait = run.levelEarned >= quota && rate < target
+    hint.hidden = !wait
+    hint.textContent = wait ? t(lang, 'quotaHint') : ''
+  }
   if (levelOf) levelOf.textContent = levelLabel(lang, run.level)
   if (baked) baked.textContent = t(lang, 'banhmified') + ': ' + Math.round(bakedPct) + '%'
   if (boost) {

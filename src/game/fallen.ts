@@ -1,4 +1,4 @@
-import { isPerson, K_CAT, K_DOG } from './kinds'
+import { isPerson, K_CAT, K_DOG, ST_DEAD } from './kinds'
 import type { World } from './world'
 
 export const MAX_FALLEN = 112
@@ -22,6 +22,28 @@ export function recordFallen(w: World, kind: number, x: number, y: number, face:
   w.fallenSeed[i] = seed
   w.fallenHead = (w.fallenHead + 1) % MAX_FALLEN
   if (w.fallenN < MAX_FALLEN) w.fallenN++
+}
+
+export function bodyGap(w: World, x: number, y: number): number {
+  let best = 1e12
+  for (let k = 0; k < w.fallenN; k++) {
+    const slot = fallenSlot(w, k)
+    const dx = w.fallenX[slot] - x
+    const dy = w.fallenY[slot] - y
+    best = Math.min(best, dx * dx + dy * dy)
+  }
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] !== ST_DEAD) continue
+    const dx = w.x[i] - x
+    const dy = w.y[i] - y
+    best = Math.min(best, dx * dx + dy * dy)
+  }
+  return best
+}
+
+export function nearBody(w: World, x: number, y: number): boolean {
+  const gap = w.mapId === 1 ? 30 : 10
+  return bodyGap(w, x, y) < gap * gap
 }
 
 export function fallenSlot(w: World, k: number): number {

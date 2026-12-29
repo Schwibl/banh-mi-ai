@@ -6,7 +6,7 @@ import { emptySave, type SaveState, type ScoreRow } from './state'
 import { migrateV2 } from './save-migrate'
 import { syncStats } from './stats'
 
-export const SAVE_VERSION = 6
+export const SAVE_VERSION = 7
 export const SAVE_KEY = 'bm1'
 
 function writeScore(w: Writer, row: ScoreRow): void {
@@ -81,9 +81,10 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
     if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
     const ver = r.u8()
     if (ver === 2) return decodeV2(r, reduced, now)
-    if (ver !== 3 && ver !== 4 && ver !== 5 && ver !== SAVE_VERSION) return null
+    if (ver !== 3 && ver !== 4 && ver !== 5 && ver !== 6 && ver !== SAVE_VERSION) return null
     const save = readHeader(r, reduced)
     if (save.hasRun) save.run = readRun(r, now, ver)
+    if (save.hasRun && ver < 7) save.run.deadIds.fill(0)
     if (r.pos !== body.length) return null
     if (!validSave(save)) return null
     return save

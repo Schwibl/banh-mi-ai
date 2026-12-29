@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { decodeSave, encodeSave, encodedByteLength } from '../src/game/save-codec'
+import { fromBase64Url } from '../src/game/codec-bytes'
+import { decodeSave, encodeSave, encodedByteLength, SAVE_VERSION } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
 import { grantAch } from '../src/game/achievements'
+import { crc32 } from '../src/game/crc'
+import { toBase64Url, Writer } from '../src/game/codec-bytes'
 
 describe('binary save codec', () => {
   it('round trips name, language, run, achievements, and scores', () => {
@@ -65,6 +68,48 @@ describe('binary save codec', () => {
     expect(loaded?.run.clickPower).toBe((1 + 10 * 2) * 2)
   })
 
+  it('clears destroyed ids from older map layouts', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    save.run.level = 4
+    save.run.deadIds[3] = 1
+    expect(decodeSave(encodeSave(save), false, 1)?.run.deadIds[3]).toBe(1)
+    const w = new Writer(1024)
+    w.u8(0x42)
+    w.u8(0x4D)
+    w.u8(4)
+    w.u8(4)
+    w.utf8('Chef')
+    w.u32(0)
+    w.u8(0)
+    w.u8(4)
+    w.f64(900)
+    w.f64(5)
+    w.f64(3)
+    w.u32(12)
+    w.u32(8000)
+    w.f32(9)
+    w.f32(0.2)
+    w.u32(4)
+    w.u8(2)
+    w.f64(120)
+    w.u8(12)
+    w.bytes(new Uint8Array(12))
+    w.u8(1)
+    w.u8(3)
+    const body = w.done()
+    const out = new Uint8Array(body.length + 4)
+    out.set(body, 0)
+    const crc = crc32(body)
+    out[body.length] = crc & 255
+    out[body.length + 1] = (crc >>> 8) & 255
+    out[body.length + 2] = (crc >>> 16) & 255
+    out[body.length + 3] = (crc >>> 24) & 255
+    const loaded = decodeSave(toBase64Url(out), false, 1)
+    expect(loaded?.run.level).toBe(4)
+    expect(loaded?.run.deadIds[3]).toBe(0)
+  })
+
   it('rejects a CRC valid payload with an out of range level', () => {
     const save = emptySave(false)
     save.hasRun = true
@@ -79,6 +124,16 @@ describe('binary save codec', () => {
     save.name = 'Chef'
     const packed = encodeSave(save)
     expect(decodeSave(packed.slice(0, -2) + 'aa', false, 1)).toBeNull()
+  })
+
+  it('writes save version 7 and never the colliding version 5', () => {
+    const save = emptySave(false)
+    save.hasRun = true
+    const packed = encodeSave(save)
+    const raw = fromBase64Url(packed)
+    expect(SAVE_VERSION).toBe(7)
+    expect(raw?.[2]).toBe(7)
+    expect(raw?.[2]).not.toBe(5)
   })
 
   it('keeps the active save compact', () => {

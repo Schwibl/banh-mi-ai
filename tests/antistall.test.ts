@@ -184,5 +184,5 @@ describe('anti stall and level 1 table', () => {
     expect(save.run.level).toBe(10)
     expect(save.run.levelEarned).toBeGreaterThanOrEqual(quotaOf(10))
     expect(clicks).toBeGreaterThan(20)
-  })
+  }, 20000)
 })

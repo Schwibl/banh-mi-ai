@@ -1,21 +1,23 @@
+import { MAP1_H, MAP1_STAND_X, MAP1_STAND_Y, MAP1_W } from './map1'
+
 export const WORLD_W = 1440
 export const WORLD_H = 900
 
 export type CamRect = { x: number; y: number; w: number; h: number }
 
-export const LEVEL_MAP = [0, 1, 1, 1, 2, 2, 2, 3, 3, 4, 4]
+export const LEVEL_MAP = [0, 1, 1, 1, 1, 2, 2, 3, 3, 4, 4]
 
 export const LEVEL_CAM: CamRect[] = [
   { x: 0, y: 0, w: 1, h: 1 },
-  { x: 510, y: 270, w: 400, h: 202 },
-  { x: 168, y: 86, w: 1104, h: 732 },
+  { x: MAP1_STAND_X - 200, y: MAP1_STAND_Y - 125, w: 400, h: 250 },
+  { x: MAP1_STAND_X - 500, y: MAP1_STAND_Y - 312, w: 1000, h: 625 },
+  { x: MAP1_STAND_X - 1250, y: MAP1_STAND_Y - 781, w: 2500, h: 1562 },
+  { x: 20, y: 20, w: MAP1_W - 40, h: MAP1_H - 40 },
+  { x: 646, y: 450, w: 148, h: 220 },
   { x: 14, y: 91, w: 1412, h: 794 },
-  { x: 480, y: 365, w: 470, h: 260 },
-  { x: 250, y: 91, w: 980, h: 794 },
+  { x: 550, y: 188, w: 540, h: 530 },
   { x: 14, y: 91, w: 1412, h: 794 },
-  { x: 510, y: 125, w: 735, h: 615 },
-  { x: 14, y: 91, w: 1412, h: 794 },
-  { x: 65, y: 405, w: 535, h: 410 },
+  { x: 65, y: 418, w: 535, h: 390 },
   { x: 14, y: 91, w: 1412, h: 794 }
 ]
 
@@ -33,4 +35,15 @@ export function isSwap(from: number, to: number): boolean {
 
 export function mapUrl(mapId: number): string {
   return './maps/map-' + mapId + '.svg'
+}
+
+export function mapView(mapId: number): CamRect {
+  if (mapId === 1) return { x: 20, y: 20, w: MAP1_W - 40, h: MAP1_H - 40 }
+  if (mapId === 2) return { x: 14, y: 91, w: 1412, h: 794 }
+  return { x: 14, y: 91, w: 1412, h: 794 }
+}
+
+export function camArea(level: number): number {
+  const cam = camOf(level)
+  return cam.w * cam.h
 }

@@ -57,7 +57,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   if (css) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     css.setTransform(dpr, 0, 0, dpr, 0, 0)
-    paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced)
+    paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced, model.save.lang)
     paintCover(css, fx.view.cssW, fx.view.cssH, model.cam.cover, model.cam.swap)
     paintDust(css, model.dustX, model.dustY, model.dustT)
     if (!model.save.reduced) drawParticles(css, fx.particles)

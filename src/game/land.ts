@@ -1,4 +1,8 @@
 import { waterOk } from './kinds'
+import {
+  MAP1_RIVER_X0, MAP1_RIVER_X1, MAP1_ROAD_DN, MAP1_ROAD_MID, MAP1_ROAD_UP,
+  MAP1_ROAD_X0, MAP1_ROAD_X1, MAP1_ROAD_Y0, MAP1_ROAD_Y1, MAP1_SEA_X0, map1River
+} from './map1'
 import { map2Water } from './water-mask'
 
 export function onWater(mapId: number, kind: number, x: number, y: number): boolean {
@@ -6,7 +10,10 @@ export function onWater(mapId: number, kind: number, x: number, y: number): bool
   if (mapId === 2) return wetFoot(x, y)
   if (mapId === 3 || mapId === 4) return false
   if (mapId === 1) {
-    if (y > 500 && y < 630 && x > 216 && x < 1224) return kind < 17 || kind === 10 || kind === 11
+    if (map1River(x, y)) return true
+    if (y > MAP1_ROAD_Y0 && y < MAP1_ROAD_Y1 && x > MAP1_ROAD_X0 && x < MAP1_ROAD_X1) {
+      return kind < 17 || kind === 10 || kind === 11
+    }
     return false
   }
   return false
@@ -15,8 +22,9 @@ export function onWater(mapId: number, kind: number, x: number, y: number): bool
 export function clampLand(mapId: number, kind: number, x: number, y: number): { x: number; y: number } {
   if (!onWater(mapId, kind, x, y)) return { x, y }
   if (mapId === 2) return nearestLand(kind, x, y)
-  if (mapId === 1 && y > 500 && y < 630) return { x, y: y < 565 ? 488 : 642 }
-  return { x, y: Math.min(y, 490) }
+  if (mapId === 1 && map1River(x, y)) return riverBank(kind, x, y)
+  if (mapId === 1 && y > MAP1_ROAD_Y0 && y < MAP1_ROAD_Y1) return { x, y: y < MAP1_ROAD_MID ? MAP1_ROAD_UP : MAP1_ROAD_DN }
+  return { x, y }
 }
 
 export function landSpot(mapId: number, kind: number, x: number, y: number): { x: number; y: number } | null {
@@ -40,4 +48,13 @@ function nearestLand(kind: number, x: number, y: number): { x: number; y: number
     }
   }
   return { x: 520, y: 420 }
+}
+
+function riverBank(kind: number, x: number, y: number): { x: number; y: number } {
+  if (x >= MAP1_SEA_X0) return { x: MAP1_SEA_X0 - 24, y }
+  const left = MAP1_RIVER_X0 - 24
+  const right = MAP1_RIVER_X1 + 24
+  const nx = x < (MAP1_RIVER_X0 + MAP1_RIVER_X1) / 2 ? left : right
+  if (!onWater(1, kind, nx, y)) return { x: nx, y }
+  return { x: left, y }
 }

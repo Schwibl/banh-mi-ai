@@ -2,6 +2,7 @@ import { isCivilian, isEnemy, pointsOf, ST_DEAD, ST_GONE, ST_HIT, ST_LIVE, ST_PO
 import { markDead, recount, type World } from './world'
 import { alertPanic } from './panic'
 import { isFallenKind, recordFallen } from './fallen'
+import { pointScale } from './view'
 
 export type HitResult = {
   hit: boolean
@@ -15,12 +16,16 @@ export type HitResult = {
 
 const MISS: HitResult = { hit: false, baked: false, points: 0, kind: 0, x: 0, y: 0, enemy: false }
 
+function hitPoints(w: World, kind: number, mul: number): number {
+  return pointsOf(kind) * mul * pointScale(w.viewW, w.viewH)
+}
+
 export function damageAt(w: World, index: number, power: number): HitResult {
   if (index < 0 || index >= w.count) return MISS
   const st = w.state[index]
   const kind = w.kind[index]
   if (st === ST_POP) {
-    return { hit: true, baked: false, points: pointsOf(kind), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
+    return { hit: true, baked: false, points: hitPoints(w, kind, 1), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
   }
   if (st !== ST_LIVE && st !== ST_HIT) return MISS
   const loss = Math.max(1, power > 8 && w.maxHp[index] >= 3 ? 2 : 1)
@@ -30,7 +35,7 @@ export function damageAt(w: World, index: number, power: number): HitResult {
   alertPanic(w, w.x[index], w.y[index])
   if (w.hp[index] > 0) {
     recount(w)
-    return { hit: true, baked: false, points: pointsOf(kind), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
+    return { hit: true, baked: false, points: hitPoints(w, kind, 1), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
   }
   w.state[index] = ST_POP
   w.hitT[index] = 0
@@ -38,7 +43,7 @@ export function damageAt(w: World, index: number, power: number): HitResult {
   recordFallen(w, kind, w.x[index], w.y[index], w.face[index], w.id[index])
   w.baked++
   recount(w)
-  return { hit: true, baked: true, points: pointsOf(kind) * (isEnemy(kind) ? 2 : 1), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
+  return { hit: true, baked: true, points: hitPoints(w, kind, isEnemy(kind) ? 2 : 1), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
 }
 
 export function finishPops(w: World, dt: number): void {
