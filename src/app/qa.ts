@@ -1,4 +1,5 @@
 import { qaForceGolden, tapGolden } from './play-golden'
+import { revealLevel } from '../game/spawn'
 import { clearPopups, spawnPopup } from '../vfx/popups'
 import { t } from '../i18n'
 import type { PlayFx } from './play-fx'
@@ -11,6 +12,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       forceGolden: (effect?: number) => void
       clickGolden: () => void
       grant: (n: number) => void
+      jump: (level: number) => void
       level: () => number
       popup: (text: string, wrap?: boolean, x?: number, y?: number) => void
       goldenPopup: (effect?: number) => void
@@ -23,6 +25,11 @@ export function installQa(model: AppModel, fx: PlayFx): void {
     grant: (n: number) => {
       model.save.run.total += n
       model.save.run.levelEarned += n
+    },
+    jump: (level: number) => {
+      model.save.run.level = level
+      model.save.run.levelEarned = 0
+      revealLevel(model.world, level)
     },
     level: () => model.save.run.level,
     popup: (text: string, wrap = false, x = fx.view.cssW - 8, y = 40) => {

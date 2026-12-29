@@ -3,8 +3,9 @@ import { RECIPES, recipeOwned } from '../src/game/recipes'
 import { emptySave } from '../src/game/state'
 import { clickPayoutBase, syncStats } from '../src/game/stats'
 import { UPGRADES, upgradeCost, maxAffordable, bulkCost } from '../src/game/upgrades'
+import { clickSaveTick, saverTick } from './pacing-save'
 
-export type BuyStyle = 'smart' | 'naive' | 'click' | 'max' | 'value'
+export type BuyStyle = 'smart' | 'naive' | 'click' | 'max' | 'value' | 'saver' | 'saver20' | 'clicksave' | 'ten'
 
 type Save = ReturnType<typeof emptySave>
 
@@ -153,6 +154,16 @@ export function shopTick(save: Save, now: number, style: BuyStyle, cps = 6): voi
     }
     return
   }
+  if (style === 'saver' || style === 'saver20') {
+    const seconds = style === 'saver20' ? 20 : 10
+    for (let n = 0; n < 4; n++) saverTick(save, now, cps, trialGain, seconds)
+    return
+  }
+  if (style === 'clicksave') {
+    for (let n = 0; n < 8; n++) clickSaveTick(save, now, cps)
+    return
+  }
+  if (style === 'ten') setBuyMode(save, 1)
   if (style === 'max') setBuyMode(save, 2)
   for (let n = 0; n < 4; n++) {
     const rec = bestRecipe(save)
@@ -163,7 +174,7 @@ export function shopTick(save: Save, now: number, style: BuyStyle, cps = 6): voi
   for (let n = 0; n < 8; n++) {
     const idx = style === 'max' ? bestMax(save, 2) : bestBuy(save, bias)
     if (idx < 0) break
-    buyUpgrade(save, idx, now)
+    buyUpgrade(save, idx, now, style === 'ten' ? 1 : undefined)
   }
   if (style === 'max') {
     if (bestMax(save, 2) >= 0) maxWait = 0

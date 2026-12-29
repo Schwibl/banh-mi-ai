@@ -32,6 +32,8 @@
 .recipe-effect { font-size: 12px; font-weight: 800; color: #9C4300; white-space: normal; line-height: 1.15; }
 .recipe-cost { font-size: 12px; font-weight: 800; color: var(--color-text-secondary); }
 .recipe-detail { font-size: 12px; font-weight: 700; color: #5C4432; line-height: 1.3; min-height: 1.3em; }
+.recipe-cue { font-size: 12px; font-weight: 800; color: #9C4300; line-height: 1.3; }
+.recipe-cue[hidden] { display: none; }
 .up-mile { font-size: 12px; font-weight: 800; color: #9C4300; }
 .boost-chip {
   font-size: 13px;
@@ -63,9 +65,11 @@
 @media (min-width: 1000px) {
   .shop {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto minmax(168px, 1fr) minmax(168px, 1fr);
     gap: 8px;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
   }
   .shop-group { min-height: 168px; padding: 8px; gap: 6px; }
   .shop-items { min-height: 140px; padding-bottom: 8px; }

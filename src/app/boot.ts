@@ -48,12 +48,13 @@ export function boot(): void {
   preloadMaps()
   const canvas = document.getElementById('world') as HTMLCanvasElement
   const layer = document.getElementById('fx') as HTMLElement
+  const goldLayer = document.getElementById('goldenPops') as HTMLElement
   const fx: PlayFx = {
     canvas,
     view: fitCanvas(canvas, canvas.clientWidth || 1, canvas.clientHeight || 1),
     particles: createParticles(),
     stickers: createStickers(layer),
-    popups: createPopups(layer)
+    popups: createPopups(layer, goldLayer)
   }
   bootWorld(model)
   if (model.save.migrated) model.save.migrated = false
@@ -152,7 +153,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     const recipe = node.closest('[data-recipe]') as HTMLElement | null
     if (recipe) {
       const index = Number(recipe.dataset.recipe)
-      if (recipeTap(index, model.save.run)) purchaseRecipe(model, index, fx)
+      if (recipeTap(index, model.save.run, e.detail === 0)) purchaseRecipe(model, index, fx)
       return
     }
     const btn = node.closest('[data-upgrade]') as HTMLElement | null

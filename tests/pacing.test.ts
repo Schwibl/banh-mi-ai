@@ -6,8 +6,9 @@ function sum(times: number[]): number {
   return times.reduce((a, b) => a + b, 0)
 }
 
-const STYLES: BuyStyle[] = ['smart', 'naive', 'click', 'max']
-const ALL: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'value']
+const STYLES: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'ten']
+const ALL: BuyStyle[] = ['smart', 'naive', 'click', 'max', 'ten', 'value', 'saver', 'saver20', 'clicksave']
+const FAST: BuyStyle[] = ['value', 'saver', 'saver20', 'clicksave']
 
 describe('level pacing curve', () => {
   it('lets a 6 cps buyer finish in 8 to 12 minutes with every level between 20 s and 120 s', () => {
@@ -69,18 +70,20 @@ describe('level pacing curve', () => {
     }
   }, 30000)
 
-  it('keeps a 6 cps value buyer at or above 20 s per level and 6.5 minutes total', () => {
-    for (const seed of [7, 11, 123]) {
-      const run = simulatePace(6, true, 40 * 60 * 1000, false, false, { style: 'value', seed })
-      expect(run.stalled, 'value ' + seed).toBe(false)
-      expect(run.total, 'value ' + seed).toBeGreaterThanOrEqual(6.5 * 60)
-      expect(run.total, 'value ' + seed).toBeLessThanOrEqual(12 * 60)
-      for (let i = 0; i < 10; i++) {
-        expect(run.times[i], 'value ' + seed + ' level ' + (i + 1)).toBeGreaterThanOrEqual(20)
-        expect(run.times[i], 'value ' + seed + ' level ' + (i + 1)).toBeLessThanOrEqual(120)
+  it('keeps saving 6 cps buyers at or above 20 s per level and 6.5 minutes total', () => {
+    for (const style of FAST) {
+      for (const seed of [7, 11, 123]) {
+        const run = simulatePace(6, true, 40 * 60 * 1000, false, false, { style, seed })
+        expect(run.stalled, style + ' ' + seed).toBe(false)
+        expect(run.total, style + ' ' + seed).toBeGreaterThanOrEqual(6.5 * 60)
+        expect(run.total, style + ' ' + seed).toBeLessThanOrEqual(12 * 60)
+        for (let i = 0; i < 10; i++) {
+          expect(run.times[i], style + ' ' + seed + ' level ' + (i + 1)).toBeGreaterThanOrEqual(20)
+          expect(run.times[i], style + ' ' + seed + ' level ' + (i + 1)).toBeLessThanOrEqual(120)
+        }
       }
     }
-  }, 30000)
+  }, 60000)
 
   it('keeps every 3 cps buying style at or under 180 s per level', () => {
     for (const style of ALL) {
@@ -91,14 +94,14 @@ describe('level pacing curve', () => {
       }
       expect(run.times[3], style + ' 3cps L4 headroom').toBeLessThanOrEqual(150)
     }
-  }, 30000)
+  }, 60000)
 
   it('keeps golden clicks from collapsing 6 cps pacing', () => {
     for (const style of ALL) {
       for (const seed of [7, 11, 123]) {
         const run = simulatePace(6, true, 40 * 60 * 1000, false, false, { style, goldens: true, seed })
         expect(run.stalled, style + ' golden ' + seed).toBe(false)
-        const floor = style === 'value' ? 6.5 * 60 : 8 * 60
+        const floor = FAST.includes(style) ? 6.5 * 60 : 8 * 60
         expect(run.total, style + ' golden ' + seed).toBeGreaterThanOrEqual(floor)
         expect(run.total, style + ' golden ' + seed).toBeLessThanOrEqual(12 * 60)
         for (let i = 0; i < 10; i++) {
@@ -106,7 +109,7 @@ describe('level pacing curve', () => {
         }
       }
     }
-  }, 30000)
+  }, 90000)
 
   it('lets a no upgrade 6 cps clicker clear level 1 in 50 to 90 s and then needs upgrades for level 2', () => {
     const l1 = simulatePace(6, false, 120 * 1000)

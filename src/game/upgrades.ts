@@ -53,9 +53,9 @@ export function buyCount(mode: number, def: UpgradeDef, owned: number, total: nu
   if (mode === 2) return maxAffordable(def, owned, total)
   const want = mode === 1 ? 10 : 1
   const room = Math.max(0, 255 - owned)
-  const n = Math.min(want, room)
-  if (n <= 0) return 0
-  return bulkCost(def, owned, n) <= total ? n : 0
+  if (room <= 0) return 0
+  if (mode === 1) return Math.min(want, room, maxAffordable(def, owned, total))
+  return bulkCost(def, owned, 1) <= total ? 1 : 0
 }
 
 export function unlockedUpgrades(level: number): UpgradeDef[] {

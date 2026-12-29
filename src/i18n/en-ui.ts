@@ -81,7 +81,5 @@ export const enUi = {
   popCrunch: 'crunch!',
   popZero: '0 dmg!',
   popUseless: 'useless!',
-  popHonk: 'honk!',
-  popPanic: 'AAAH!',
   scrollHint: 'More upgrades below'
 }

@@ -29,7 +29,10 @@ export function buildShopChrome(shop: HTMLElement): void {
   row.id = 'recipeRow'
   const detail = el('p', 'recipe-detail')
   detail.id = 'recipeDetail'
-  recipes.append(title, row, detail)
+  const cue = el('p', 'recipe-cue')
+  cue.id = 'recipeCue'
+  cue.hidden = true
+  recipes.append(title, row, detail, cue)
   shop.append(head, recipes)
 }
 
@@ -44,6 +47,14 @@ export function showRecipeDetail(index: number): void {
   const r = RECIPES[index]
   if (!node || !r) return
   node.textContent = t(recipeLang, r.id) + ': ' + t(recipeLang, r.id + 's')
+  node.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
+function setRecipeCue(show: boolean): void {
+  const cue = document.getElementById('recipeCue')
+  if (!cue) return
+  cue.hidden = !show
+  if (show) cue.textContent = t(recipeLang, 'recipeAgain')
 }
 
 function bindRecipeRow(row: HTMLElement): void {
@@ -60,18 +71,21 @@ function bindRecipeRow(row: HTMLElement): void {
   })
 }
 
-export function recipeTap(index: number, run: RunState): boolean {
+export function recipeTap(index: number, run: RunState, keyboard = false): boolean {
   showRecipeDetail(index)
   const r = RECIPES[index]
   if (!r || recipeOwned(run.recipes, index) || run.total < r.cost) {
     recipeArmed = -1
+    setRecipeCue(false)
     return false
   }
-  if (recipePointer === 'touch' && recipeArmed !== index) {
+  if (!keyboard && recipePointer === 'touch' && recipeArmed !== index) {
     recipeArmed = index
+    setRecipeCue(true)
     return false
   }
   recipeArmed = -1
+  setRecipeCue(false)
   return true
 }
 

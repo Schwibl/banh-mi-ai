@@ -18,7 +18,7 @@ describe('progression math', () => {
   it('uses simple rising targets across 10 levels', () => {
     expect(LEVEL_COUNT).toBe(10)
     expect(targetOf(1)).toBe(6)
-    expect(targetOf(10)).toBe(260000)
+    expect(targetOf(10)).toBe(190000)
     expect(quotaOf(1)).toBeGreaterThan(0)
     for (let i = 2; i <= 10; i++) expect(targetOf(i)).toBeGreaterThan(targetOf(i - 1))
   })

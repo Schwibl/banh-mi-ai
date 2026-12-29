@@ -96,13 +96,14 @@ describe('buy max math', () => {
     expect(save.run.total).toBeCloseTo(3)
   })
 
-  it('refuses x10 when the purse cannot cover ten copies', () => {
+  it('lets x10 buy the copies the purse can cover', () => {
     const save = emptySave(true)
     save.hasRun = true
     save.run.total = UPGRADES[0].baseCost
     setBuyMode(save, 1)
-    expect(buyUpgrade(save, 0, 0)).toBeNull()
-    expect(save.run.upgrades[0]).toBe(0)
+    const report = buyUpgrade(save, 0, 0)
+    expect(report?.bought).toBe(1)
+    expect(save.run.upgrades[0]).toBe(1)
   })
 })
 

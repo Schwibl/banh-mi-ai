@@ -1,3 +1,4 @@
+import { formatInt } from '../game/math'
 import { pops, t } from '../i18n'
 import { burstParticles, type ParticlePool } from '../engine/particles'
 import { isMobile } from '../engine/motion'
@@ -39,5 +40,5 @@ export function fireBurst(
     ? (enemy ? t(lang, 'popTaste') : words[clicks % words.length])
     : t(lang, kind === 23 ? 'popBonk' : 'popCrunch')
   spawnPopup(fx.popups, word, x, y - 36, fx.view.cssW, fx.view.cssH, 0, 0)
-  spawnPopup(fx.popups, '+' + Math.floor(clickPower) + (lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), x, y - 8, fx.view.cssW, fx.view.cssH, 2, 0.04)
+  spawnPopup(fx.popups, '+' + formatInt(Math.floor(clickPower), lang) + (lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), x, y - 8, fx.view.cssW, fx.view.cssH, 2, 0.04)
 }

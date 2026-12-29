@@ -8,9 +8,11 @@ export type PopupPool = {
   y: Float32Array
   rot: Float32Array
   delay: Float32Array
+  layer: HTMLElement
+  goldLayer: HTMLElement
 }
 
-export function createPopups(layer: HTMLElement): PopupPool {
+export function createPopups(layer: HTMLElement, goldLayer: HTMLElement): PopupPool {
   const nodes: HTMLDivElement[] = []
   for (let i = 0; i < MAX; i++) {
     const el = document.createElement('div')
@@ -25,7 +27,9 @@ export function createPopups(layer: HTMLElement): PopupPool {
     x: new Float32Array(MAX),
     y: new Float32Array(MAX),
     rot: new Float32Array(MAX),
-    delay: new Float32Array(MAX)
+    delay: new Float32Array(MAX),
+    layer,
+    goldLayer
   }
 }
 
@@ -36,9 +40,10 @@ function paintLetter(text: string, index: number, slot: number): HTMLSpanElement
   return sp
 }
 
-export function paintPopup(el: HTMLDivElement, text: string, index: number, wrap: boolean): void {
+export function paintPopup(el: HTMLDivElement, text: string, index: number, wrap: boolean, pool?: PopupPool): void {
   el.replaceChildren()
   el.classList.toggle('popup--wrap', wrap)
+  if (pool) (wrap ? pool.goldLayer : pool.layer).append(el)
   if (!wrap) {
     const chars = [...text]
     for (let i = 0; i < chars.length; i++) el.append(paintLetter(chars[i], index, i))
@@ -59,9 +64,9 @@ export function paintPopup(el: HTMLDivElement, text: string, index: number, wrap
   }
 }
 
-function clampCenter(pos: number, half: number, size: number): number {
-  if (half * 2 >= size) return size / 2
-  return Math.max(half, Math.min(size - half, pos))
+function clampCenter(pos: number, low: number, high: number, size: number): number {
+  if (low + high >= size) return size / 2
+  return Math.max(low, Math.min(size - high, pos))
 }
 
 export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, w: number, h: number, index: number, delay: number, wrap = false): void {
@@ -73,11 +78,11 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   }
   const el = pool.nodes[slot]
   let useWrap = wrap
-  paintPopup(el, text, index, useWrap)
+  paintPopup(el, text, index, useWrap, pool)
   el.hidden = false
-  if (!useWrap && text.includes(' ') && el.offsetWidth > w - 16) {
+  if (!useWrap && text.includes(' ') && el.offsetWidth * 1.15 > w - 16) {
     useWrap = true
-    paintPopup(el, text, index, true)
+    paintPopup(el, text, index, true, pool)
   }
   let live = 0
   for (let i = 0; i < MAX; i++) if (!pool.nodes[i].hidden) live++
@@ -90,8 +95,8 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   const boxH = el.offsetHeight * 1.15
   const halfW = (Math.abs(boxW * Math.cos(rad)) + Math.abs(boxH * Math.sin(rad))) / 2 + 4
   const halfH = (Math.abs(boxW * Math.sin(rad)) + Math.abs(boxH * Math.cos(rad))) / 2 + 4
-  pool.x[slot] = clampCenter(x + jx, halfW, w)
-  pool.y[slot] = clampCenter(y - jy, halfH, h)
+  pool.x[slot] = clampCenter(x + jx, halfW, halfW, w)
+  pool.y[slot] = clampCenter(y - jy, halfH + 42, halfH, h)
   pool.rot[slot] = rot
   pool.life[slot] = 0
   pool.delay[slot] = delay

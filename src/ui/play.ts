@@ -67,6 +67,9 @@ export function buildPlay(main: HTMLElement): void {
   const fx = el('div', 'fx-layer')
   fx.id = 'fx'
   fx.setAttribute('aria-hidden', 'true')
+  const pops = el('div', 'popup-layer')
+  pops.id = 'goldenPops'
+  pops.setAttribute('aria-hidden', 'true')
   const stack = el('div', 'note-stack')
   stack.id = 'noteStack'
   stack.setAttribute('aria-live', 'polite')
@@ -89,7 +92,7 @@ export function buildPlay(main: HTMLElement): void {
   const toastHost = el('div', 'toast-dock')
   toastHost.id = 'toastHost'
   stack.append(realize, mono, toastHost)
-  scene.append(canvas, fx, stack)
+  scene.append(canvas, fx, stack, pops)
   mountGolden(scene)
   const hint = el('p', 'slow-hint')
   hint.id = 'slowHint'
