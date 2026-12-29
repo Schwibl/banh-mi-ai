@@ -62,11 +62,12 @@ describe('golden banh mi', () => {
     forceGolden(save.run, 0)
     clickGolden(save.run, 0, () => 0)
     expect(canAdvance(save.run, 0)).toBe(false)
+    save.run.levelEarned = 0
     save.run.autoBps = 1000
     save.run.boostRoom = 5
     const before = save.run.total
-    applyTick(save, 1000, 1000, 0)
-    expect(save.run.total - before).toBeCloseTo(1005)
+    applyTick(save, 100, 100, 0)
+    expect(save.run.total - before).toBeCloseTo(105)
     expect(save.run.frenzyLeft).toBe(0)
     expect(save.run.boostRoom).toBe(0)
     expect(autoPayout(save.run)).toBe(1000)

@@ -1,7 +1,7 @@
 import { evaluateAchievements, type AchId } from './achievements'
 import { crossedMilestone } from './milestones'
 import { currentRate, latchDestruction } from './progression'
-import { grantRecipe, RECIPES, recipeOwned } from './recipes'
+import { grantRecipe, RECIPES, recipeCost, recipeOwned } from './recipes'
 import { syncStats } from './stats'
 import type { SaveState } from './state'
 import { bulkCost, buyCount, UPGRADES } from './upgrades'
@@ -52,8 +52,9 @@ export function buyRecipe(save: SaveState, index: number, now: number): AchId[] 
   const def = RECIPES[index]
   if (!def || def.unlock > save.run.level) return null
   if (recipeOwned(save.run.recipes, index)) return null
-  if (save.run.total < def.cost) return null
-  save.run.total -= def.cost
+  const cost = recipeCost(save.run, index)
+  if (save.run.total < cost) return null
+  save.run.total -= cost
   save.run.recipes = grantRecipe(save.run.recipes, index)
   syncStats(save.run)
   return achAfterBuy(save, now, false, false)

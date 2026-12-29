@@ -1,4 +1,5 @@
 import { quotaOf } from './levels'
+import { hasPerk, PERK_GOLDEN } from './prestige'
 import { baseRate } from './stats'
 import type { RunState } from './state'
 
@@ -11,13 +12,14 @@ export const GOLDEN_WAIT_SPAN = 100000
 
 export type GoldenEffect = 0 | 1 | 2
 
-export function nextGoldenWait(rand = Math.random): number {
-  return GOLDEN_WAIT_MIN + Math.floor(rand() * GOLDEN_WAIT_SPAN)
+export function nextGoldenWait(rand = Math.random, perks = 0): number {
+  const wait = GOLDEN_WAIT_MIN + Math.floor(rand() * GOLDEN_WAIT_SPAN)
+  return hasPerk(perks, PERK_GOLDEN) ? Math.floor(wait / 1.2) : wait
 }
 
 export function scheduleGolden(run: RunState, rand = Math.random): void {
   run.goldenLifeMs = 0
-  run.goldenWaitMs = nextGoldenWait(rand)
+  run.goldenWaitMs = nextGoldenWait(rand, run.perks)
 }
 
 export function spawnGolden(run: RunState, rand = Math.random): void {
@@ -46,7 +48,7 @@ export function stepGolden(run: RunState, dt: number, rand = Math.random): 'none
     }
     return 'none'
   }
-  if (run.goldenWaitMs <= 0) run.goldenWaitMs = nextGoldenWait(rand)
+  if (run.goldenWaitMs <= 0) run.goldenWaitMs = nextGoldenWait(rand, run.perks)
   run.goldenWaitMs = Math.max(0, run.goldenWaitMs - dt)
   if (run.goldenWaitMs <= 0) {
     spawnGolden(run, rand)

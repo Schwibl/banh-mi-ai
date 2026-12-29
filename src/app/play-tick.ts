@@ -20,6 +20,7 @@ import type { AppModel } from './model'
 
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
+  model.levelPlayMs += dt
   tickGolden(model, dt)
   const result = applyTick(model.save, now, dt, model.chaosCount)
   if (result.advanced === 'next' || result.advanced === 'win') afterAction(model, result.advanced, result.unlocked)

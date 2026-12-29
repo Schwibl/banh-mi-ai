@@ -1,6 +1,8 @@
 import { evaluateAchievements, type AchId } from './achievements'
 import { buyRecipe, buyUpgrade, type BuyReport } from './buy'
 import { clickGolden, type GoldenEffect } from './golden'
+import { noteClick, noteGain, noteGolden, notePlay, noteWin } from './ledger'
+import { snapshotPrestige } from './prestige'
 import { recordClick } from './math'
 import { currentRate, latchDestruction, tryAdvance } from './progression'
 import { autoPayout, capBoostPay, clickPayout, clickPayoutBase, syncStats } from './stats'
@@ -37,16 +39,18 @@ function applyAch(save: SaveState, now: number, extra: Parameters<typeof achCtx>
   return result.unlocked
 }
 
-function grant(run: SaveState['run'], gained: number): void {
-  run.total += gained
-  run.levelEarned += gained
+function grant(save: SaveState, gained: number): void {
+  save.run.total += gained
+  save.run.levelEarned += gained
+  noteGain(save, gained)
 }
 
 export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
   const run = save.run
   const n = Math.max(1, points)
-  grant(run, capBoostPay(run, n * clickPayout(run), n * clickPayoutBase(run)))
+  grant(save, capBoostPay(run, n * clickPayout(run), n * clickPayoutBase(run)))
   run.clicks++
+  noteClick(save)
   if (baked) {
     run.bakes++
     run.levelBakes++
@@ -63,7 +67,8 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
 export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
-  grant(run, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * (dt / 1000)))
+  notePlay(save, dt)
+  grant(save, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * (dt / 1000)))
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
@@ -73,8 +78,11 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
 }
 
 export function applyGolden(save: SaveState, now: number, rand = Math.random): { effect: GoldenEffect; result: ActionResult } | null {
+  const before = save.run.total
   const effect = clickGolden(save.run, now, rand)
   if (effect === null) return null
+  noteGolden(save)
+  noteGain(save, save.run.total - before)
   const rate = currentRate(save.run, now)
   if (rate > save.run.peakBps) save.run.peakBps = rate
   const peak = latchDestruction(save.run, now)
@@ -88,8 +96,9 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, hit
   if (hits <= 0) return null
   save.run.chaosReadyAt = now + 8000
   const n = Math.max(1, hits)
-  grant(save.run, capBoostPay(save.run, clickPayout(save.run) * n, clickPayoutBase(save.run) * n))
+  grant(save, capBoostPay(save.run, clickPayout(save.run) * n, clickPayoutBase(save.run) * n))
   save.run.clicks++
+  noteClick(save)
   save.run.bakes += baked
   save.run.levelBakes += baked
   save.run.clickHead = recordClick(save.run.clickTimes, save.run.clickHead, now)
@@ -112,6 +121,8 @@ export function finishWin(save: SaveState, now: number): ScoreRow {
   }
   save.scores = [row, ...save.scores].sort((a, b) => a.clearMs - b.clearMs).slice(0, 10)
   save.hasRun = false
+  noteWin(save, save.run.elapsedMs)
+  snapshotPrestige(save)
   applyAch(save, now, { won: true })
   return row
 }

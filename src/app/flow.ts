@@ -2,6 +2,7 @@ import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
 import { persistSave } from '../game/storage'
 import { finishWin } from '../game/actions'
+import { applyRunPrestige, rebootRun } from '../game/prestige'
 import { LEVEL_KEYS } from '../game/levels'
 import { hintFor, levelTitle } from '../i18n'
 import { syncCover } from '../ui/cover'
@@ -10,8 +11,10 @@ import { syncHeader } from '../ui/header'
 import { syncPlayChrome } from '../ui/play'
 import { renderShop } from '../ui/shop'
 import { renderWin } from '../ui/win'
+import { syncPrestigeButtons } from '../ui/prestige'
 import { resetWorld } from '../game/spawn'
 import { replenish } from '../game/replenish'
+import { clearNotes } from '../ui/notify'
 import type { AppModel } from './model'
 
 export function showScreen(model: AppModel, screen: AppModel['screen']): void {
@@ -35,6 +38,7 @@ export function syncChrome(model: AppModel): void {
   syncPlayChrome(lang)
   if (model.screen === 'play') renderShop(lang, model.save.run)
   if (model.screen === 'win') renderWin(lang, model.save.name, model.save.scores)
+  syncPrestigeButtons(model.save)
   const hint = hintFor(lang, key)
   const canvas = document.getElementById('world')
   if (canvas) canvas.setAttribute('aria-label', hint)
@@ -46,15 +50,37 @@ function tBrand(lang: AppModel['save']['lang']): string {
 
 export function startNewRun(model: AppModel, name: string): void {
   model.save.name = name
-  model.save.run = emptyRun(Date.now())
-  scheduleGolden(model.save.run)
-  model.save.hasRun = true
+  if (model.save.meta.won) rebootRun(model.save, Date.now())
+  else {
+    model.save.run = emptyRun(Date.now())
+    applyRunPrestige(model.save, model.save.meta.keptRecipes)
+    scheduleGolden(model.save.run)
+    model.save.hasRun = true
+  }
   model.chaosCount = 0
   model.lastMonoLevel = 0
-  resetWorld(model.world, 1)
+  model.levelPlayMs = 0
+  model.world.deadIds.fill(0)
+  resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
   persistSave(model.save)
-  showScreen(model, 'intro')
+  showScreen(model, model.save.meta.reboots > 0 ? 'play' : 'intro')
+}
+
+export function startReboot(model: AppModel): number {
+  const gained = rebootRun(model.save, Date.now())
+  model.chaosCount = 0
+  model.lastMonoLevel = model.save.run.level
+  model.lastMonoBand = 0
+  model.levelPlayMs = 0
+  model.world.deadIds.fill(0)
+  clearNotes()
+  resetWorld(model.world, model.save.run.level)
+  replenish(model.world, true)
+  persistWorld(model)
+  showScreen(model, 'play')
+  renderShop(model.save.lang, model.save.run)
+  return gained
 }
 
 export function continueRun(model: AppModel): void {

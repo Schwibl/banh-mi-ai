@@ -1,7 +1,8 @@
 import { LEVEL_COUNT, clampLevel, quotaOf, targetOf } from './levels'
 import { progressRatio } from './math'
 import { clearBoosts } from './golden'
-import { baseRate, liveRate } from './stats'
+import { grantStarter } from './prestige'
+import { baseRate, liveRate, syncStats } from './stats'
 import type { RunState } from './state'
 
 export function currentRate(run: RunState, now: number): number {
@@ -30,6 +31,8 @@ export function tryAdvance(run: RunState, now: number): 'stay' | 'next' | 'win' 
   run.levelBakes = 0
   run.levelEarned = 0
   clearBoosts(run)
+  grantStarter(run)
+  syncStats(run)
   return 'next'
 }
 

@@ -1,4 +1,5 @@
 import { applyChaos, applyClick } from '../game/actions'
+import { noteLevel } from '../game/ledger'
 import { completeWin, persistWorld, syncChrome } from './flow'
 import { t } from '../i18n'
 import { hitWorld, hoverWorld, nearestLive } from '../game/hit'
@@ -64,6 +65,10 @@ export function chaosBurst(model: AppModel, fx: PlayFx): void {
 
 export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', unlocked: string[]): void {
   for (const id of unlocked) showToast(model.save.lang, id)
+  if (advanced === 'next' || advanced === 'win') {
+    noteLevel(model.save, model.levelPlayMs)
+    model.levelPlayMs = 0
+  }
   if (advanced === 'next') beginAdvance(model)
   if (advanced === 'win') completeWin(model)
   persistWorld(model)

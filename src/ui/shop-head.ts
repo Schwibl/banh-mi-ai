@@ -1,5 +1,5 @@
 import { formatInt } from '../game/math'
-import { RECIPES, recipeOwned, type RecipeDef } from '../game/recipes'
+import { RECIPES, recipeCost, recipeOwned, type RecipeDef } from '../game/recipes'
 import type { RunState } from '../game/state'
 import { UPGRADES } from '../game/upgrades'
 import { t, type Lang } from '../i18n'
@@ -36,10 +36,16 @@ export function buildShopChrome(shop: HTMLElement): void {
   shop.append(head, recipes)
 }
 
+function recipeNum(lang: Lang, value: number): string {
+  const text = String(value)
+  return lang === 'ru' ? text.split('.').join(',') : text
+}
+
 function recipeFx(lang: Lang, r: RecipeDef): string {
-  if (r.kind === 'unit') return t(lang, UPGRADES[r.unit].id) + ' x' + r.value
+  const n = recipeNum(lang, r.value)
+  if (r.kind === 'unit') return t(lang, UPGRADES[r.unit].id) + ' x' + n
   const key = r.kind === 'click' ? 'fxClick' : r.kind === 'auto' ? 'fxAuto' : r.kind === 'synergy' ? 'fxSyn' : 'fxYeast'
-  return t(lang, key).split('{n}').join(String(r.value))
+  return t(lang, key).split('{n}').join(n)
 }
 
 export function showRecipeDetail(index: number): void {
@@ -74,7 +80,7 @@ function bindRecipeRow(row: HTMLElement): void {
 export function recipeTap(index: number, run: RunState, keyboard = false): boolean {
   showRecipeDetail(index)
   const r = RECIPES[index]
-  if (!r || recipeOwned(run.recipes, index) || run.total < r.cost) {
+  if (!r || recipeOwned(run.recipes, index) || run.total < recipeCost(run, index)) {
     recipeArmed = -1
     setRecipeCue(false)
     return false
@@ -119,7 +125,7 @@ export function renderRecipes(lang: Lang, run: RunState): void {
     btn.dataset.recipe = String(i)
     btn.title = t(lang, r.id) + ': ' + t(lang, r.id + 's')
     btn.setAttribute('aria-label', t(lang, r.id) + ': ' + t(lang, r.id + 's'))
-    btn.setAttribute('aria-disabled', String(owned || run.total < r.cost))
+    btn.setAttribute('aria-disabled', String(owned || run.total < recipeCost(run, i)))
     const name = document.createElement('span')
     name.className = 'recipe-name'
     name.textContent = t(lang, r.id)
@@ -128,7 +134,7 @@ export function renderRecipes(lang: Lang, run: RunState): void {
     fx.textContent = recipeFx(lang, r)
     const cost = document.createElement('span')
     cost.className = 'recipe-cost'
-    cost.textContent = owned ? t(lang, 'done') : formatInt(r.cost, lang)
+    cost.textContent = owned ? t(lang, 'done') : formatInt(recipeCost(run, i), lang)
     btn.append(name, fx, cost)
     host.append(btn)
   }
@@ -151,10 +157,10 @@ export function refreshRecipes(lang: Lang, run: RunState): void {
     const r = RECIPES[i]
     if (!r) continue
     const owned = recipeOwned(run.recipes, i)
-    const disabled = String(owned || run.total < r.cost)
+    const disabled = String(owned || run.total < recipeCost(run, i))
     if (btn.getAttribute('aria-disabled') !== disabled) btn.setAttribute('aria-disabled', disabled)
     const cost = btn.querySelector('.recipe-cost')
-    const text = owned ? t(lang, 'done') : formatInt(r.cost, lang)
+    const text = owned ? t(lang, 'done') : formatInt(recipeCost(run, i), lang)
     if (cost && cost.textContent !== text) cost.textContent = text
     const name = btn.querySelector('.recipe-name')
     const label = t(lang, r.id)

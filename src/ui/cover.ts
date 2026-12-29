@@ -59,7 +59,20 @@ export function buildMenu(main: HTMLElement): void {
   hi.type = 'button'
   hi.id = 'highscoresBtn'
   row.append(ach, hi)
-  stack.append(cont, neu, row)
+  const extra = el('div', 'menu-buttons')
+  const stats = el('button')
+  stats.type = 'button'
+  stats.id = 'statsBtn'
+  const weights = el('button')
+  weights.type = 'button'
+  weights.id = 'weightsBtn'
+  weights.hidden = true
+  extra.append(stats, weights)
+  const reboot = el('button', 'big')
+  reboot.type = 'button'
+  reboot.id = 'rebootBtn'
+  reboot.hidden = true
+  stack.append(cont, neu, row, extra, reboot)
   right.append(h2, p, stack)
   sec.append(left, right)
   main.append(sec)
@@ -119,6 +132,9 @@ export function syncCover(lang: Lang, hasRun: boolean): void {
   set('newGameBtn', 'newGame')
   set('achievementsBtn', 'achievements')
   set('highscoresBtn', 'highscores')
+  set('statsBtn', 'stats')
+  set('weightsBtn', 'weightsShop')
+  set('rebootBtn', 'reboot')
   set('nameBrand', 'brand')
   set('nameTitle', 'nameTitle')
   set('nameText', 'nameText')

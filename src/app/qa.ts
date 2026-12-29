@@ -2,6 +2,10 @@ import { qaForceGolden, tapGolden } from './play-golden'
 import { beginAdvance } from './play'
 import { replenish } from '../game/replenish'
 import { resetWorld } from '../game/spawn'
+import { SAVE_KEY } from '../game/save-codec'
+import { encodeSaveV8 } from '../game/save-v8'
+import { persistSave } from '../game/storage'
+import { syncStats } from '../game/stats'
 import { clearPopups, spawnPopup } from '../vfx/popups'
 import { t } from '../i18n'
 import type { PlayFx } from './play-fx'
@@ -19,6 +23,9 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       popup: (text: string, wrap?: boolean, x?: number, y?: number) => void
       goldenPopup: (effect?: number) => void
       clearPopups: () => void
+      readyReboot: (lifetime?: number) => void
+      fillStats: () => void
+      seedOffline: (awayMs?: number) => void
     }
   }
   host.__bmQa = {
@@ -45,8 +52,34 @@ export function installQa(model: AppModel, fx: PlayFx): void {
     },
     goldenPopup: (effect = 2) => {
       const key = effect === 0 ? 'frenzy' : effect === 1 ? 'lucky' : 'storm'
-      spawnPopup(fx.popups, t(model.save.lang, key), fx.view.cssW - 8, 48, fx.view.cssW, fx.view.cssH, 0, 0, true)
+      spawnPopup(fx.popups, t(model.save.lang, key), fx.view.cssW - 8, 48, fx.view.cssW, fx.view.cssH, 0, 0, true, true)
     },
-    clearPopups: () => clearPopups(fx.popups)
+    clearPopups: () => clearPopups(fx.popups),
+    readyReboot: (lifetime = 130e6) => {
+      model.save.hasRun = true
+      model.save.run.level = Math.max(model.save.run.level, 6)
+      model.save.meta.lifetime = lifetime
+      model.save.meta.won = 1
+      persistSave(model.save)
+    },
+    fillStats: () => {
+      model.save.meta.lifetime = 12400000
+      model.save.meta.clicks = 1840
+      model.save.meta.playMs = 412000
+      model.save.meta.goldens = 3
+      model.save.meta.reboots = 1
+      model.save.meta.weights = 4
+      model.save.meta.weightsTotal = 10
+      model.save.meta.bestRunMs = 664000
+      model.save.meta.fastestLevelMs = 21600
+      persistSave(model.save)
+    },
+    seedOffline: (awayMs = 60 * 60 * 1000) => {
+      model.save.hasRun = true
+      model.save.run.upgrades[1] = Math.max(model.save.run.upgrades[1], 8)
+      syncStats(model.save.run)
+      model.save.meta.lastSeen = Date.now() - awayMs
+      try { localStorage.setItem(SAVE_KEY, encodeSaveV8(model.save)) } catch { }
+    }
   }
 }

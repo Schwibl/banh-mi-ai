@@ -4,6 +4,34 @@ import { t, type Lang } from '../i18n'
 import { el } from './dom'
 import { fillScores } from './win'
 
+let openerId = ''
+let queuedOffline: (() => void) | null = null
+
+export function rememberOpener(id: string): void {
+  openerId = id
+}
+
+export function queueOffline(open: () => void): void {
+  const dialog = document.getElementById('dialog') as HTMLDialogElement | null
+  if (dialog?.open) {
+    queuedOffline = open
+    return
+  }
+  open()
+}
+
+export function restoreDialogFocus(): void {
+  const next = queuedOffline
+  queuedOffline = null
+  if (next) {
+    next()
+    return
+  }
+  const opener = openerId ? document.getElementById(openerId) : null
+  openerId = ''
+  if (opener) opener.focus()
+}
+
 export function buildDialog(root: HTMLElement): void {
   const dialog = el('dialog')
   dialog.id = 'dialog'
@@ -18,7 +46,7 @@ export function buildDialog(root: HTMLElement): void {
   root.append(dialog)
 }
 
-export function openAchievements(lang: Lang, bits: number): void {
+export function openAchievements(lang: Lang, bits: number, opener = 'achievementsBtn'): void {
   const dialog = document.getElementById('dialog') as HTMLDialogElement
   const title = document.getElementById('dialogTitle')
   const content = document.getElementById('dialogContent')
@@ -36,6 +64,7 @@ export function openAchievements(lang: Lang, bits: number): void {
   }
   content?.replaceChildren(list)
   dialog.showModal()
+  rememberOpener(opener)
 }
 
 export function openScores(lang: Lang, scores: ScoreRow[], name: string): void {
@@ -49,4 +78,5 @@ export function openScores(lang: Lang, scores: ScoreRow[], name: string): void {
   fillScores(table, lang, scores, name)
   content?.replaceChildren(table)
   dialog.showModal()
+  rememberOpener('highscoresBtn')
 }

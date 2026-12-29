@@ -1,9 +1,9 @@
 import { buyRecipe, buyUpgrade } from '../src/game/buy'
 import { targetOf } from '../src/game/levels'
-import { RECIPES, recipeOwned } from '../src/game/recipes'
+import { RECIPES, recipeCost, recipeOwned } from '../src/game/recipes'
 import { emptySave } from '../src/game/state'
 import { clickPayoutBase } from '../src/game/stats'
-import { UPGRADES, upgradeCost } from '../src/game/upgrades'
+import { bulkCost, UPGRADES, upgradeCost } from '../src/game/upgrades'
 
 type Save = ReturnType<typeof emptySave>
 type Item = { kind: 'recipe' | 'upgrade'; index: number; cost: number }
@@ -21,7 +21,8 @@ function nextClickRecipe(save: Save): Item | null {
   for (let i = 0; i < RECIPES.length; i++) {
     const r = RECIPES[i]
     if (r.kind !== 'click' || r.unlock > save.run.level || recipeOwned(save.run.recipes, i)) continue
-    if (!best || r.cost < best.cost) best = { kind: 'recipe', index: i, cost: r.cost }
+    const cost = recipeCost(save.run, i)
+    if (!best || cost < best.cost) best = { kind: 'recipe', index: i, cost }
   }
   return best
 }
@@ -49,18 +50,46 @@ function buyItem(save: Save, item: Item, now: number): void {
   else buyUpgrade(save, item.index, now, 0)
 }
 
+export function bestTen(save: Save, bestBuy: (save: Save, bias: number) => number, cps: number): number {
+  let bulk = -1
+  let bulkScore = -1
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const u = UPGRADES[i]
+    if (u.unlock > save.run.level || save.run.upgrades[i] >= 255) continue
+    if (save.run.upgrades[i] < 10) continue
+    const n = Math.min(10, 255 - save.run.upgrades[i])
+    const cost = bulkCost(u, save.run.upgrades[i], n)
+    if (n < 10 || save.run.total < cost) continue
+    const score = (n * u.power) / Math.max(1, cost)
+    if (score > bulkScore) {
+      bulkScore = score
+      bulk = i
+    }
+  }
+  if (bulk >= 0) return bulk
+  for (let i = 0; i < UPGRADES.length; i++) {
+    const u = UPGRADES[i]
+    if (u.unlock > save.run.level || save.run.upgrades[i] < 10 || save.run.upgrades[i] >= 255) continue
+    const need = bulkCost(u, save.run.upgrades[i], Math.min(10, 255 - save.run.upgrades[i]))
+    if (need > save.run.total && need - save.run.total <= liveGain(save, cps) * 15) return -1
+  }
+  return bestBuy(save, 1)
+}
+
 export function saverTick(save: Save, now: number, cps: number, trialGain: (save: Save, cps: number, kind: 'recipe' | 'upgrade', index: number) => number, seconds = 10): void {
-  const budget = horizon(save, cps, seconds)
+  const wait = Math.max(10, Math.min(20, seconds))
+  const budget = horizon(save, cps, wait)
   let best: Item | null = null
   let bestScore = -1
   for (let i = 0; i < RECIPES.length; i++) {
     const r = RECIPES[i]
-    if (r.unlock > save.run.level || recipeOwned(save.run.recipes, i) || r.cost > budget) continue
-    const gain = r.cost <= save.run.total ? trialGain(save, cps, 'recipe', i) : liveGain(save, cps) * Math.max(0.2, r.value - 1)
-    const score = Math.max(0, gain) / r.cost
+    const cost = recipeCost(save.run, i)
+    if (r.unlock > save.run.level || recipeOwned(save.run.recipes, i) || cost > budget) continue
+    const gain = cost <= save.run.total ? trialGain(save, cps, 'recipe', i) : liveGain(save, cps) * Math.max(0.2, r.value - 1)
+    const score = Math.max(0, gain) / cost
     if (score > bestScore) {
       bestScore = score
-      best = { kind: 'recipe', index: i, cost: r.cost }
+      best = { kind: 'recipe', index: i, cost }
     }
   }
   for (let i = 0; i < UPGRADES.length; i++) {

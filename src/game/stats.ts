@@ -1,6 +1,7 @@
 import { rollingClicks } from './math'
 import { milestoneMult } from './milestones'
-import { RECIPES, recipeOwned } from './recipes'
+import { hasPerk, PERK_AUTO, weightMult } from './prestige'
+import { RECIPES, recipeActive } from './recipes'
 import type { RunState } from './state'
 import { UPGRADES } from './upgrades'
 
@@ -15,7 +16,7 @@ export function clickStormMult(run: RunState): number {
 export function synergyPct(run: RunState): number {
   let pct = 0
   for (let i = 0; i < RECIPES.length; i++) {
-    if (!recipeOwned(run.recipes, i)) continue
+    if (!recipeActive(run.recipes, run.level, i)) continue
     if (RECIPES[i].kind === 'synergy') pct += RECIPES[i].value
   }
   return pct
@@ -70,7 +71,7 @@ export function shownPower(run: RunState, index: number): number {
   let kindMul = 1
   let yeast = 0
   for (let i = 0; i < RECIPES.length; i++) {
-    if (!recipeOwned(run.recipes, i)) continue
+    if (!recipeActive(run.recipes, run.level, i)) continue
     const r = RECIPES[i]
     if (r.kind === 'unit' && r.unit === index) unit *= r.value
     else if (r.kind === def.kind) kindMul *= r.value
@@ -78,7 +79,8 @@ export function shownPower(run: RunState, index: number): number {
   }
   let power = def.power * mul * unit * kindMul
   if (def.kind === 'auto' && yeast > 0) power *= 1 + (yeast / 100) * ownedTotal(run)
-  return power
+  if (def.kind === 'auto' && hasPerk(run.perks, PERK_AUTO)) power *= 1.12
+  return power * weightMult(run.weights)
 }
 
 export function syncStats(run: RunState): void {
@@ -90,7 +92,7 @@ export function syncStats(run: RunState): void {
   const unitMul = new Float64Array(UPGRADES.length)
   for (let i = 0; i < unitMul.length; i++) unitMul[i] = 1
   for (let i = 0; i < RECIPES.length; i++) {
-    if (!recipeOwned(run.recipes, i)) continue
+    if (!recipeActive(run.recipes, run.level, i)) continue
     const r = RECIPES[i]
     if (r.kind === 'click') clickMul *= r.value
     else if (r.kind === 'auto') autoMul *= r.value
@@ -107,6 +109,8 @@ export function syncStats(run: RunState): void {
   click *= clickMul
   auto *= autoMul
   if (yeast > 0) auto *= 1 + (yeast / 100) * ownedTotal(run)
-  run.clickPower = click
-  run.autoBps = auto
+  if (hasPerk(run.perks, PERK_AUTO)) auto *= 1.12
+  const boost = weightMult(run.weights)
+  run.clickPower = click * boost
+  run.autoBps = auto * boost
 }
