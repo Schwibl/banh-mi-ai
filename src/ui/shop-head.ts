@@ -1,10 +1,13 @@
 import { formatInt } from '../game/math'
 import { RECIPES, recipeOwned, type RecipeDef } from '../game/recipes'
 import type { RunState } from '../game/state'
+import { UPGRADES } from '../game/upgrades'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
 
 let recipeLang: Lang = 'en'
+let recipePointer = 'mouse'
+let recipeArmed = -1
 
 export function buildShopChrome(shop: HTMLElement): void {
   const head = el('div', 'shop-toolbar panel')
@@ -31,11 +34,12 @@ export function buildShopChrome(shop: HTMLElement): void {
 }
 
 function recipeFx(lang: Lang, r: RecipeDef): string {
-  const key = r.kind === 'click' ? 'fxClick' : r.kind === 'auto' ? 'fxAuto' : r.kind === 'unit' ? 'fxUnit' : r.kind === 'synergy' ? 'fxSyn' : 'fxYeast'
+  if (r.kind === 'unit') return t(lang, UPGRADES[r.unit].id) + ' x' + r.value
+  const key = r.kind === 'click' ? 'fxClick' : r.kind === 'auto' ? 'fxAuto' : r.kind === 'synergy' ? 'fxSyn' : 'fxYeast'
   return t(lang, key).split('{n}').join(String(r.value))
 }
 
-function showRecipeDetail(index: number): void {
+export function showRecipeDetail(index: number): void {
   const node = document.getElementById('recipeDetail')
   const r = RECIPES[index]
   if (!node || !r) return
@@ -51,6 +55,24 @@ function bindRecipeRow(row: HTMLElement): void {
   }
   row.addEventListener('focusin', pick)
   row.addEventListener('pointerover', pick)
+  row.addEventListener('pointerdown', (ev) => {
+    recipePointer = ev.pointerType || 'mouse'
+  })
+}
+
+export function recipeTap(index: number, run: RunState): boolean {
+  showRecipeDetail(index)
+  const r = RECIPES[index]
+  if (!r || recipeOwned(run.recipes, index) || run.total < r.cost) {
+    recipeArmed = -1
+    return false
+  }
+  if (recipePointer === 'touch' && recipeArmed !== index) {
+    recipeArmed = index
+    return false
+  }
+  recipeArmed = -1
+  return true
 }
 
 function recipeOrder(run: RunState): number[] {

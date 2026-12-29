@@ -11,6 +11,7 @@ import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
 import { clearNotes, refreshNotes } from '../ui/notify'
 import { renderShop } from '../ui/shop'
+import { recipeTap } from '../ui/shop-head'
 import { renderHud } from '../ui/hud'
 import { createPopups, clearPopups } from '../vfx/popups'
 import { preloadVfx } from '../vfx/preload'
@@ -150,7 +151,8 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     }
     const recipe = node.closest('[data-recipe]') as HTMLElement | null
     if (recipe) {
-      purchaseRecipe(model, Number(recipe.dataset.recipe), fx)
+      const index = Number(recipe.dataset.recipe)
+      if (recipeTap(index, model.save.run)) purchaseRecipe(model, index, fx)
       return
     }
     const btn = node.closest('[data-upgrade]') as HTMLElement | null

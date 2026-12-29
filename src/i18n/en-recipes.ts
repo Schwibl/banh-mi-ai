@@ -20,7 +20,7 @@ export const enRecipes = {
   fxClick: 'Click x{n}',
   fxAuto: 'Auto x{n}',
   fxUnit: 'x{n}',
-  fxSyn: '+{n}% auto',
+  fxSyn: '+{n}% auto per click',
   fxYeast: '+{n}% per upgrade',
   rec1: 'Secret pate recipe',
   rec1s: 'All click output x2. The neighbors asked for lunch. We wrote a new rule.',
