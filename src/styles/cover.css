@@ -57,6 +57,17 @@ input {
 input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 .menu-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .menu-stack { display: grid; gap: 12px; }
+.save-note {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 2px solid var(--color-border-default);
+  border-radius: 18px;
+  background: #FFF1C9;
+}
+.save-note p { font-size: 15px; line-height: 1.4; }
+.save-note button:hover { background: var(--color-surface-hover); }
+.save-note .primary:hover { background: #FFD99F; }
 #startForm { display: flex; flex-direction: column; gap: 12px; }
 .cover-note { font-size: 14px !important; text-align: center; }
 .intro { background: #FFF8EE; }

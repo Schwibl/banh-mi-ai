@@ -26,6 +26,7 @@ export type AppModel = {
   levelPlayMs: number
   offlineGain: number
   offlineAway: number
+  saveWait: boolean
 }
 
 export function createModel(): AppModel {
@@ -59,6 +60,7 @@ export function createModel(): AppModel {
     autoAt: 0,
     levelPlayMs: save.meta.levelPlayMs,
     offlineGain,
-    offlineAway: offlineGain >= 1 ? away : 0
+    offlineAway: offlineGain >= 1 ? away : 0,
+    saveWait: false
   }
 }

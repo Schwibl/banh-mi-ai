@@ -82,5 +82,8 @@ export const ruUi = {
   popCrunch: 'хрусть!',
   popZero: '0 урона!',
   popUseless: 'бесполезно!',
-  scrollHint: 'Ниже ещё улучшения'
+  scrollHint: 'Ниже ещё улучшения',
+  saveCrumb: 'Старый план обеда рассыпался. Копия осталась.',
+  saveFresh: 'Начать заново',
+  saveWait: 'Подождать'
 }
