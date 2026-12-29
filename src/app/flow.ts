@@ -15,7 +15,10 @@ import { renderWin } from '../ui/win'
 import { syncPrestigeButtons } from '../ui/prestige'
 import { resetWorld } from '../game/spawn'
 import { replenish } from '../game/replenish'
-import { clearNotes } from '../ui/notify'
+import { clearNotes, showLog } from '../ui/notify'
+import { syncSoundButtons } from '../ui/sound'
+import { startFinale, stopFinale } from '../ui/finale'
+import { applyAchievements } from '../game/ach-apply'
 import type { AppModel } from './model'
 
 export function showScreen(model: AppModel, screen: AppModel['screen']): void {
@@ -40,6 +43,7 @@ export function syncChrome(model: AppModel): void {
   if (model.screen === 'play') renderShop(lang, model.save.run)
   if (model.screen === 'win') renderWin(lang, model.save.name, model.save.scores)
   syncPrestigeButtons(model.save)
+  syncSoundButtons(lang)
   const hint = hintFor(lang, key)
   const canvas = document.getElementById('world')
   if (canvas) canvas.setAttribute('aria-label', hint)
@@ -72,6 +76,7 @@ export function startNewRun(model: AppModel, name: string): void {
   releaseSave()
   persistSave(model.save, true)
   showScreen(model, model.save.meta.reboots > 0 ? 'play' : 'intro')
+  if (model.screen === 'play') showLog(model.save.lang, model.save.run.level)
 }
 
 export function startReboot(model: AppModel): number {
@@ -88,6 +93,8 @@ export function startReboot(model: AppModel): number {
   persistWorld(model)
   showScreen(model, 'play')
   renderShop(model.save.lang, model.save.run)
+  showLog(model.save.lang, model.save.run.level)
+  applyAchievements(model.save, Date.now())
   return gained
 }
 
@@ -97,6 +104,7 @@ export function continueRun(model: AppModel): void {
   resetWorld(model.world, model.save.run.level, true)
   replenish(model.world, true)
   showScreen(model, 'play')
+  showLog(model.save.lang, model.save.run.level)
 }
 
 export function persistWorld(model: AppModel): void {
@@ -105,7 +113,13 @@ export function persistWorld(model: AppModel): void {
 }
 
 export function completeWin(model: AppModel): void {
-  finishWin(model.save, Date.now())
-  persistWorld(model)
-  showScreen(model, 'win')
+  if (model.ending) return
+  model.ending = true
+  startFinale(model.save.lang, () => {
+    model.ending = false
+    stopFinale()
+    finishWin(model.save, Date.now())
+    persistWorld(model)
+    showScreen(model, 'win')
+  })
 }

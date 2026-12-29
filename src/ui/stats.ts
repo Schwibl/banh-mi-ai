@@ -1,3 +1,5 @@
+import { countAch } from '../game/achievements'
+import { milkBonusPct } from '../game/ach-milk'
 import { formatInt, formatPlayTime, formatTime } from '../game/math'
 import type { SaveState } from '../game/state'
 import { rememberOpener } from './dialog'
@@ -34,7 +36,8 @@ export function openStats(save: SaveState): void {
     row(t(lang, 'statReboots'), formatInt(meta.reboots, lang)),
     row(t(lang, 'statWeights'), formatInt(meta.weightsTotal, lang)),
     row(t(lang, 'statBest'), meta.bestRunMs > 0 ? formatTime(meta.bestRunMs) : none),
-    row(t(lang, 'statFast'), meta.fastestLevelMs > 0 ? formatTime(meta.fastestLevelMs) : none)
+    row(t(lang, 'statFast'), meta.fastestLevelMs > 0 ? formatTime(meta.fastestLevelMs) : none),
+    row(t(lang, 'statMilk'), '+' + milkBonusPct(countAch({ lo: save.achievements, hi: save.achHi })) + '%')
   )
   content?.replaceChildren(list)
   dialog.showModal()

@@ -1,4 +1,5 @@
-import { ACHIEVEMENTS, hasAch } from '../game/achievements'
+import { ACHIEVEMENTS, countAch, hasAch, type AchBits } from '../game/achievements'
+import { milkBonusPct, MILK_STEP } from '../game/ach-milk'
 import type { ScoreRow } from '../game/state'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
@@ -46,13 +47,20 @@ export function buildDialog(root: HTMLElement): void {
   root.append(dialog)
 }
 
-export function openAchievements(lang: Lang, bits: number, opener = 'achievementsBtn'): void {
+export function openAchievements(lang: Lang, bits: AchBits | number, opener = 'achievementsBtn'): void {
   const dialog = document.getElementById('dialog') as HTMLDialogElement
   const title = document.getElementById('dialogTitle')
   const content = document.getElementById('dialogContent')
   const close = document.getElementById('closeDialog')
   if (title) title.textContent = t(lang, 'achievements')
   if (close) close.textContent = t(lang, 'close')
+  const n = countAch(bits)
+  const bonus = document.createElement('p')
+  bonus.className = 'ach-bonus'
+  bonus.id = 'achBonus'
+  bonus.textContent = t(lang, 'achHave').split('{n}').join(String(n)).split('{m}').join(String(ACHIEVEMENTS.length))
+    + ' · ' + t(lang, 'achMilk').split('{n}').join(String(MILK_STEP * 100))
+    + ' · ' + t(lang, 'achBonus') + ' +' + milkBonusPct(n) + '%'
   const list = document.createElement('ul')
   list.className = 'achievement-list'
   for (const id of ACHIEVEMENTS) {
@@ -62,7 +70,7 @@ export function openAchievements(lang: Lang, bits: number, opener = 'achievement
     li.textContent = t(lang, id) + ' ' + (on ? t(lang, 'done') : t(lang, 'locked'))
     list.append(li)
   }
-  content?.replaceChildren(list)
+  content?.replaceChildren(bonus, list)
   dialog.showModal()
   rememberOpener(opener)
 }

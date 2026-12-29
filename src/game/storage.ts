@@ -1,3 +1,5 @@
+import { loadAchExtra, persistAchExtra, setAchBits } from './ach-store'
+import { legacyMask } from './achievements'
 import { SAVE_KEY } from './save-codec'
 import { decodeSaveV8, encodeSaveV8 } from './save-v8'
 import { backupSave, holdSave, noteSaveCopy, readExtra, releaseSave, saveIsHeld, saveReadable, writeExtra } from './save-extra'
@@ -19,23 +21,32 @@ export function currentSaveReadable(reduced: boolean, now: number): boolean {
   }
 }
 
+function takeBits(save: SaveState): void {
+  const extra = loadAchExtra(save.achievements)
+  save.achievements = extra.bits.lo >>> 0
+  save.achHi = extra.bits.hi >>> 0
+}
+
 export function loadSave(reduced: boolean, now: number): LoadedSave {
   try {
     const raw = localStorage.getItem(SAVE_KEY)
     if (!raw) {
       releaseSave()
       noteSaveCopy(false)
+      loadAchExtra(0)
       return { save: emptySave(reduced), found: false, held: false }
     }
     const save = decodeSaveV8(raw, reduced, now)
     if (!save) {
       noteSaveCopy(backupSave(raw))
       holdSave()
+      loadAchExtra(0)
       return { save: emptySave(reduced), found: false, held: true }
     }
     releaseSave()
     noteSaveCopy(false)
     readExtra()
+    takeBits(save)
     return { save, found: true, held: false }
   } catch {
     return { save: emptySave(reduced), found: false, held: saveIsHeld() }
@@ -44,7 +55,12 @@ export function loadSave(reduced: boolean, now: number): LoadedSave {
 
 export function persistSave(save: SaveState, force = false): string {
   stampSeen(save, Date.now())
+  const bits = { lo: save.achievements >>> 0, hi: (save.achHi ?? 0) >>> 0 }
+  setAchBits(bits)
+  persistAchExtra()
+  save.achievements = legacyMask(bits)
   const packed = encodeSaveV8(save)
+  save.achievements = bits.lo
   if (saveIsHeld() && !force) return packed
   try {
     const raw = localStorage.getItem(SAVE_KEY)

@@ -1,22 +1,26 @@
+import { enAch } from './en-ach'
 import { enLevels } from './en-levels'
 import { enMono } from './en-mono'
 import { enPrestige } from './en-prestige'
 import { enRealize } from './en-realize'
 import { enRecipes } from './en-recipes'
 import { enShop } from './en-shop'
+import { enStory } from './en-story'
 import { enUi } from './en-ui'
+import { ruAch } from './ru-ach'
 import { ruLevels } from './ru-levels'
 import { ruMono } from './ru-mono'
 import { ruPrestige } from './ru-prestige'
 import { ruRealize } from './ru-realize'
 import { ruRecipes } from './ru-recipes'
 import { ruShop } from './ru-shop'
+import { ruStory } from './ru-story'
 import { ruUi } from './ru-ui'
 
 export type Lang = 'en' | 'ru'
 
-const EN = { ...enUi, ...enLevels, ...enShop, ...enRecipes, ...enMono, ...enRealize, ...enPrestige }
-const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruRecipes, ...ruMono, ...ruRealize, ...ruPrestige }
+const EN = { ...enUi, ...enLevels, ...enShop, ...enRecipes, ...enMono, ...enRealize, ...enPrestige, ...enAch, ...enStory }
+const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruRecipes, ...ruMono, ...ruRealize, ...ruPrestige, ...ruAch, ...ruStory }
 
 export type CopyKey = keyof typeof EN
 
@@ -50,6 +54,14 @@ export function hintFor(lang: Lang, key: string): string {
 
 export function levelLabel(lang: Lang, level: number): string {
   return t(lang, 'levelOf').split('{n}').join(String(level))
+}
+
+export function logLine(lang: Lang, level: number): string {
+  return t(lang, 'log' + Math.max(1, Math.min(10, level)))
+}
+
+export function finaleLine(lang: Lang, slot: 1 | 2 | 3): string {
+  return t(lang, 'fin' + slot)
 }
 
 export const EN_COPY = EN

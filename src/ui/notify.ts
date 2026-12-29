@@ -1,5 +1,6 @@
 import { realizeNote } from '../game/realize'
-import { monoLine, t, type Lang } from '../i18n'
+import { logLine, monoLine, t, type Lang } from '../i18n'
+import { playUnlock } from '../audio/sfx'
 
 let toastTimer = 0
 let toastKey = ''
@@ -9,9 +10,12 @@ let monoTimer = 0
 let realizeLevel = 0
 let realizeTimer = 0
 let realizeDone: (() => void) | null = null
+let logLevel = 0
+let logTimer = 0
 
 export function showToast(lang: Lang, key: string): void {
   toastKey = key
+  playUnlock()
   paintToast(lang)
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
@@ -48,12 +52,23 @@ export function showRealize(lang: Lang, level: number, done?: () => void): void 
   }, 5500)
 }
 
+export function showLog(lang: Lang, level: number): void {
+  logLevel = level
+  paintLog(lang)
+  window.clearTimeout(logTimer)
+  logTimer = window.setTimeout(() => {
+    logLevel = 0
+    hideLog()
+  }, 4200)
+}
+
 export function realizeActive(): boolean {
   return realizeLevel >= 2
 }
 
 export function refreshNotes(lang: Lang): void {
   if (toastKey) paintToast(lang)
+  if (logLevel >= 1) paintLog(lang)
   if (realizeLevel >= 2) paintRealize(lang)
   else if (monoSlot === 0 || monoSlot === 1 || monoSlot === 2) paintMono(lang)
 }
@@ -61,11 +76,14 @@ export function refreshNotes(lang: Lang): void {
 export function clearNotes(): void {
   toastKey = ''
   monoSlot = -1
+  logLevel = 0
   window.clearTimeout(toastTimer)
   window.clearTimeout(monoTimer)
+  window.clearTimeout(logTimer)
   hideToast()
   hideMono()
   hideRealize()
+  hideLog()
 }
 
 function paintToast(lang: Lang): void {
@@ -117,5 +135,19 @@ function hideRealize(): void {
   realizeLevel = 0
   realizeDone = null
   const host = document.getElementById('realizeNote')
+  if (host) host.hidden = true
+}
+
+function paintLog(lang: Lang): void {
+  const host = document.getElementById('aiLog')
+  const eye = document.getElementById('aiLogEye')
+  const body = document.getElementById('aiLogText')
+  if (eye) eye.textContent = t(lang, 'logEye')
+  if (body) body.textContent = logLine(lang, logLevel)
+  if (host) host.hidden = false
+}
+
+function hideLog(): void {
+  const host = document.getElementById('aiLog')
   if (host) host.hidden = true
 }

@@ -11,6 +11,7 @@ export function validSave(save: SaveState): boolean {
   if (save.lang !== 'en' && save.lang !== 'ru') return false
   if (save.name.length > 24) return false
   if (!Number.isInteger(save.achievements) || save.achievements < 0) return false
+  if (!Number.isInteger(save.achHi) || save.achHi < 0) return false
   if (save.scores.length > 10) return false
   for (const row of save.scores) {
     if (!row.name || row.name.length > 24) return false

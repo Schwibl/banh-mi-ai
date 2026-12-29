@@ -35,11 +35,17 @@ export function buildHeader(root: HTMLElement): void {
   const motion = el('button', 'motion')
   motion.type = 'button'
   motion.id = 'motion'
+  const sound = el('button', 'sound')
+  sound.type = 'button'
+  sound.id = 'soundBtn'
+  const music = el('button', 'music')
+  music.type = 'button'
+  music.id = 'musicBtn'
   const menu = el('button', '', '')
   menu.type = 'button'
   menu.id = 'menuBtn'
   menu.hidden = true
-  settings.append(langs, motion, menu)
+  settings.append(langs, motion, sound, music, menu)
   header.append(brand, chip, settings)
   root.append(header)
 }

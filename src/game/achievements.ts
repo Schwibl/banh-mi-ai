@@ -15,63 +15,112 @@ export type AchId =
   | 'power'
   | 'win'
   | 'crumb'
+  | 'clicks2k'
+  | 'clicks10k'
+  | 'earn1k'
+  | 'earn1m'
+  | 'earn1b'
+  | 'level1'
+  | 'level3'
+  | 'level5'
+  | 'level7'
+  | 'level9'
+  | 'own10'
+  | 'own50'
+  | 'own100'
+  | 'gold1'
+  | 'gold10'
+  | 'recipe1'
+  | 'recipe10'
+  | 'recipeAll'
+  | 'reboot1'
+  | 'reboot5'
+  | 'offline1'
+  | 'fast30'
+  | 'sea50'
+  | 'zero100'
+
+export type AchBits = {
+  lo: number
+  hi: number
+}
 
 export const ACHIEVEMENTS: AchId[] = [
   'first', 'clicks50', 'clicks500', 'upgrade', 'auto', 'chaos',
   'level2', 'level4', 'level6', 'level8', 'level10',
-  'destroy', 'speed', 'power', 'win', 'crumb'
+  'destroy', 'speed', 'power', 'win', 'crumb',
+  'clicks2k', 'clicks10k', 'earn1k', 'earn1m', 'earn1b',
+  'level1', 'level3', 'level5', 'level7', 'level9',
+  'own10', 'own50', 'own100', 'gold1', 'gold10',
+  'recipe1', 'recipe10', 'recipeAll', 'reboot1', 'reboot5',
+  'offline1', 'fast30', 'sea50', 'zero100'
 ]
+
+export const LEGACY_ACH_COUNT = 16
+
+export function emptyBits(): AchBits {
+  return { lo: 0, hi: 0 }
+}
+
+export function bitsFromLo(lo: number): AchBits {
+  return { lo: lo >>> 0, hi: 0 }
+}
+
+export function cloneBits(bits: AchBits): AchBits {
+  return { lo: bits.lo >>> 0, hi: bits.hi >>> 0 }
+}
 
 export function achIndex(id: AchId): number {
   return ACHIEVEMENTS.indexOf(id)
 }
 
-export function hasAch(bits: number, id: AchId): boolean {
+export function hasAch(bits: AchBits | number, id: AchId): boolean {
+  const b = typeof bits === 'number' ? bitsFromLo(bits) : bits
   const i = achIndex(id)
-  return i >= 0 && (bits & (1 << i)) !== 0
+  if (i < 0) return false
+  if (i < 32) return ((b.lo >>> i) & 1) !== 0
+  return ((b.hi >>> (i - 32)) & 1) !== 0
+}
+
+export function grantAchBits(bits: AchBits, id: AchId): AchBits {
+  const i = achIndex(id)
+  if (i < 0) return cloneBits(bits)
+  if (i < 32) return { lo: (bits.lo | (1 << i)) >>> 0, hi: bits.hi >>> 0 }
+  return { lo: bits.lo >>> 0, hi: (bits.hi | (1 << (i - 32))) >>> 0 }
 }
 
 export function grantAch(bits: number, id: AchId): number {
   const i = achIndex(id)
-  if (i < 0) return bits
-  return bits | (1 << i)
+  if (i < 0 || i >= 32) return bits >>> 0
+  return (bits | (1 << i)) >>> 0
 }
 
-export type AchContext = {
-  clicks: number
-  level: number
-  clickPower: number
-  autoBps: number
-  rate: number
-  destruction: number
-  chaos: number
-  won: boolean
-  boughtClick: boolean
-  boughtAuto: boolean
-}
-
-export function evaluateAchievements(bits: number, ctx: AchContext): { bits: number; unlocked: AchId[] } {
-  const unlocked: AchId[] = []
-  const tryGrant = (id: AchId, ok: boolean) => {
-    if (!ok || hasAch(bits, id)) return
-    bits = grantAch(bits, id)
-    unlocked.push(id)
+export function countAch(bits: AchBits | number): number {
+  const b = typeof bits === 'number' ? bitsFromLo(bits) : bits
+  let n = 0
+  let lo = b.lo >>> 0
+  let hi = b.hi >>> 0
+  while (lo) {
+    n += lo & 1
+    lo >>>= 1
   }
-  tryGrant('first', ctx.clicks >= 1)
-  tryGrant('clicks50', ctx.clicks >= 50)
-  tryGrant('clicks500', ctx.clicks >= 500)
-  tryGrant('upgrade', ctx.boughtClick)
-  tryGrant('auto', ctx.boughtAuto)
-  tryGrant('chaos', ctx.chaos >= 1)
-  tryGrant('level2', ctx.level >= 2)
-  tryGrant('level4', ctx.level >= 4)
-  tryGrant('level6', ctx.level >= 6)
-  tryGrant('level8', ctx.level >= 8)
-  tryGrant('level10', ctx.level >= 10)
-  tryGrant('destroy', ctx.destruction >= 0.7)
-  tryGrant('speed', ctx.rate >= 400)
-  tryGrant('power', ctx.clickPower >= 20)
-  tryGrant('win', ctx.won)
-  tryGrant('crumb', ctx.chaos >= 8)
-  return { bits, unlocked }
+  while (hi) {
+    n += hi & 1
+    hi >>>= 1
+  }
+  return n
 }
+
+export function mergeBits(a: AchBits, b: AchBits): AchBits {
+  return { lo: (a.lo | b.lo) >>> 0, hi: (a.hi | b.hi) >>> 0 }
+}
+
+export function bitsEqual(a: AchBits, b: AchBits): boolean {
+  return (a.lo >>> 0) === (b.lo >>> 0) && (a.hi >>> 0) === (b.hi >>> 0)
+}
+
+export function legacyMask(bits: AchBits): number {
+  return bits.lo & ((1 << LEGACY_ACH_COUNT) - 1)
+}
+
+export { evaluateAchievements, type AchContext } from './ach-eval'

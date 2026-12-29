@@ -102,9 +102,17 @@ export function buildPlay(main: HTMLElement): void {
   const monoText = el('strong')
   monoText.id = 'monoText'
   mono.append(monoEye, monoText)
+  const log = el('div', 'ai-log')
+  log.id = 'aiLog'
+  log.hidden = true
+  const logEye = el('small')
+  logEye.id = 'aiLogEye'
+  const logText = el('strong')
+  logText.id = 'aiLogText'
+  log.append(logEye, logText)
   const toastHost = el('div', 'toast-dock')
   toastHost.id = 'toastHost'
-  stack.append(realize, mono, toastHost)
+  stack.append(realize, log, mono, toastHost)
   scene.append(canvas, fx, stack, pops)
   mountGolden(scene)
   const hint = el('p', 'slow-hint')

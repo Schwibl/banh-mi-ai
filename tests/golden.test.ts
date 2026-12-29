@@ -4,6 +4,7 @@ import { clickGolden, forceGolden, FRENZY_MS, GOLDEN_LIFE_MS, luckyGain, STORM_M
 import { quotaOf, targetOf } from '../src/game/levels'
 import { canAdvance, tryAdvance } from '../src/game/progression'
 import { emptySave } from '../src/game/state'
+import { milkMult } from '../src/game/ach-milk'
 import { autoPayout, clickPayout, clickPayoutBase } from '../src/game/stats'
 
 describe('golden banh mi', () => {
@@ -70,7 +71,7 @@ describe('golden banh mi', () => {
     expect(save.run.total - before).toBeCloseTo(105)
     expect(save.run.frenzyLeft).toBe(0)
     expect(save.run.boostRoom).toBe(0)
-    expect(autoPayout(save.run)).toBe(1000)
+    expect(autoPayout(save.run)).toBeCloseTo(1000 * milkMult())
   })
 
   it('ends an active boost when the level advances', () => {

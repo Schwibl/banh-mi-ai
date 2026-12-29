@@ -6,6 +6,8 @@ import { createWorld, type World } from '../game/world'
 import { createCam, type CamAnim } from '../game/camera'
 import { resetWorld } from '../game/spawn'
 import type { EnemyCue } from '../game/oppose'
+import { noteReturn } from '../game/ach-store'
+import { applyAchievements } from '../game/ach-apply'
 
 export type AppModel = {
   save: SaveState
@@ -27,6 +29,7 @@ export type AppModel = {
   offlineGain: number
   offlineAway: number
   saveWait: boolean
+  ending: boolean
 }
 
 export function createModel(): AppModel {
@@ -38,6 +41,10 @@ export function createModel(): AppModel {
   if (!save.run) save.run = emptyRun(wall)
   const away = offlineAwayMs(save, wall)
   const offlineGain = applyOffline(save, wall)
+  if (offlineGain >= 1) {
+    noteReturn()
+    applyAchievements(save, wall)
+  }
   if (loaded.found) persistSave(save)
   const world = createWorld(window.innerWidth < 600, save.reduced)
   world.deadIds.set(save.run.deadIds)
@@ -61,6 +68,7 @@ export function createModel(): AppModel {
     levelPlayMs: save.meta.levelPlayMs,
     offlineGain,
     offlineAway: offlineGain >= 1 ? away : 0,
-    saveWait: false
+    saveWait: false,
+    ending: false
   }
 }
