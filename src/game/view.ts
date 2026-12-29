@@ -17,7 +17,7 @@ export function pointScale(viewW: number, viewH: number): number {
   const area = viewW * viewH
   const ref = 1044 * 651
   if (area >= ref) return 1
-  return Math.min(1.24, Math.sqrt(ref / area))
+  return Math.min(1.12, Math.sqrt(ref / area))
 }
 
 export function visibleBox(w: World): ViewBox {
@@ -51,7 +51,8 @@ export function liveCap(w: World): number {
   const gap = w.viewW < 600 ? 52 : w.level === 4 ? 64 : 46
   const slots = Math.floor((w.viewW * w.viewH) / (gap * gap))
   const cap = Math.max(floor, slots)
-  if (w.level === 4 && !w.mobile) return Math.min(cap, 22)
+  if (w.level === 4 && !w.mobile) return Math.min(cap, 30)
+  if (w.level === 4 && w.mobile) return Math.min(Math.max(floor, 16), 18)
   return cap
 }
 

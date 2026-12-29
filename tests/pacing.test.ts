@@ -101,8 +101,16 @@ describe('level pacing curve', () => {
         expect(slow.stalled, entry.name + ' ' + style).toBe(false)
         expectBand(slow.times, entry.name + ' ' + style + ' 3cps', 0, 165)
       }
+      for (const aim of ['bake', 'tap'] as const) {
+        const fast = simulatePace(6, true, 40 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
+        expect(fast.stalled, entry.name + ' ' + aim).toBe(false)
+        expectBand(fast.times, entry.name + ' ' + aim + ' 6cps', 20, 120)
+        const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style: 'smart', map: entry.map, aim })
+        expect(slow.stalled, entry.name + ' ' + aim).toBe(false)
+        expectBand(slow.times, entry.name + ' ' + aim + ' 3cps', 0, 165)
+      }
     }
-  }, 120000)
+  }, 180000)
 
   it('keeps golden clicks from collapsing 6 cps pacing', () => {
     for (const style of ALL) {

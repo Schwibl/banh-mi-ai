@@ -84,7 +84,7 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
     if (ver !== 3 && ver !== 4 && ver !== 5 && ver !== 6 && ver !== SAVE_VERSION) return null
     const save = readHeader(r, reduced)
     if (save.hasRun) save.run = readRun(r, now, ver)
-    if (save.hasRun && ver < 5) save.run.deadIds.fill(0)
+    if (save.hasRun && ver < 7) save.run.deadIds.fill(0)
     if (r.pos !== body.length) return null
     if (!validSave(save)) return null
     return save

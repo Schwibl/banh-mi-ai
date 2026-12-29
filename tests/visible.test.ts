@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest'
 import { applyCam, camScale, worldToScreen } from '../src/game/camera'
 import { damageAt } from '../src/game/combat'
 import { nearestLive } from '../src/game/hit'
-import { minLive, ST_HIT, ST_LIVE } from '../src/game/kinds'
+import { isCivilian, minLive, ST_HIT, ST_LIVE } from '../src/game/kinds'
 import { mapOf } from '../src/game/maps'
 import { replenish } from '../src/game/replenish'
-import { liveInside, resetWorld } from '../src/game/spawn'
+import { liveInside, resetWorld, seedHome } from '../src/game/spawn'
 import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
 import { pointScale, visibleBox } from '../src/game/view'
@@ -89,6 +89,34 @@ describe('visible live targets', () => {
     expect(pointScale(1200, 720)).toBe(1)
     expect(pointScale(1044, 651)).toBe(1)
     expect(pointScale(364, 426)).toBeGreaterThan(1)
-    expect(pointScale(342, 400)).toBeGreaterThan(pointScale(364, 426) - 0.001)
+    expect(pointScale(342, 400)).toBeGreaterThanOrEqual(pointScale(364, 426))
+  })
+
+  it('keeps a killed L5 seed from returning on the same spot', () => {
+    const w = boot(5, 1044, 651, false)
+    const cues: { x: number; y: number; word: number }[] = []
+    let seed = -1
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] !== ST_LIVE || !isCivilian(w.kind[i])) continue
+      if (!seedHome(w, w.kind[i], w.homeX[i], w.homeY[i])) continue
+      seed = i
+      break
+    }
+    expect(seed).toBeGreaterThanOrEqual(0)
+    const kind = w.kind[seed]
+    const hx = w.homeX[seed]
+    const hy = w.homeY[seed]
+    while (w.hp[seed] > 0 && (w.state[seed] === ST_LIVE || w.state[seed] === ST_HIT)) damageAt(w, seed, 8)
+    replenish(w, true)
+    for (let t = 0; t < 16; t++) {
+      applyCam(w, 5, 0, 1044, 651)
+      stepWorld(w, 0.05, cues)
+    }
+    let revived = false
+    for (let i = 0; i < w.count; i++) {
+      if (w.kind[i] !== kind) continue
+      if (Math.abs(w.homeX[i] - hx) < 1 && Math.abs(w.homeY[i] - hy) < 1 && (w.state[i] === ST_LIVE || w.state[i] === ST_HIT)) revived = true
+    }
+    expect(revived).toBe(false)
   })
 })

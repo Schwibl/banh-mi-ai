@@ -2,7 +2,7 @@ import { applyClick, applyGolden, applyTick } from '../src/game/actions'
 import { applyCam, worldToScreen } from '../src/game/camera'
 import { damageAt } from '../src/game/combat'
 import { scheduleGolden, stepGolden } from '../src/game/golden'
-import { hitWorld } from '../src/game/hit'
+import { hitWorld, nearestLive } from '../src/game/hit'
 import { ST_HIT, ST_LIVE, ST_POP } from '../src/game/kinds'
 import { mapOf } from '../src/game/maps'
 import { canAdvance } from '../src/game/progression'
@@ -35,6 +35,7 @@ export type PaceOpts = {
   goldens?: boolean
   seed?: number
   map?: PaceMap
+  aim?: 'live' | 'bake' | 'tap'
 }
 
 function mulberry(seed: number): () => number {
@@ -102,11 +103,37 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       stepGolden(save.run, 50, rand)
       if (save.run.goldenLifeMs > 0) applyGolden(save, now, rand)
     }
+    applyCam(w, save.run.level, Math.min(0.03, save.run.levelBakes / 200), cssW, cssH)
     stepWorld(w, 0.05, cues)
     clickAcc += 50
     while (clickAcc >= 1000 / cps) {
       clickAcc -= 1000 / cps
-      if (!sameSpot) {
+      const aim = opts.aim ?? 'live'
+      if (aim === 'bake') {
+        const idx = nearestLive(w, cssW, cssH)
+        if (idx < 0) {
+          replenish(w, true)
+          continue
+        }
+        const hit = damageAt(w, idx, save.run.clickPower)
+        if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+        replenish(w, true)
+        continue
+      }
+      if (aim === 'tap') {
+        const live: number[] = []
+        for (let i = 0; i < w.count; i++) {
+          if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) live.push(i)
+        }
+        if (!live.length) {
+          replenish(w, true)
+          continue
+        }
+        const idx = live[(rand() * live.length) | 0]
+        const p = worldToScreen(w, w.x[idx], w.y[idx], cssW, cssH)
+        aimX = p.x
+        aimY = p.y
+      } else if (!sameSpot) {
         let idx = pickAim(w, false)
         if (idx < 0) {
           replenish(w, true)
@@ -122,6 +149,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       if (hitIdx < 0) continue
       const hit = damageAt(w, hitIdx, save.run.clickPower)
       if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+      replenish(w, true)
     }
     if (buy) {
       buyAcc += 50

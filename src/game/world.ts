@@ -37,6 +37,7 @@ export type World = {
   homeY: Float32Array
   cool: Float32Array
   deadIds: Uint8Array
+  seedGone: Set<string>
   fallenN: number
   fallenHead: number
   fallenKind: Uint8Array
@@ -82,6 +83,7 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     homeY: new Float32Array(MAX_ENT),
     cool: new Float32Array(MAX_ENT),
     deadIds: new Uint8Array(256),
+    seedGone: new Set<string>(),
     fallenN: 0,
     fallenHead: 0,
     fallenKind: new Uint8Array(MAX_FALLEN),
@@ -129,9 +131,14 @@ export function recount(w: World): number {
   return n
 }
 
+export function seedKey(kind: number, x: number, y: number): string {
+  return kind + ':' + Math.round(x) + ':' + Math.round(y)
+}
+
 export function markDead(w: World, i: number): void {
   const id = w.id[i]
   if (id < 256) w.deadIds[id] = 1
+  w.seedGone.add(seedKey(w.kind[i], w.homeX[i], w.homeY[i]))
 }
 
 export function findId(w: World, id: number): number {

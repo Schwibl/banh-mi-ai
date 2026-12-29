@@ -33,4 +33,18 @@ describe('map labels', () => {
       }
     }
   })
+
+  it('hides empty label pills left behind by the baked map names', () => {
+    const pills = [
+      ['map-2.svg', 'x="507" y="523"'],
+      ['map-3.svg', 'x="783" y="659.5"'],
+      ['map-4.svg', 'x="683" y="534"']
+    ] as const
+    for (const [file, mark] of pills) {
+      const svg = readFileSync(join(process.cwd(), 'public/maps', file), 'utf8')
+      const at = svg.indexOf(mark)
+      expect(at, file + ' ' + mark).toBeGreaterThan(0)
+      expect(svg.slice(at, at + 240).includes('opacity="0"'), file).toBe(true)
+    }
+  })
 })

@@ -24,20 +24,26 @@ export function recordFallen(w: World, kind: number, x: number, y: number, face:
   if (w.fallenN < MAX_FALLEN) w.fallenN++
 }
 
-export function nearBody(w: World, x: number, y: number): boolean {
+export function bodyGap(w: World, x: number, y: number): number {
+  let best = 1e12
   for (let k = 0; k < w.fallenN; k++) {
     const slot = fallenSlot(w, k)
     const dx = w.fallenX[slot] - x
     const dy = w.fallenY[slot] - y
-    if (dx * dx + dy * dy < 900) return true
+    best = Math.min(best, dx * dx + dy * dy)
   }
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] !== ST_DEAD) continue
     const dx = w.x[i] - x
     const dy = w.y[i] - y
-    if (dx * dx + dy * dy < 900) return true
+    best = Math.min(best, dx * dx + dy * dy)
   }
-  return false
+  return best
+}
+
+export function nearBody(w: World, x: number, y: number): boolean {
+  const gap = w.mapId === 1 ? 30 : 10
+  return bodyGap(w, x, y) < gap * gap
 }
 
 export function fallenSlot(w: World, k: number): number {

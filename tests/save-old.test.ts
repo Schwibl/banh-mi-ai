@@ -153,7 +153,7 @@ describe('legacy save codec', () => {
     expect(loaded?.run.boostRoom).toBeGreaterThan(0)
   })
 
-  it('loads a version 6 run and keeps boost room and destroyed ids', () => {
+  it('loads a version 6 run and keeps boost room while clearing destroyed ids', () => {
     const w = new Writer(1024)
     w.u8(0x42)
     w.u8(0x4D)
@@ -193,6 +193,6 @@ describe('legacy save codec', () => {
     expect(loaded?.run.recipes).toBe(1)
     expect(loaded?.run.buyMode).toBe(2)
     expect(loaded?.run.boostRoom).toBe(42)
-    expect(loaded?.run.deadIds[3]).toBe(1)
+    expect(loaded?.run.deadIds[3]).toBe(0)
   })
 })

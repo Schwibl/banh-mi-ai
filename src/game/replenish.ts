@@ -1,7 +1,7 @@
-import { nearBody } from './fallen'
+import { bodyGap, nearBody } from './fallen'
 import { addEnt, compactGone, recount, type World } from './world'
 import { liveInside, seedHome } from './spawn'
-import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
+import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_COP, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isRoadVehicle, isFood, MAX_ENT } from './kinds'
 import { landSpot, onWater } from './land'
 import { TABLE_SPOTS, foodKind, onTable } from './food'
 import { MAP1_LANE_BOT, MAP1_LANE_LEFT, MAP1_LANE_RIGHT, MAP1_LANE_TOP, MAP1_STAND_X, MAP1_STAND_Y } from './map1'
@@ -100,32 +100,24 @@ function placeSpot(w: World, n: number, kind: number): { x: number; y: number; f
     return { x: clearLaneX(w, y, prefer, left, right), y, face }
   }
   const box = visibleBox(w)
-  const edge = n % 4
-  let x = box.x0 + 20
-  let y = box.y0 + 20
-  if (edge === 0) {
-    x = box.x0 + 18
-    y = box.y0 + (box.y1 - box.y0) * (0.2 + (n % 5) * 0.12)
-  } else if (edge === 1) {
-    x = box.x1 - 18
-    y = box.y0 + (box.y1 - box.y0) * (0.25 + (n % 5) * 0.12)
-  } else if (edge === 2) {
-    x = box.x0 + (box.x1 - box.x0) * (0.2 + (n % 5) * 0.12)
-    y = box.y0 + 18
-  } else {
-    x = box.x0 + (box.x1 - box.x0) * (0.22 + (n % 5) * 0.12)
-    y = box.y1 - 18
+  const spanX = Math.max(8, box.x1 - box.x0 - 20)
+  const spanY = Math.max(8, box.y1 - box.y0 - 20)
+  const face = n % 2 ? -1 : 1
+  let pick: { x: number; y: number; face: number } | null = null
+  let pickD = -1
+  for (let k = 0; k < 28; k++) {
+    const jx = box.x0 + 10 + ((n * 47 + k * 67 + w.baked * 13) % spanX)
+    const jy = box.y0 + 10 + ((n * 31 + k * 43 + w.count * 7) % spanY)
+    const p = landSpot(w.mapId, kind, jx, jy)
+    if (!p || onWater(w.mapId, kind, p.x, p.y) || !inVisible(w, p.x, p.y) || spotBusy(w, p.x, p.y)) continue
+    if (!nearBody(w, p.x, p.y)) return { x: p.x, y: p.y, face }
+    const gap = bodyGap(w, p.x, p.y)
+    if (gap > pickD) {
+      pickD = gap
+      pick = { x: p.x, y: p.y, face }
+    }
   }
-  const p = landSpot(w.mapId, kind, x, y)
-  if (!p || onWater(w.mapId, kind, p.x, p.y)) return null
-  const px = Math.max(box.x0 + 8, Math.min(box.x1 - 8, p.x))
-  const py = Math.max(box.y0 + 8, Math.min(box.y1 - 8, p.y))
-  if (onWater(w.mapId, kind, px, py)) return null
-  const face = edge === 1 || edge === 3 ? -1 : 1
-  const ox = nearBody(w, px, py) ? px + 28 : px
-  const oy = nearBody(w, px, py) ? py + 16 : py
-  if (ox === px || onWater(w.mapId, kind, ox, oy) || !inVisible(w, ox, oy)) return { x: px, y: py, face }
-  return { x: ox, y: oy, face }
+  return pick
 }
 
 function tableSpot(w: World, n: number): { x: number; y: number; face: number } | null {
@@ -145,11 +137,12 @@ function tableSpot(w: World, n: number): { x: number; y: number; face: number } 
 }
 
 function spotBusy(w: World, x: number, y: number): boolean {
+  const gap = w.mapId === 1 ? 26 : 8
   for (let i = 0; i < w.count; i++) {
     if (w.state[i] > 1) continue
     const dx = w.x[i] - x
     const dy = w.y[i] - y
-    if (dx * dx + dy * dy < 26 * 26) return true
+    if (dx * dx + dy * dy < gap * gap) return true
   }
   return false
 }
@@ -176,7 +169,8 @@ function laneBusy(w: World, y: number, x: number): boolean {
 
 function pickKind(w: World, n: number): number {
   if (w.level <= 1) return foodKind(n + w.count)
-  if (w.level <= 4) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
+  if (w.level === 4) return w.baked % 16 === 0 ? K_COP : n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
+  if (w.level <= 3) return n % 4 === 0 ? K_SCOOTER : n % 4 === 1 ? K_CAR : n % 4 === 2 ? K_PERSON : 4
   if (w.level <= 6) return n % 3 === 0 ? K_SOLDIER : n % 3 === 1 ? K_PERSON : 1
   if (w.level <= 8) return n % 2 === 0 ? K_FIGHTER : K_SAT
   return n % 2 === 0 ? K_UFO : K_FIGHTER

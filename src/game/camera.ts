@@ -95,8 +95,10 @@ export function applyCam(w: World, level: number, drift: number, cssW = 0, cssH 
   clampCam(w)
   noteView(w, cssW, cssH)
   w.fit = fitTarget(level, cssW, cssH, w)
-  restoreSeed(w)
-  if (resized) balanceLive(w)
+  if (resized) {
+    restoreSeed(w)
+    balanceLive(w)
+  }
 }
 
 export function fitView(w: World, cssW: number, cssH: number): void {
@@ -152,9 +154,11 @@ export function fullViewLevel(level: number): boolean {
 }
 
 export function fitTarget(level: number, cssW: number, cssH: number, w: World): number {
-  if (level === 6 || level === 8 || level === 10) return 0
-  if (level >= 4) return 1
-  if (cssW > 0 && cssW <= 599 && fullViewLevel(level)) return 1
+  const narrow = cssW > 0 && cssW <= 599
+  if (level === 8 || level === 10) return narrow ? 1 : 0
+  if (level === 4 || level === 6) return 0
+  if (level >= 5) return 1
+  if (narrow && fullViewLevel(level)) return 1
   const cover = Math.max(cssW / Math.max(1, w.camW), cssH / Math.max(1, w.camH))
   if (level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return 1
   return 0

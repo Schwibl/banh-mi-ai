@@ -1,5 +1,7 @@
 import { qaForceGolden, tapGolden } from './play-golden'
-import { revealLevel } from '../game/spawn'
+import { beginAdvance } from './play'
+import { replenish } from '../game/replenish'
+import { resetWorld } from '../game/spawn'
 import { clearPopups, spawnPopup } from '../vfx/popups'
 import { t } from '../i18n'
 import type { PlayFx } from './play-fx'
@@ -27,9 +29,15 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       model.save.run.levelEarned += n
     },
     jump: (level: number) => {
+      const from = model.world.level
       model.save.run.level = level
       model.save.run.levelEarned = 0
-      revealLevel(model.world, level)
+      if (level === from + 1 && model.screen === 'play') {
+        beginAdvance(model)
+        return
+      }
+      resetWorld(model.world, level)
+      replenish(model.world, true)
     },
     level: () => model.save.run.level,
     popup: (text: string, wrap = false, x = fx.view.cssW - 8, y = 40) => {

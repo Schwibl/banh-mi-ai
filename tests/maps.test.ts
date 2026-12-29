@@ -54,8 +54,8 @@ describe('nested map continuity', () => {
     expect(cam.x).toBeLessThan(MAP1_RIVER_X0)
     expect(cam.x + cam.w).toBeGreaterThan(MAP1_SEA_X0)
     const l4 = boot(4)
-    const contain = Math.min(350 / l4.camW, 219 / l4.camH)
-    expect(camScale(l4, 350, 219)).toBeCloseTo(contain)
+    const cover = Math.max(350 / l4.camW, 219 / l4.camH)
+    expect(camScale(l4, 350, 219)).toBeCloseTo(cover)
   })
 
   it('keeps the stand inside the L3 and L4 views', () => {
