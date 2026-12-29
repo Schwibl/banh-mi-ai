@@ -2,7 +2,7 @@ export const ruUi = {
   brand: 'Бан Ми ИИ',
   title: 'Начало',
   play: 'Игра',
-  win: 'Победа',
+  winScreen: 'Победа',
   language: 'Язык',
   motionFull: 'Анимация: Вкл',
   motionReduced: 'Анимация: Минимум',
@@ -81,7 +81,5 @@ export const ruUi = {
   popCrunch: 'хрусть!',
   popZero: '0 урона!',
   popUseless: 'бесполезно!',
-  popHonk: 'бип!',
-  popPanic: 'ААА!',
   scrollHint: 'Ниже ещё улучшения'
 }

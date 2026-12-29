@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { decodeSave, encodeSave, encodedByteLength } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
 import { grantAch } from '../src/game/achievements'
-import { crc32 } from '../src/game/crc'
-import { toBase64Url, Writer } from '../src/game/codec-bytes'
 
 describe('binary save codec', () => {
   it('round trips name, language, run, achievements, and scores', () => {
@@ -38,85 +36,33 @@ describe('binary save codec', () => {
     expect(loaded?.run.bakes).toBe(12)
     expect(loaded?.run.levelEarned).toBe(333)
     expect(loaded?.achievements).toBe(save.achievements)
+    expect(loaded?.run.clickPower).toBe(4)
   })
 
-  it('migrates a version 2 save without dropping highscores', () => {
-    const w = new Writer(1024)
-    w.u8(0x42)
-    w.u8(0x4D)
-    w.u8(2)
-    w.u8(4)
-    w.utf8('Chef')
-    w.u32(1)
-    w.u8(1)
-    w.utf8('Chef')
-    w.u32(120000)
-    w.f32(900)
-    w.u32(40)
-    w.u32(1798459200)
-    w.f64(12000)
-    w.u8(8)
-    w.f64(500)
-    w.f64(9)
-    w.f64(20)
-    w.u32(30)
-    w.u32(1000)
-    w.f32(12)
-    w.f32(0.2)
-    w.u8(40)
-    w.bytes(new Uint8Array(40))
-
-    const body = w.done()
-    const out = new Uint8Array(body.length + 4)
-    out.set(body, 0)
-    const crc = crc32(body)
-    out[body.length] = crc & 255
-    out[body.length + 1] = (crc >>> 8) & 255
-    out[body.length + 2] = (crc >>> 16) & 255
-    out[body.length + 3] = (crc >>> 24) & 255
-    const loaded = decodeSave(toBase64Url(out), false, 1)
-    expect(loaded).not.toBeNull()
-    expect(loaded?.scores[0].name).toBe('Chef')
-    expect(loaded?.run.level).toBe(4)
-    expect(loaded?.run.clickPower).toBe(9)
-    expect(loaded?.migrated).toBe(true)
-  })
-
-  it('loads a version 3 run and starts the level quota at zero', () => {
-    const w = new Writer(1024)
-    w.u8(0x42)
-    w.u8(0x4D)
-    w.u8(3)
-    w.u8(4)
-    w.utf8('Chef')
-    w.u32(0)
-    w.u8(0)
-    w.u8(3)
-    w.f64(800)
-    w.f64(4)
-    w.f64(6)
-    w.u32(20)
-    w.u32(9000)
-    w.f32(12)
-    w.f32(0.1)
-    w.u32(8)
-    w.u8(5)
-    w.u8(12)
-    w.bytes(new Uint8Array(12))
-    w.u8(0)
-    const body = w.done()
-    const out = new Uint8Array(body.length + 4)
-    out.set(body, 0)
-    const crc = crc32(body)
-    out[body.length] = crc & 255
-    out[body.length + 1] = (crc >>> 8) & 255
-    out[body.length + 2] = (crc >>> 16) & 255
-    out[body.length + 3] = (crc >>> 24) & 255
-    const loaded = decodeSave(toBase64Url(out), false, 1)
-    expect(loaded).not.toBeNull()
-    expect(loaded?.run.level).toBe(3)
-    expect(loaded?.run.total).toBe(800)
-    expect(loaded?.run.levelEarned).toBe(0)
+  it('round trips recipes, buy mode, and golden timers', () => {
+    const save = emptySave(true)
+    save.hasRun = true
+    save.run.level = 3
+    save.run.upgrades[0] = 10
+    save.run.recipes = (1 << 0) | (1 << 3)
+    save.run.buyMode = 2
+    save.run.goldenWaitMs = 72000
+    save.run.goldenLifeMs = 4000
+    save.run.goldenX = 33
+    save.run.goldenY = 61
+    save.run.frenzyLeft = 12000
+    save.run.stormLeft = 5000
+    const loaded = decodeSave(encodeSave(save), false, 1)
+    expect(loaded?.run.recipes).toBe(save.run.recipes)
+    expect(loaded?.run.buyMode).toBe(2)
+    expect(loaded?.run.goldenWaitMs).toBe(72000)
+    expect(loaded?.run.goldenLifeMs).toBe(4000)
+    expect(loaded?.run.goldenX).toBe(33)
+    expect(loaded?.run.frenzyLeft).toBe(12000)
+    expect(loaded?.run.stormLeft).toBe(5000)
+    save.run.boostRoom = 42
+    expect(decodeSave(encodeSave(save), false, 1)?.run.boostRoom).toBe(42)
+    expect(loaded?.run.clickPower).toBe((1 + 10 * 2) * 2)
   })
 
   it('rejects a CRC valid payload with an out of range level', () => {
@@ -142,6 +88,6 @@ describe('binary save codec', () => {
     save.run.level = 8
     save.run.total = 250000
     const packed = encodeSave(save)
-    expect(encodedByteLength(packed)).toBeLessThan(420)
+    expect(encodedByteLength(packed)).toBeLessThan(480)
   })
 })

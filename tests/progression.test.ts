@@ -18,7 +18,7 @@ describe('progression math', () => {
   it('uses simple rising targets across 10 levels', () => {
     expect(LEVEL_COUNT).toBe(10)
     expect(targetOf(1)).toBe(6)
-    expect(targetOf(10)).toBe(4200)
+    expect(targetOf(10)).toBe(190000)
     expect(quotaOf(1)).toBeGreaterThan(0)
     for (let i = 2; i <= 10; i++) expect(targetOf(i)).toBeGreaterThan(targetOf(i - 1))
   })
@@ -26,8 +26,9 @@ describe('progression math', () => {
   it('scales upgrade cost with owned levels', () => {
     const def = UPGRADES[0]
     expect(upgradeCost(def, 1)).toBeGreaterThan(upgradeCost(def, 0))
-    expect(def.baseCost).toBe(44)
-    expect(UPGRADES[11].baseCost).toBe(11200)
+    expect(def.baseCost).toBe(86)
+    expect(upgradeCost(def, 1)).toBe(Math.ceil(86 * 1.22))
+    expect(UPGRADES[11].baseCost).toBe(21300)
     expect(UPGRADES.length).toBe(12)
   })
 })

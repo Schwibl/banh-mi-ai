@@ -34,8 +34,42 @@ export function destructionRatio(level: number, rate: number, target: number): n
   return 0
 }
 
+function compactNum(n: number, suffix: string, ru: boolean): string {
+  const digits = Math.abs(n) >= 100 ? 0 : 1
+  const scale = digits === 0 ? 1 : 10
+  const rounded = Math.round(n * scale) / scale
+  const text = new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(rounded)
+  return text + suffix
+}
+
 export function formatInt(n: number, lang: string): string {
-  return new Intl.NumberFormat(lang === 'ru' ? 'ru' : 'en', { maximumFractionDigits: 0 }).format(Math.floor(n))
+  const v = Math.floor(n)
+  const abs = Math.abs(v)
+  const ru = lang === 'ru'
+  const sign = v < 0 ? -1 : 1
+  if (abs < 1e4) return new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: 0 }).format(v)
+  let scaled = abs / 1e3
+  let suffix = ru ? ' тыс.' : 'K'
+  if (abs >= 1e9) {
+    scaled = abs / 1e9
+    suffix = ru ? ' млрд' : 'B'
+  } else if (abs >= 1e6) {
+    scaled = abs / 1e6
+    suffix = ru ? ' млн' : 'M'
+  }
+  const digits = scaled >= 100 ? 0 : 1
+  const scale = digits === 0 ? 1 : 10
+  let rounded = Math.round(scaled * scale) / scale
+  if (rounded >= 1000 && suffix !== (ru ? ' млрд' : 'B')) {
+    if (suffix === (ru ? ' тыс.' : 'K')) {
+      rounded = Math.round((abs / 1e6) * 10) / 10
+      suffix = ru ? ' млн' : 'M'
+    } else {
+      rounded = Math.round((abs / 1e9) * 10) / 10
+      suffix = ru ? ' млрд' : 'B'
+    }
+  }
+  return compactNum(sign * rounded, suffix, ru)
 }
 
 export function formatTime(ms: number): string {

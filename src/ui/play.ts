@@ -1,6 +1,8 @@
 import { breadIcon } from '../art/cover'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
+import { mountGolden } from './golden'
+import { buildShopChrome } from './shop-head'
 
 export function buildPlay(main: HTMLElement): void {
   const sec = el('section')
@@ -28,7 +30,10 @@ export function buildPlay(main: HTMLElement): void {
   target.id = 'target'
   const baked = el('span', 'mono')
   baked.id = 'bakedPct'
-  top.append(levelLab, rate, target, baked)
+  const boost = el('span', 'boost-chip')
+  boost.id = 'boostChip'
+  boost.hidden = true
+  top.append(levelLab, rate, target, baked, boost)
   const bar = el('div', 'progress')
   bar.id = 'progress'
   bar.setAttribute('role', 'progressbar')
@@ -62,6 +67,9 @@ export function buildPlay(main: HTMLElement): void {
   const fx = el('div', 'fx-layer')
   fx.id = 'fx'
   fx.setAttribute('aria-hidden', 'true')
+  const pops = el('div', 'popup-layer')
+  pops.id = 'goldenPops'
+  pops.setAttribute('aria-hidden', 'true')
   const stack = el('div', 'note-stack')
   stack.id = 'noteStack'
   stack.setAttribute('aria-live', 'polite')
@@ -84,7 +92,12 @@ export function buildPlay(main: HTMLElement): void {
   const toastHost = el('div', 'toast-dock')
   toastHost.id = 'toastHost'
   stack.append(realize, mono, toastHost)
-  scene.append(canvas, fx, stack)
+  scene.append(canvas, fx, stack, pops)
+  mountGolden(scene)
+  const hint = el('p', 'slow-hint')
+  hint.id = 'slowHint'
+  hint.hidden = true
+  scene.append(hint)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
@@ -101,6 +114,7 @@ export function buildPlay(main: HTMLElement): void {
   col.append(scene, tools)
   const shop = el('aside', 'shop')
   shop.id = 'shop'
+  buildShopChrome(shop)
   shop.append(shopGroup('click', 'clickTitle', 'clickShop'), shopGroup('auto', 'autoTitle', 'autoShop'))
   grid.append(col, shop)
   sec.append(hud, grid)

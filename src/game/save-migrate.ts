@@ -1,4 +1,5 @@
 import { emptyRun, emptySave, type SaveState, type ScoreRow } from './state'
+import { syncStats } from './stats'
 import { UPGRADES } from './upgrades'
 import { clampLevel } from './levels'
 
@@ -41,6 +42,7 @@ export function migrateV2(old: {
   run.peakBps = old.peakBps
   run.peakDest = Math.min(1, old.peakDest)
   run.upgrades = foldUpgrades(old.upgrades)
+  syncStats(run)
   save.run = run
   return save
 }

@@ -8,9 +8,11 @@ export type PopupPool = {
   y: Float32Array
   rot: Float32Array
   delay: Float32Array
+  layer: HTMLElement
+  goldLayer: HTMLElement
 }
 
-export function createPopups(layer: HTMLElement): PopupPool {
+export function createPopups(layer: HTMLElement, goldLayer: HTMLElement): PopupPool {
   const nodes: HTMLDivElement[] = []
   for (let i = 0; i < MAX; i++) {
     const el = document.createElement('div')
@@ -25,22 +27,49 @@ export function createPopups(layer: HTMLElement): PopupPool {
     x: new Float32Array(MAX),
     y: new Float32Array(MAX),
     rot: new Float32Array(MAX),
-    delay: new Float32Array(MAX)
+    delay: new Float32Array(MAX),
+    layer,
+    goldLayer
   }
 }
 
-function paintWord(el: HTMLDivElement, text: string, index: number): void {
+function paintLetter(text: string, index: number, slot: number): HTMLSpanElement {
+  const sp = document.createElement('span')
+  sp.textContent = text
+  sp.style.setProperty('--c', RAINBOW[(slot + index) % RAINBOW.length])
+  return sp
+}
+
+export function paintPopup(el: HTMLDivElement, text: string, index: number, wrap: boolean, pool?: PopupPool): void {
   el.replaceChildren()
-  const chars = [...text]
-  for (let i = 0; i < chars.length; i++) {
-    const sp = document.createElement('span')
-    sp.textContent = chars[i]
-    sp.style.setProperty('--c', RAINBOW[(i + index) % RAINBOW.length])
-    el.append(sp)
+  el.classList.toggle('popup--wrap', wrap)
+  if (pool) (wrap ? pool.goldLayer : pool.layer).append(el)
+  if (!wrap) {
+    const chars = [...text]
+    for (let i = 0; i < chars.length; i++) el.append(paintLetter(chars[i], index, i))
+    return
+  }
+  const words = text.split(' ')
+  let slot = 0
+  for (let w = 0; w < words.length; w++) {
+    if (w > 0) el.append(document.createTextNode(' '))
+    const word = document.createElement('span')
+    word.className = 'popup-word'
+    const chars = [...words[w]]
+    for (let i = 0; i < chars.length; i++) {
+      word.append(paintLetter(chars[i], index, slot))
+      slot++
+    }
+    el.append(word)
   }
 }
 
-export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, w: number, h: number, index: number, delay: number): void {
+function clampCenter(pos: number, low: number, high: number, size: number): number {
+  if (low + high >= size) return size / 2
+  return Math.max(low, Math.min(size - high, pos))
+}
+
+export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, w: number, h: number, index: number, delay: number, wrap = false): void {
   let slot = 0
   let oldest = -1
   for (let i = 0; i < MAX; i++) {
@@ -48,17 +77,27 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
     if (pool.life[i] > oldest) { oldest = pool.life[i]; slot = i }
   }
   const el = pool.nodes[slot]
-  paintWord(el, text, index)
+  let useWrap = wrap
+  paintPopup(el, text, index, useWrap, pool)
   el.hidden = false
-  const half = 70
+  if (!useWrap && text.includes(' ') && el.offsetWidth * 1.15 > w - 16) {
+    useWrap = true
+    paintPopup(el, text, index, true, pool)
+  }
   let live = 0
   for (let i = 0; i < MAX; i++) if (!pool.nodes[i].hidden) live++
   const step = (live - 1 + 6) % 6
   const jx = ((step % 3) - 1) * 26 + (Math.random() - 0.5) * 6
   const jy = step * 28 + (Math.random() - 0.5) * 4
-  pool.x[slot] = Math.max(half, Math.min(w - half, x + jx))
-  pool.y[slot] = Math.max(28, Math.min(h - 28, y - jy))
-  pool.rot[slot] = [-9, 7, -4, 10, -6, 4][index % 6]
+  const rot = [-9, 7, -4, 10, -6, 4][index % 6]
+  const rad = Math.abs(rot) * Math.PI / 180
+  const boxW = el.offsetWidth * 1.15
+  const boxH = el.offsetHeight * 1.15
+  const halfW = (Math.abs(boxW * Math.cos(rad)) + Math.abs(boxH * Math.sin(rad))) / 2 + 4
+  const halfH = (Math.abs(boxW * Math.sin(rad)) + Math.abs(boxH * Math.cos(rad))) / 2 + 4
+  pool.x[slot] = clampCenter(x + jx, halfW, halfW, w)
+  pool.y[slot] = clampCenter(y - jy, halfH + 42, halfH, h)
+  pool.rot[slot] = rot
   pool.life[slot] = 0
   pool.delay[slot] = delay
 }

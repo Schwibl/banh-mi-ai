@@ -1,8 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { EN_COPY, RU_COPY } from '../src/i18n'
+import { enLevels } from '../src/i18n/en-levels'
+import { enMono } from '../src/i18n/en-mono'
+import { enRealize } from '../src/i18n/en-realize'
+import { enRecipes } from '../src/i18n/en-recipes'
+import { enShop } from '../src/i18n/en-shop'
+import { enUi } from '../src/i18n/en-ui'
+import { ruLevels } from '../src/i18n/ru-levels'
+import { ruMono } from '../src/i18n/ru-mono'
+import { ruRealize } from '../src/i18n/ru-realize'
+import { ruRecipes } from '../src/i18n/ru-recipes'
+import { ruShop } from '../src/i18n/ru-shop'
+import { ruUi } from '../src/i18n/ru-ui'
+import { RECIPES } from '../src/game/recipes'
 
 const DASH = /[\u002D\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/
 const LONG_DASH = /[\u2013\u2014]/
+
+function overlap(a: object, b: object): string[] {
+  const right = b as Record<string, string>
+  return Object.keys(a).filter((key) => key in right)
+}
 
 describe('copy rules', () => {
   it('keeps Russian copy free of dashes', () => {
@@ -19,5 +37,20 @@ describe('copy rules', () => {
 
   it('covers every English key in Russian', () => {
     expect(Object.keys(RU_COPY).sort()).toEqual(Object.keys(EN_COPY).sort())
+  })
+
+  it('keeps i18n keys unique across copy tables', () => {
+    const en = [enUi, enLevels, enShop, enRecipes, enMono, enRealize]
+    const ru = [ruUi, ruLevels, ruShop, ruRecipes, ruMono, ruRealize]
+    for (const tables of [en, ru]) {
+      for (let i = 0; i < tables.length; i++) {
+        for (let j = i + 1; j < tables.length; j++) {
+          expect(overlap(tables[i], tables[j]), i + ' ' + j).toEqual([])
+        }
+      }
+    }
+    expect(enRecipes.rec2).toBe('Cilantro handshake')
+    expect(EN_COPY.r2.startsWith('Oh!')).toBe(true)
+    expect(RECIPES[1].id).toBe('rec2')
   })
 })

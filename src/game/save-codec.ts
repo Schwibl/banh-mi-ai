@@ -1,63 +1,13 @@
 import { crc32 } from './crc'
 import { fromBase64Url, Reader, toBase64Url, Writer } from './codec-bytes'
 import { validSave } from './save-check'
-import { emptyRun, emptySave, type SaveState, type ScoreRow } from './state'
-import { UPGRADES } from './upgrades'
+import { readRun, writeRun } from './save-run'
+import { emptySave, type SaveState, type ScoreRow } from './state'
 import { migrateV2 } from './save-migrate'
+import { syncStats } from './stats'
 
-export const SAVE_VERSION = 4
+export const SAVE_VERSION = 6
 export const SAVE_KEY = 'bm1'
-
-function writeRun(w: Writer, save: SaveState): void {
-  const r = save.run
-  w.u8(r.level)
-  w.f64(r.total)
-  w.f64(r.clickPower)
-  w.f64(r.autoBps)
-  w.u32(r.clicks)
-  w.u32(r.elapsedMs)
-  w.f32(r.peakBps)
-  w.f32(r.peakDest)
-  w.u32(r.bakes)
-  w.u8(Math.min(255, r.levelBakes))
-  w.f64(r.levelEarned)
-  w.u8(r.upgrades.length)
-  w.bytes(r.upgrades)
-  let n = 0
-  for (let i = 0; i < r.deadIds.length; i++) if (r.deadIds[i]) n++
-  w.u8(Math.min(255, n))
-  let wrote = 0
-  for (let i = 0; i < r.deadIds.length && wrote < 255; i++) {
-    if (!r.deadIds[i]) continue
-    w.u8(i)
-    wrote++
-  }
-}
-
-function readRun(r: Reader, now: number, ver: number) {
-  const run = emptyRun(now)
-  run.level = r.u8()
-  run.total = r.f64()
-  run.clickPower = r.f64()
-  run.autoBps = r.f64()
-  run.clicks = r.u32()
-  run.elapsedMs = r.u32()
-  run.peakBps = r.f32()
-  run.peakDest = r.f32()
-  run.bakes = r.u32()
-  run.levelBakes = r.u8()
-  if (ver >= 4) run.levelEarned = r.f64()
-  const n = r.u8()
-  const ups = r.bytes(n)
-  run.upgrades = new Uint8Array(UPGRADES.length)
-  run.upgrades.set(ups.subarray(0, UPGRADES.length))
-  const dn = r.u8()
-  for (let i = 0; i < dn; i++) {
-    const id = r.u8()
-    if (id < run.deadIds.length) run.deadIds[id] = 1
-  }
-  return run
-}
 
 function writeScore(w: Writer, row: ScoreRow): void {
   w.utf8(row.name)
@@ -108,7 +58,7 @@ export function encodeSave(save: SaveState): string {
   w.u32(save.achievements)
   w.u8(Math.min(10, save.scores.length))
   for (let i = 0; i < Math.min(10, save.scores.length); i++) writeScore(w, save.scores[i])
-  if (save.hasRun) writeRun(w, save)
+  if (save.hasRun) writeRun(w, save.run)
   const body = w.done()
   const out = new Uint8Array(body.length + 4)
   out.set(body, 0)
@@ -131,7 +81,7 @@ export function decodeSave(text: string, reduced: boolean, now: number): SaveSta
     if (r.u8() !== 0x42 || r.u8() !== 0x4D) return null
     const ver = r.u8()
     if (ver === 2) return decodeV2(r, reduced, now)
-    if (ver !== 3 && ver !== SAVE_VERSION) return null
+    if (ver !== 3 && ver !== 4 && ver !== 5 && ver !== SAVE_VERSION) return null
     const save = readHeader(r, reduced)
     if (save.hasRun) save.run = readRun(r, now, ver)
     if (r.pos !== body.length) return null
@@ -165,7 +115,7 @@ function decodeV2(r: Reader, reduced: boolean, now: number): SaveState | null {
     const n = r.u8()
     upgrades = new Uint8Array(r.bytes(n))
   }
-  return migrateV2({
+  const migrated = migrateV2({
     lang: save.lang,
     reduced: save.reduced,
     name: save.name,
@@ -174,6 +124,8 @@ function decodeV2(r: Reader, reduced: boolean, now: number): SaveState | null {
     scores: save.scores,
     level, total, clickPower, autoBps, clicks, elapsedMs, peakBps, peakDest, upgrades
   }, now)
+  if (migrated?.hasRun) syncStats(migrated.run)
+  return migrated
 }
 
 export function encodedByteLength(text: string): number {

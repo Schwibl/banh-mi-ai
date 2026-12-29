@@ -1,0 +1,44 @@
+import { qaForceGolden, tapGolden } from './play-golden'
+import { revealLevel } from '../game/spawn'
+import { clearPopups, spawnPopup } from '../vfx/popups'
+import { t } from '../i18n'
+import type { PlayFx } from './play-fx'
+import type { AppModel } from './model'
+
+export function installQa(model: AppModel, fx: PlayFx): void {
+  if (!import.meta.env.DEV) return
+  const host = window as Window & {
+    __bmQa?: {
+      forceGolden: (effect?: number) => void
+      clickGolden: () => void
+      grant: (n: number) => void
+      jump: (level: number) => void
+      level: () => number
+      popup: (text: string, wrap?: boolean, x?: number, y?: number) => void
+      goldenPopup: (effect?: number) => void
+      clearPopups: () => void
+    }
+  }
+  host.__bmQa = {
+    forceGolden: (effect = 0) => qaForceGolden(model, effect),
+    clickGolden: () => tapGolden(model, fx),
+    grant: (n: number) => {
+      model.save.run.total += n
+      model.save.run.levelEarned += n
+    },
+    jump: (level: number) => {
+      model.save.run.level = level
+      model.save.run.levelEarned = 0
+      revealLevel(model.world, level)
+    },
+    level: () => model.save.run.level,
+    popup: (text: string, wrap = false, x = fx.view.cssW - 8, y = 40) => {
+      spawnPopup(fx.popups, text, x, y, fx.view.cssW, fx.view.cssH, 0, 0, wrap)
+    },
+    goldenPopup: (effect = 2) => {
+      const key = effect === 0 ? 'frenzy' : effect === 1 ? 'lucky' : 'storm'
+      spawnPopup(fx.popups, t(model.save.lang, key), fx.view.cssW - 8, 48, fx.view.cssW, fx.view.cssH, 0, 0, true)
+    },
+    clearPopups: () => clearPopups(fx.popups)
+  }
+}
