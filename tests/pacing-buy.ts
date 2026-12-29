@@ -107,7 +107,7 @@ function trialScore(save: Save, cps: number, kind: 'recipe' | 'upgrade', index: 
   if (kind === 'recipe') {
     if (!buyRecipe(copy, index, 0)) return -1
   } else if (!buyUpgrade(copy, index, 0, 0)) return -1
-  return (copy.run.autoBps - beforeAuto) * 1.6 + (cps * clickPayoutBase(copy.run) - beforeClick) * 0.45
+  return (copy.run.autoBps - beforeAuto) + (cps * clickPayoutBase(copy.run) - beforeClick)
 }
 
 function bestValue(save: Save, cps: number): { kind: 'recipe' | 'upgrade'; index: number } | null {

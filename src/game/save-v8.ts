@@ -1,11 +1,12 @@
 import { crc32 } from './crc'
 import { fromBase64Url, Reader, toBase64Url } from './codec-bytes'
 import { decodeSave, encodeSave, SAVE_VERSION } from './save-codec'
-import { META_BYTES, META_BYTES_OLD, readMeta, readMetaOld, writeMeta } from './save-meta'
+import { META_BYTES, META_BYTES_OLD, META_BYTES_V8, readMeta, readMetaOld, readMetaV8, writeMeta } from './save-meta'
 import { emptyMeta } from './meta'
 import { quotaOf } from './levels'
 import type { SaveState } from './state'
 import { Writer } from './codec-bytes'
+import { grantStarter } from './prestige'
 import { syncStats } from './stats'
 
 export const SAVE_VERSION_V8 = 8
@@ -25,6 +26,7 @@ function bindPrestige(save: SaveState): void {
   save.run.weights = save.meta.weightsTotal
   save.run.perks = save.meta.perks
   save.run.keptRecipes = save.meta.keptRecipes
+  grantStarter(save.run)
   if (save.hasRun) syncStats(save.run)
 }
 
@@ -37,7 +39,7 @@ function seededLifetime(save: SaveState): number {
   return sum
 }
 
-function attachMeta(body: Uint8Array, size: number, old: boolean, reduced: boolean, now: number): SaveState | null {
+function attachMeta(body: Uint8Array, size: number, kind: 'new' | 'v8' | 'old', reduced: boolean, now: number): SaveState | null {
   try {
     if (body.length < 8 + size) return null
     const inner = new Uint8Array(body.length - size)
@@ -46,7 +48,7 @@ function attachMeta(body: Uint8Array, size: number, old: boolean, reduced: boole
     const save = decodeSave(packBody(inner), reduced, now)
     if (!save) return null
     const reader = new Reader(body.subarray(inner.length))
-    save.meta = old ? readMetaOld(reader) : readMeta(reader)
+    save.meta = kind === 'old' ? readMetaOld(reader) : kind === 'v8' ? readMetaV8(reader) : readMeta(reader)
     bindPrestige(save)
     return save
   } catch {
@@ -87,8 +89,9 @@ export function decodeSaveV8(text: string, reduced: boolean, now: number): SaveS
       bindPrestige(save)
       return save
     }
-    return attachMeta(body, META_BYTES, false, reduced, now)
-      ?? attachMeta(body, META_BYTES_OLD, true, reduced, now)
+    return attachMeta(body, META_BYTES, 'new', reduced, now)
+      ?? attachMeta(body, META_BYTES_V8, 'v8', reduced, now)
+      ?? attachMeta(body, META_BYTES_OLD, 'old', reduced, now)
   } catch {
     return null
   }

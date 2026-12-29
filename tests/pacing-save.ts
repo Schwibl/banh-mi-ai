@@ -1,7 +1,7 @@
 import { buyRecipe, buyUpgrade } from '../src/game/buy'
 import { targetOf } from '../src/game/levels'
 import { RECIPES, recipeCost, recipeOwned } from '../src/game/recipes'
-import { emptySave } from '../src/game/state'
+import { cloneRun, emptySave } from '../src/game/state'
 import { clickPayoutBase } from '../src/game/stats'
 import { bulkCost, UPGRADES, upgradeCost } from '../src/game/upgrades'
 
@@ -76,16 +76,31 @@ export function bestTen(save: Save, bestBuy: (save: Save, bias: number) => numbe
   return bestBuy(save, 1)
 }
 
+function trialTen(save: Save, cps: number, index: number): number {
+  const copy = emptySave(true)
+  copy.run = cloneRun(save.run)
+  const owned = copy.run.upgrades[index]
+  const n = Math.min(10, 255 - owned)
+  const cost = bulkCost(UPGRADES[index], owned, n)
+  copy.run.total = Math.max(copy.run.total, cost)
+  const before = liveGain(copy, cps)
+  if (!buyUpgrade(copy, index, 0, 1)) return -1
+  return liveGain(copy, cps) - before
+}
+
 export function saverTick(save: Save, now: number, cps: number, trialGain: (save: Save, cps: number, kind: 'recipe' | 'upgrade', index: number) => number, seconds = 10): void {
   const wait = Math.max(10, Math.min(20, seconds))
   const budget = horizon(save, cps, wait)
   let best: Item | null = null
   let bestScore = -1
+  let ten = -1
+  let tenScore = -1
+  let tenCost = 0
   for (let i = 0; i < RECIPES.length; i++) {
     const r = RECIPES[i]
     const cost = recipeCost(save.run, i)
     if (r.unlock > save.run.level || recipeOwned(save.run.recipes, i) || cost > budget) continue
-    const gain = cost <= save.run.total ? trialGain(save, cps, 'recipe', i) : liveGain(save, cps) * Math.max(0.2, r.value - 1)
+    const gain = trialGain(save, cps, 'recipe', i)
     const score = Math.max(0, gain) / cost
     if (score > bestScore) {
       bestScore = score
@@ -96,13 +111,29 @@ export function saverTick(save: Save, now: number, cps: number, trialGain: (save
     const u = UPGRADES[i]
     if (u.unlock > save.run.level || save.run.upgrades[i] >= 255) continue
     const cost = upgradeCost(u, save.run.upgrades[i])
-    if (cost > budget) continue
-    const gain = cost <= save.run.total ? trialGain(save, cps, 'upgrade', i) : u.power
-    const score = Math.max(0, gain) / cost
-    if (score > bestScore) {
-      bestScore = score
-      best = { kind: 'upgrade', index: i, cost }
+    if (cost <= budget) {
+      const gain = trialGain(save, cps, 'upgrade', i)
+      const score = Math.max(0, gain) / cost
+      if (score > bestScore) {
+        bestScore = score
+        best = { kind: 'upgrade', index: i, cost }
+      }
     }
+    const room = Math.min(10, 255 - save.run.upgrades[i])
+    if (room < 10) continue
+    const bulk = bulkCost(u, save.run.upgrades[i], 10)
+    if (bulk > budget) continue
+    const score = Math.max(0, trialTen(save, cps, i)) / bulk
+    if (score > tenScore) {
+      tenScore = score
+      ten = i
+      tenCost = bulk
+    }
+  }
+  if (ten >= 0 && tenScore > bestScore) {
+    if (tenCost > save.run.total) return
+    buyUpgrade(save, ten, now, 1)
+    return
   }
   if (!best || best.cost > save.run.total) return
   buyItem(save, best, now)

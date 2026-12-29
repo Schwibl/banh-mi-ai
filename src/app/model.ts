@@ -57,7 +57,7 @@ export function createModel(): AppModel {
     dustX: 0,
     dustY: 0,
     autoAt: 0,
-    levelPlayMs: 0,
+    levelPlayMs: save.meta.levelPlayMs,
     offlineGain,
     offlineAway: offlineGain > 0 ? away : 0
   }

@@ -52,9 +52,13 @@ export function wirePrestige(model: AppModel): void {
       return
     }
     const now = Date.now()
+    const seen = model.save.meta.lastSeen
     const away = offlineAwayMs(model.save, now)
     const gain = applyOffline(model.save, now)
-    if (gain <= 0) return
+    if (gain <= 0) {
+      if (model.save.meta.lastSeen !== seen) persistSave(model.save)
+      return
+    }
     showAway(gain, away)
     persistSave(model.save)
     if (model.screen === 'play') renderShop(model.save.lang, model.save.run)

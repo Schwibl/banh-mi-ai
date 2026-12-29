@@ -60,6 +60,7 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
+  if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }
@@ -73,6 +74,7 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)
   const advanced = tryAdvance(run, now)
+  if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }
@@ -87,6 +89,7 @@ export function applyGolden(save: SaveState, now: number, rand = Math.random): {
   if (rate > save.run.peakBps) save.run.peakBps = rate
   const peak = latchDestruction(save.run, now)
   const advanced = tryAdvance(save.run, now)
+  if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { destruction: peak, won: advanced === 'win' })
   return { effect, result: { advanced, unlocked } }
 }
@@ -106,6 +109,7 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, hit
   if (rate > save.run.peakBps) save.run.peakBps = rate
   const peak = latchDestruction(save.run, now)
   const advanced = tryAdvance(save.run, now)
+  if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
   return { advanced, unlocked }
 }

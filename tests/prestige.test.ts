@@ -31,6 +31,7 @@ describe('prestige and offline', () => {
     expect(weightsFromLifetime(72e6)).toBeGreaterThanOrEqual(10)
     expect(weightsFromLifetime(72e6)).toBeLessThanOrEqual(30)
     expect(weightMult(10)).toBeCloseTo(1.82)
+    expect(weightMult(20)).toBeCloseTo(1.82 + 0.015 * 10)
   })
 
   it('unlocks reboot after a win or from level 6', () => {
@@ -60,7 +61,8 @@ describe('prestige and offline', () => {
     expect(save.meta.weightsTotal).toBe(12)
     expect(save.run.level).toBe(2)
     expect(save.run.total).toBe(450)
-    expect(save.run.upgrades[0]).toBe(1)
+    expect(save.run.upgrades[0]).toBe(4)
+    expect(save.run.upgrades[1]).toBe(2)
     expect(save.run.recipes).toBe(0)
     expect(save.run.keptRecipes).toBe(5)
     expect(save.meta.keptRecipes).toBe(5)
@@ -83,7 +85,7 @@ describe('prestige and offline', () => {
     save.run.autoBps = 100
     save.meta.lastSeen = 1000
     const gain = offlineGain(save, 1000 + 60 * 60 * 1000)
-    expect(gain).toBe(quotaOf(1) * 0.05)
+    expect(gain).toBe(quotaOf(1) * 0.05 * 0.5)
     const earned = save.run.levelEarned
     const life = save.meta.lifetime
     expect(applyOffline(save, 1000 + 60 * 60 * 1000)).toBe(gain)
@@ -104,6 +106,7 @@ describe('prestige and offline', () => {
     const gain = applyOffline(save, 1 + 10 * 60 * 60 * 1000)
     expect(gain).toBe(quotaOf(1) * 0.05)
     expect(save.meta.lifetime).toBe(0)
+    expect(save.meta.offlinePaid).toBe(gain)
   })
 
   it('round trips version 8 meta and still loads a version 7 save', () => {
@@ -116,11 +119,15 @@ describe('prestige and offline', () => {
     save.meta.goldens = 3
     save.meta.won = 1
     save.meta.lastSeen = 1_767_000_000_000
+    save.meta.levelPlayMs = 12345
+    save.meta.offlinePaid = 18
     const loaded = decodeSaveV8(encodeSaveV8(save), false, 50)
     expect(loaded?.meta.lifetime).toBe(123456)
     expect(loaded?.meta.lastSeen).toBe(1_767_000_000_000)
     expect(loaded?.meta.weightsTotal).toBe(7)
     expect(loaded?.meta.perks).toBe(PERK_AUTO)
+    expect(loaded?.meta.levelPlayMs).toBe(12345)
+    expect(loaded?.meta.offlinePaid).toBe(18)
     expect(loaded?.run.weights).toBe(7)
     const legacy = decodeSaveV8(encodeSave(save), false, 80)
     expect(legacy?.hasRun).toBe(true)

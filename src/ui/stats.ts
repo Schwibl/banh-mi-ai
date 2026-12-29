@@ -1,4 +1,4 @@
-import { formatInt, formatTime } from '../game/math'
+import { formatInt, formatPlayTime, formatTime } from '../game/math'
 import type { SaveState } from '../game/state'
 import { rememberOpener } from './dialog'
 import { t, type Lang } from '../i18n'
@@ -29,7 +29,7 @@ export function openStats(save: SaveState): void {
   list.append(
     row(t(lang, 'statLifetime'), formatInt(meta.lifetime, lang)),
     row(t(lang, 'statClicks'), formatInt(meta.clicks, lang)),
-    row(t(lang, 'statPlay'), formatTime(meta.playMs)),
+    row(t(lang, 'statPlay'), formatPlayTime(meta.playMs)),
     row(t(lang, 'statGoldens'), formatInt(meta.goldens, lang)),
     row(t(lang, 'statReboots'), formatInt(meta.reboots, lang)),
     row(t(lang, 'statWeights'), formatInt(meta.weightsTotal, lang)),
