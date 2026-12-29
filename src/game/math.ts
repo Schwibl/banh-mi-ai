@@ -80,3 +80,14 @@ export function formatTime(ms: number): string {
   const ss = s < 10 ? '0' + s : String(s)
   return mm + ':' + ss
 }
+
+export function formatPlayTime(ms: number): string {
+  if (ms < 3600000) return formatTime(ms)
+  const total = Math.max(0, Math.floor(ms / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const s = total % 60
+  const mm = m < 10 ? '0' + m : String(m)
+  const ss = s < 10 ? '0' + s : String(s)
+  return h + ':' + mm + ':' + ss
+}

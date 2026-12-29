@@ -25,7 +25,7 @@ describe('prestige audit fixes', () => {
     expect(save.run.autoBps).toBeGreaterThan(early)
   })
 
-  it('charges 3 percent less for a kept recipe after a reboot', () => {
+  it('charges 30 percent less for a kept recipe after a reboot', () => {
     const save = emptySave(true)
     save.hasRun = true
     save.meta.perks = PERK_RECIPES
@@ -34,8 +34,8 @@ describe('prestige audit fixes', () => {
     rebootRun(save, 1)
     expect(save.run.recipes).toBe(0)
     expect(save.run.keptRecipes).toBe(1)
-    expect(recipeCost(save.run, 0)).toBe(88)
-    save.run.total = 88
+    expect(recipeCost(save.run, 0)).toBe(63)
+    save.run.total = 63
     expect(buyRecipe(save, 0, 2)).not.toBeNull()
     expect(save.run.recipes).toBe(1)
   })
@@ -49,8 +49,8 @@ describe('prestige audit fixes', () => {
     save.meta.lifetime = 20e6
     const raw = 500000 * 0.5 * 3600
     expect(raw).toBeGreaterThan(quotaOf(8))
-    expect(offlineGain(save, 1000 + 3600000)).toBe(quotaOf(8) * 0.05)
-    expect(applyOffline(save, 1000 + 3600000)).toBe(quotaOf(8) * 0.05)
+    expect(offlineGain(save, 1000 + 3600000)).toBe(quotaOf(8) * 0.05 * 0.5)
+    expect(applyOffline(save, 1000 + 3600000)).toBe(quotaOf(8) * 0.05 * 0.5)
     expect(save.meta.lifetime).toBe(20e6)
   })
 
@@ -60,16 +60,16 @@ describe('prestige audit fixes', () => {
     save.run.autoBps = 20
     save.meta.lastSeen = 10_000_000
     expect(applyOffline(save, 9_000_000)).toBe(0)
-    expect(save.meta.lastSeen).toBe(10_000_000)
-    const first = applyOffline(save, 10_000_000 + 3600000)
+    expect(save.meta.lastSeen).toBe(9_000_000)
+    const first = applyOffline(save, 9_000_000 + 3600000)
     expect(first).toBeGreaterThan(0)
-    expect(applyOffline(save, 10_000_000 + 3600000)).toBe(0)
+    expect(applyOffline(save, 9_000_000 + 3600000)).toBe(0)
   })
 
   it('tapers the weight bonus after 10 weights', () => {
     expect(weightMult(10)).toBeCloseTo(1.82)
-    expect(weightMult(15)).toBeCloseTo(1.82 + 0.004 * 5)
-    expect(weightMult(25)).toBeCloseTo(1.82 + 0.004 * 15)
+    expect(weightMult(15)).toBeCloseTo(1.82 + 0.015 * 5)
+    expect(weightMult(25)).toBeCloseTo(1.82 + 0.015 * 15)
     expect(weightMult(25)).toBeLessThan(1 + 0.082 * 25)
   })
 

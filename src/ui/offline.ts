@@ -5,10 +5,12 @@ function awayText(lang: Lang, awayMs: number): string {
   const hours = awayMs / 3600000
   if (hours >= 1) {
     const n = Math.max(1, Math.round(hours))
-    return t(lang, 'offlineHours').split('{n}').join(String(n))
+    const key = n === 1 ? 'offlineHour' : 'offlineHours'
+    return t(lang, key).split('{n}').join(String(n))
   }
   const mins = Math.max(1, Math.round(awayMs / 60000))
-  return t(lang, 'offlineMins').split('{n}').join(String(mins))
+  const key = mins === 1 ? 'offlineMin' : 'offlineMins'
+  return t(lang, key).split('{n}').join(String(mins))
 }
 
 export function openOffline(lang: Lang, gain: number, awayMs: number): void {

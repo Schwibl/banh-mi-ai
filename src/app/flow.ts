@@ -2,7 +2,7 @@ import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
 import { persistSave } from '../game/storage'
 import { finishWin } from '../game/actions'
-import { applyRunPrestige, rebootRun } from '../game/prestige'
+import { applyRunPrestige, pendingWeights, rebootRun } from '../game/prestige'
 import { LEVEL_KEYS } from '../game/levels'
 import { hintFor, levelTitle } from '../i18n'
 import { syncCover } from '../ui/cover'
@@ -50,7 +50,7 @@ function tBrand(lang: AppModel['save']['lang']): string {
 
 export function startNewRun(model: AppModel, name: string): void {
   model.save.name = name
-  if (model.save.meta.won) rebootRun(model.save, Date.now())
+  if (model.save.meta.won && pendingWeights(model.save) >= 1) rebootRun(model.save, Date.now())
   else {
     model.save.run = emptyRun(Date.now())
     applyRunPrestige(model.save, model.save.meta.keptRecipes)
@@ -60,6 +60,7 @@ export function startNewRun(model: AppModel, name: string): void {
   model.chaosCount = 0
   model.lastMonoLevel = 0
   model.levelPlayMs = 0
+  model.save.meta.levelPlayMs = 0
   model.world.deadIds.fill(0)
   resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
@@ -73,6 +74,7 @@ export function startReboot(model: AppModel): number {
   model.lastMonoLevel = model.save.run.level
   model.lastMonoBand = 0
   model.levelPlayMs = 0
+  model.save.meta.levelPlayMs = 0
   model.world.deadIds.fill(0)
   clearNotes()
   resetWorld(model.world, model.save.run.level)

@@ -19,7 +19,7 @@ export type PerkDef = {
 export const PERKS: PerkDef[] = [
   { id: 'perkStarter', bit: PERK_STARTER, cost: 2 },
   { id: 'perkGolden', bit: PERK_GOLDEN, cost: 3 },
-  { id: 'perkRecipes', bit: PERK_RECIPES, cost: 6 },
+  { id: 'perkRecipes', bit: PERK_RECIPES, cost: 3 },
   { id: 'perkAuto', bit: PERK_AUTO, cost: 4 },
   { id: 'perkHeadstart', bit: PERK_HEADSTART, cost: 3 },
   { id: 'perkOffline', bit: PERK_OFFLINE, cost: 2 }
@@ -51,7 +51,7 @@ export function canReboot(save: SaveState): boolean {
 export function weightMult(weights: number): number {
   const n = Math.max(0, weights)
   if (n <= 10) return 1 + 0.082 * n
-  return 1.82 + 0.004 * (n - 10)
+  return 1.82 + 0.015 * (n - 10)
 }
 
 export function buyPerk(save: SaveState, bit: number): boolean {
@@ -72,14 +72,16 @@ export function buyPerk(save: SaveState, bit: number): boolean {
 
 export function grantStarter(run: SaveState['run']): void {
   if (!hasPerk(run.perks, PERK_STARTER) || run.level < 2) return
-  run.upgrades[0] = Math.max(run.upgrades[0], 1)
-  run.upgrades[1] = Math.max(run.upgrades[1], 1)
+  run.upgrades[0] = Math.max(run.upgrades[0], 4)
+  run.upgrades[1] = Math.max(run.upgrades[1], 2)
 }
 
 export function applyRunPrestige(save: SaveState, keptRecipes: number): void {
   const run = save.run
   run.weights = save.meta.weightsTotal
   run.perks = save.meta.perks
+  save.meta.offlinePaid = 0
+  save.meta.levelPlayMs = 0
   if (hasPerk(run.perks, PERK_HEADSTART)) {
     run.level = 2
     run.total += quotaOf(1)
@@ -97,7 +99,7 @@ export function snapshotPrestige(save: SaveState): void {
 }
 
 export function rebootRun(save: SaveState, now: number): number {
-  if (pendingWeights(save) < 1 && !save.meta.won) return 0
+  if (pendingWeights(save) < 1) return 0
   snapshotPrestige(save)
   const gained = pendingWeights(save)
   save.meta.weights += gained

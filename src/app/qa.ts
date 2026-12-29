@@ -65,7 +65,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
     fillStats: () => {
       model.save.meta.lifetime = 12400000
       model.save.meta.clicks = 1840
-      model.save.meta.playMs = 412000
+      model.save.meta.playMs = 3723000
       model.save.meta.goldens = 3
       model.save.meta.reboots = 1
       model.save.meta.weights = 4

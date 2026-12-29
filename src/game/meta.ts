@@ -13,6 +13,8 @@ export type MetaState = {
   won: number
   keptRecipes: number
   pendingWeights: number
+  levelPlayMs: number
+  offlinePaid: number
 }
 
 export function emptyMeta(): MetaState {
@@ -30,7 +32,9 @@ export function emptyMeta(): MetaState {
     lastSeen: 0,
     won: 0,
     keptRecipes: 0,
-    pendingWeights: 0
+    pendingWeights: 0,
+    levelPlayMs: 0,
+    offlinePaid: 0
   }
 }
 
@@ -49,7 +53,9 @@ export function cloneMeta(meta: MetaState): MetaState {
     lastSeen: meta.lastSeen,
     won: meta.won,
     keptRecipes: meta.keptRecipes,
-    pendingWeights: meta.pendingWeights
+    pendingWeights: meta.pendingWeights,
+    levelPlayMs: meta.levelPlayMs,
+    offlinePaid: meta.offlinePaid
   }
 }
 
@@ -57,7 +63,7 @@ export function validMeta(meta: MetaState): boolean {
   const nums = [
     meta.lifetime, meta.clicks, meta.playMs, meta.goldens, meta.reboots,
     meta.weights, meta.weightsTotal, meta.perks, meta.bestRunMs, meta.fastestLevelMs, meta.lastSeen,
-    meta.keptRecipes, meta.pendingWeights
+    meta.keptRecipes, meta.pendingWeights, meta.levelPlayMs, meta.offlinePaid
   ]
   for (const n of nums) {
     if (!Number.isFinite(n) || n < 0) return false
@@ -65,6 +71,7 @@ export function validMeta(meta: MetaState): boolean {
   if (!Number.isInteger(meta.perks) || meta.perks > 63) return false
   if (!Number.isInteger(meta.keptRecipes) || meta.keptRecipes >= (1 << 26)) return false
   if (!Number.isInteger(meta.pendingWeights)) return false
+  if (!Number.isInteger(meta.levelPlayMs)) return false
   if (meta.won !== 0 && meta.won !== 1) return false
   if (meta.weights > meta.weightsTotal) return false
   return true

@@ -68,6 +68,7 @@ export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', 
   if (advanced === 'next' || advanced === 'win') {
     noteLevel(model.save, model.levelPlayMs)
     model.levelPlayMs = 0
+    model.save.meta.levelPlayMs = 0
   }
   if (advanced === 'next') beginAdvance(model)
   if (advanced === 'win') completeWin(model)
