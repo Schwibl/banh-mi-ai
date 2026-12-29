@@ -1,4 +1,4 @@
-import { applyChaos, applyClick, buyUpgrade } from '../game/actions'
+import { applyChaos, applyClick } from '../game/actions'
 import { completeWin, persistWorld, syncChrome } from './flow'
 import { t } from '../i18n'
 import { hitWorld, hoverWorld, nearestLive } from '../game/hit'
@@ -9,6 +9,7 @@ import { replenish } from '../game/replenish'
 import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
 import { showMono, showRealize, showToast } from '../ui/notify'
+import { clickPayout } from '../game/stats'
 import { fireBurst, type PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
@@ -24,10 +25,11 @@ export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void
     return
   }
   const kind = model.world.kind[idx]
-  const resultHit = damageAt(model.world, idx, model.save.run.clickPower)
+  const pay = clickPayout(model.save.run)
+  const resultHit = damageAt(model.world, idx, pay)
   if (!resultHit.hit) return
   const result = applyClick(model.save, performance.now(), model.chaosCount, resultHit.points, resultHit.baked)
-  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind)
+  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind)
   replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
@@ -37,19 +39,20 @@ export function bakeCenter(model: AppModel, fx: PlayFx): void {
   const hoverLive = hover >= 0 && (model.world.state[hover] === 0 || model.world.state[hover] === 1)
   const idx = hoverLive ? hover : nearestLive(model.world, fx.view.cssW, fx.view.cssH)
   if (idx < 0) return
-  const hit = damageAt(model.world, idx, model.save.run.clickPower)
+  const pay = clickPayout(model.save.run)
+  const hit = damageAt(model.world, idx, pay)
   if (!hit.hit) return
   if (model.world.state[idx] > 1) model.world.hover = -1
   const p = worldToScreen(model.world, hit.x, hit.y, fx.view.cssW, fx.view.cssH)
   const result = applyClick(model.save, performance.now(), model.chaosCount, hit.points, hit.baked)
-  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, p.x, p.y, false, hit.baked, hit.enemy, hit.kind)
+  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay, model.save.run.level, fx, p.x, p.y, false, hit.baked, hit.enemy, hit.kind)
   replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
 
 export function chaosBurst(model: AppModel, fx: PlayFx): void {
   const world = screenToWorld(model.world, fx.view.cssW / 2, fx.view.cssH / 2, fx.view.cssW, fx.view.cssH)
-  const hits = chaosHit(model.world, world.x, world.y, Math.max(model.world.camW, model.world.camH) * 0.28, model.save.run.clickPower)
+  const hits = chaosHit(model.world, world.x, world.y, Math.max(model.world.camW, model.world.camH) * 0.28, clickPayout(model.save.run))
   const baked = hits.filter((h) => h.baked).length
   const result = applyChaos(model.save, performance.now(), model.chaosCount + 1, hits.length, baked)
   if (!result) return
@@ -57,15 +60,6 @@ export function chaosBurst(model: AppModel, fx: PlayFx): void {
   fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, model.save.run.clickPower, model.save.run.level, fx, fx.view.cssW / 2, fx.view.cssH / 2, true, true, false, 0)
   replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
-}
-
-export function purchase(model: AppModel, index: number, fx: PlayFx): void {
-  const unlocked = buyUpgrade(model.save, index, performance.now())
-  if (!unlocked) return
-  for (const id of unlocked) showToast(model.save.lang, id)
-  renderShop(model.save.lang, model.save.run)
-  persistWorld(model)
-  void fx
 }
 
 export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', unlocked: string[]): void {

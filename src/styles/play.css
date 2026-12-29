@@ -108,11 +108,12 @@
   padding: 14px 12px;
   background: var(--color-surface-default);
   align-content: center;
+  min-height: 44px;
 }
 .upgrade:hover { background: #FFF8EC; transform: translateY(-2px); box-shadow: 0 5px 0 var(--color-border-default); }
 .upgrade[aria-disabled="true"] { background: var(--color-bg-page); }
 .up-icon {
-  grid-row: 1 / 6;
+  grid-row: 1 / 7;
   width: 54px;
   height: 54px;
   align-self: center;

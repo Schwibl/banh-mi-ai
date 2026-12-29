@@ -17,7 +17,10 @@ import { preloadVfx } from '../vfx/preload'
 import { clearStickers, createStickers } from '../vfx/stickers'
 import { continueRun, persistWorld, showScreen, startNewRun, syncChrome } from './flow'
 import { createModel } from './model'
-import { bakeCenter, chaosBurst, clickAt, hoverAt, pointerCss, purchase, type PlayFx } from './play'
+import { bakeCenter, chaosBurst, clickAt, hoverAt, pointerCss, type PlayFx } from './play'
+import { tapGolden } from './play-golden'
+import { changeBuyMode, purchase, purchaseRecipe } from './play-shop'
+import { installQa } from './qa'
 import { bootWorld, resetFx, tickPlay } from './play-tick'
 
 export function boot(): void {
@@ -54,6 +57,7 @@ export function boot(): void {
   bootWorld(model)
   if (model.save.migrated) model.save.migrated = false
   wire(model, fx)
+  installQa(model, fx)
   showScreen(model, 'title')
   const loop = (now: number) => {
     const dt = Math.min(50, now - model.lastNow)
@@ -138,9 +142,24 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   document.getElementById('bake')?.addEventListener('click', () => bakeCenter(model, fx))
   document.getElementById('chaos')?.addEventListener('click', () => chaosBurst(model, fx))
   document.getElementById('shop')?.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('[data-upgrade]') as HTMLElement | null
+    const node = e.target as HTMLElement
+    const buy = node.closest('[data-buy]') as HTMLElement | null
+    if (buy) {
+      changeBuyMode(model, Number(buy.dataset.buy))
+      return
+    }
+    const recipe = node.closest('[data-recipe]') as HTMLElement | null
+    if (recipe) {
+      purchaseRecipe(model, Number(recipe.dataset.recipe), fx)
+      return
+    }
+    const btn = node.closest('[data-upgrade]') as HTMLElement | null
     if (!btn) return
     purchase(model, Number(btn.dataset.upgrade), fx)
+  })
+  document.getElementById('goldenBanh')?.addEventListener('click', (e) => {
+    e.stopPropagation()
+    tapGolden(model, fx)
   })
 }
 

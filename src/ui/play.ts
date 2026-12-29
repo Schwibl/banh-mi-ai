@@ -1,6 +1,8 @@
 import { breadIcon } from '../art/cover'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
+import { mountGolden } from './golden'
+import { buildShopChrome } from './shop-head'
 
 export function buildPlay(main: HTMLElement): void {
   const sec = el('section')
@@ -85,6 +87,7 @@ export function buildPlay(main: HTMLElement): void {
   toastHost.id = 'toastHost'
   stack.append(realize, mono, toastHost)
   scene.append(canvas, fx, stack)
+  mountGolden(scene)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
@@ -101,6 +104,7 @@ export function buildPlay(main: HTMLElement): void {
   col.append(scene, tools)
   const shop = el('aside', 'shop')
   shop.id = 'shop'
+  buildShopChrome(shop)
   shop.append(shopGroup('click', 'clickTitle', 'clickShop'), shopGroup('auto', 'autoTitle', 'autoShop'))
   grid.append(col, shop)
   sec.append(hud, grid)

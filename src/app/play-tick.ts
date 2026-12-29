@@ -14,11 +14,13 @@ import { realizeActive, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups } from '../vfx/popups'
 import { stepStickers } from '../vfx/stickers'
 import { afterAction, enemyWord, speak } from './play'
+import { tickGolden } from './play-golden'
 import type { PlayFx } from './play-fx'
 import type { AppModel } from './model'
 
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
+  tickGolden(model, dt)
   const result = applyTick(model.save, now, dt, model.chaosCount)
   if (result.advanced === 'next' || result.advanced === 'win') afterAction(model, result.advanced, result.unlocked)
   else for (const id of result.unlocked) showToast(model.save.lang, id)

@@ -1,3 +1,4 @@
+import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
 import { persistSave } from '../game/storage'
 import { finishWin } from '../game/actions'
@@ -46,6 +47,7 @@ function tBrand(lang: AppModel['save']['lang']): string {
 export function startNewRun(model: AppModel, name: string): void {
   model.save.name = name
   model.save.run = emptyRun(Date.now())
+  scheduleGolden(model.save.run)
   model.save.hasRun = true
   model.chaosCount = 0
   model.lastMonoLevel = 0
