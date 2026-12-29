@@ -1,4 +1,4 @@
-export const MAP1_W = 6400
+export const MAP1_W = 8200
 export const MAP1_H = 4000
 export const MAP1_OX = 2480
 export const MAP1_OY = 1550
@@ -17,7 +17,9 @@ export const MAP1_ROAD_UP = MAP1_OY + 488
 export const MAP1_ROAD_DN = MAP1_OY + 642
 export const MAP1_RIVER_X0 = 4120
 export const MAP1_RIVER_X1 = 4700
-export const MAP1_SEA_X0 = 5380
+export const MAP1_SEA_X0 = 7500
+export const MAP1_SAND_X0 = 7320
+export const MAP1_EAST_X0 = 4740
 
 export function map1X(x: number): number {
   return x + MAP1_OX
@@ -29,8 +31,15 @@ export function map1Y(y: number): number {
 
 export function map1River(x: number, y: number): boolean {
   if (y < 40 || y > 3960) return false
-  if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return true
+  if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return !map1Bridge(y)
   if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20) return true
+  return false
+}
+
+export function map1Bridge(y: number): boolean {
+  if (y >= 1938 && y <= 2000) return true
+  if (y >= 1410 && y <= 1500) return true
+  if (y >= 2510 && y <= 2600) return true
   return false
 }
 

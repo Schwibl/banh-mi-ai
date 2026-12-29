@@ -41,12 +41,34 @@ export function bodyGap(w: World, x: number, y: number): number {
   return best
 }
 
+export function bodySpan(w: World): number {
+  return w.mapId === 1 ? 40 : 24
+}
+
 export function nearBody(w: World, x: number, y: number): boolean {
-  const gap = w.mapId === 1 ? 30 : 10
+  const gap = bodySpan(w)
   return bodyGap(w, x, y) < gap * gap
+}
+
+export function remainCap(level: number): number {
+  return 10 + level * 6
 }
 
 export function fallenSlot(w: World, k: number): number {
   if (w.fallenN < MAX_FALLEN) return k
   return (w.fallenHead + k) % MAX_FALLEN
+}
+
+export function dropOldestFallen(w: World): void {
+  if (w.fallenN <= 0) return
+  if (w.fallenN < MAX_FALLEN) {
+    for (let k = 1; k < w.fallenN; k++) {
+      w.fallenKind[k - 1] = w.fallenKind[k]
+      w.fallenFace[k - 1] = w.fallenFace[k]
+      w.fallenSeed[k - 1] = w.fallenSeed[k]
+      w.fallenX[k - 1] = w.fallenX[k]
+      w.fallenY[k - 1] = w.fallenY[k]
+    }
+  }
+  w.fallenN--
 }

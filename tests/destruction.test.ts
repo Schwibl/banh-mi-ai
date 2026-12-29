@@ -4,6 +4,7 @@ import { resetWorld } from '../src/game/spawn'
 import { damageAt } from '../src/game/combat'
 import { applyCam } from '../src/game/camera'
 import { ST_DEAD, ST_LIVE } from '../src/game/kinds'
+import { remainCap } from '../src/game/fallen'
 
 describe('per entity destruction', () => {
   it('turns a clicked live target into persistent aftermath', () => {
@@ -16,5 +17,11 @@ describe('per entity destruction', () => {
     while (w.hp[i] > 0) damageAt(w, i, 1)
     expect(w.state[i] === 2 || w.state[i] === ST_DEAD).toBe(true)
     expect(w.baked).toBeGreaterThan(0)
+  })
+
+  it('keeps more ruins as the level rises', () => {
+    expect(remainCap(2)).toBeGreaterThan(12)
+    expect(remainCap(6)).toBeGreaterThan(remainCap(3))
+    expect(remainCap(10)).toBeGreaterThan(remainCap(6))
   })
 })

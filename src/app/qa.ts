@@ -20,6 +20,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       grant: (n: number) => void
       jump: (level: number) => void
       level: () => number
+      cam: () => { x: number; y: number; w: number; h: number; fit: number; map: number; level: number }
       popup: (text: string, wrap?: boolean, x?: number, y?: number) => void
       goldenPopup: (effect?: number) => void
       clearPopups: () => void
@@ -47,6 +48,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       replenish(model.world, true)
     },
     level: () => model.save.run.level,
+      cam: () => ({ x: model.world.camX, y: model.world.camY, w: model.world.camW, h: model.world.camH, fit: model.world.fit, map: model.world.mapId, level: model.world.level, cover: model.cam.cover, outX: model.cam.outX, outY: model.cam.outY, outW: model.cam.outW, outH: model.cam.outH, outFit: model.cam.outFit, u: model.cam.dur ? model.cam.t / model.cam.dur : 1 }),
     popup: (text: string, wrap = false, x = fx.view.cssW - 8, y = 40) => {
       spawnPopup(fx.popups, text, x, y, fx.view.cssW, fx.view.cssH, 0, 0, wrap)
     },

@@ -1,5 +1,6 @@
 import { getMapImage, loadMapImage } from './maps'
 import { camScale, worldToScreen } from '../game/camera'
+import { mapPad, mapPadX } from '../game/maps'
 import { isFood, isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
 import { isFallenKind } from '../game/fallen'
 import type { World } from '../game/world'
@@ -44,7 +45,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   if (p.x < -80 || p.y < -80 || p.x > cssW + 80 || p.y > cssH + 80) return
   const kind = w.kind[i]
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
-  const floor = dead ? 0.16 : w.level >= 4 ? 0.2 : 0.34
+  const floor = dead ? (w.level >= 6 ? 0.46 : w.level >= 4 ? 0.38 : 0.28) : w.level >= 4 ? 0.2 : 0.34
   const scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
   ctx.save()
   ctx.translate(p.x, p.y)
@@ -142,16 +143,18 @@ function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void 
 }
 
 function drawMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, s: number, ox: number, oy: number): void {
+  const pad = mapPad(w.mapId)
+  const padX = mapPadX(w.mapId)
   const iw = img.naturalWidth || img.width
   const ih = img.naturalHeight || img.height
   const cssW = ox * 2 + w.camW * s
   const cssH = oy * 2 + w.camH * s
-  const x0 = Math.max(0, w.camX + (0 - ox) / s)
-  const y0 = Math.max(0, w.camY + (0 - oy) / s)
-  const x1 = Math.min(iw, w.camX + (cssW - ox) / s)
-  const y1 = Math.min(ih, w.camY + (cssH - oy) / s)
+  const x0 = Math.max(-padX, w.camX + (0 - ox) / s)
+  const y0 = Math.max(-pad, w.camY + (0 - oy) / s)
+  const x1 = Math.min(iw - padX, w.camX + (cssW - ox) / s)
+  const y1 = Math.min(ih - pad, w.camY + (cssH - oy) / s)
   if (x1 <= x0 || y1 <= y0) return
-  ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
+  ctx.drawImage(img, x0 + padX, y0 + pad, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
 }
 
 export function paintCover(ctx: CanvasRenderingContext2D, cssW: number, cssH: number, cover: number, swap: boolean): void {

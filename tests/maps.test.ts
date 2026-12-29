@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createWorld } from '../src/game/world'
 import { resetWorld, revealLevel } from '../src/game/spawn'
-import { applyCam, camScale } from '../src/game/camera'
+import { applyCam, camScale, worldToScreen } from '../src/game/camera'
 import { replenish } from '../src/game/replenish'
-import { camArea, camOf, isSwap, mapOf } from '../src/game/maps'
-import { MAP1_RIVER_X0, MAP1_SEA_X0, MAP1_STAND_X, MAP1_STAND_Y } from '../src/game/map1'
+import { camArea, camOf, isSwap, mapOf, mapPad, mapPadX, WORLD_H, WORLD_W } from '../src/game/maps'
+import { settledCam } from '../src/game/cam-fit'
+import { swapEnds, swapMarkPx } from '../src/game/cam-swap'
+import { MARKS } from '../src/engine/labels'
+import { MAP1_EAST_X0, MAP1_RIVER_X0, MAP1_SAND_X0, MAP1_SEA_X0, MAP1_STAND_X, MAP1_STAND_Y, MAP1_W, map1River } from '../src/game/map1'
 import { K_STAND } from '../src/game/kinds'
 import { damageAt } from '../src/game/combat'
 import { ST_DEAD, ST_LIVE } from '../src/game/kinds'
@@ -38,14 +41,86 @@ describe('nested map continuity', () => {
     expect(isSwap(4, 5)).toBe(true)
   })
 
-  it('widens the visible world by at least 2x on every same map step', () => {
-    for (let level = 2; level <= 10; level++) {
-      if (mapOf(level) !== mapOf(level - 1)) continue
-      const prev = camOf(level - 1)
-      const next = camOf(level)
-      expect(next.w / prev.w, 'L' + (level - 1) + ' to L' + level + ' width').toBeGreaterThanOrEqual(2)
-      const areaMin = mapOf(level) === 1 ? 2.5 : 2
-      expect(camArea(level) / camArea(level - 1), 'L' + (level - 1) + ' to L' + level + ' area').toBeGreaterThanOrEqual(areaMin)
+  it('widens the live camera scale by at least 2x on every same map step', () => {
+    const landscapes = [[884, 471], [1044, 651], [1204, 831], [1280, 720], [1440, 900], [1920, 1080]] as const
+    for (const [cssW, cssH] of landscapes) {
+      for (let level = 2; level <= 10; level++) {
+        if (mapOf(level) !== mapOf(level - 1)) continue
+        const prev = createWorld(false, true)
+        resetWorld(prev, level - 1)
+        applyCam(prev, level - 1, 0, cssW, cssH)
+        const next = createWorld(false, true)
+        resetWorld(next, level)
+        applyCam(next, level, 0, cssW, cssH)
+        const zoom = camScale(prev, cssW, cssH) / camScale(next, cssW, cssH)
+        expect(zoom, 'L' + (level - 1) + ' to L' + level + ' ' + cssW + 'x' + cssH).toBeGreaterThanOrEqual(2)
+        const areaMin = mapOf(level) === 1 ? 2.5 : 2
+        expect(camArea(level) / camArea(level - 1), 'L' + (level - 1) + ' to L' + level + ' area').toBeGreaterThanOrEqual(areaMin)
+      }
+    }
+  })
+
+  it('frames Earth and the Moon together on a narrow L7 canvas', () => {
+    const cam = settledCam(7, 390, 844)
+    expect(cam.x).toBeLessThan(820)
+    expect(cam.x + cam.w).toBeGreaterThan(1140 + 65)
+    expect(cam.y).toBeLessThan(270 - 65)
+    expect(cam.y + cam.h).toBeGreaterThan(440)
+    expect(cam.w / cam.h).toBeCloseTo(390 / 844, 3)
+  })
+
+  it('keeps the Moon fully inside the desktop L7 view', () => {
+    const views = [[884, 471], [1044, 651], [1204, 831]] as const
+    for (const [cssW, cssH] of views) {
+      const w = createWorld(false, true)
+      resetWorld(w, 7)
+      applyCam(w, 7, 0, cssW, cssH)
+      const moon = worldToScreen(w, 1140, 270, cssW, cssH)
+      const radius = 65 * moon.s
+      expect(moon.x - radius, cssW + ' moon left').toBeGreaterThan(4)
+      expect(moon.x + radius, cssW + ' moon right').toBeLessThan(cssW - 4)
+      expect(moon.y - radius, cssW + ' moon top').toBeGreaterThan(4)
+      expect(moon.y + radius, cssW + ' moon bottom').toBeLessThan(cssH - 4)
+    }
+  })
+
+  it('matches phone L8 and L10 cameras to the canvas aspect', () => {
+    for (const [cssW, cssH] of [[342, 400], [364, 426]] as const) {
+      for (const level of [8, 10]) {
+        const cam = settledCam(level, cssW, cssH)
+        expect(cam.w / cam.h).toBeCloseTo(cssW / cssH, 3)
+      }
+    }
+  })
+
+  it('places LAOS west of Hanoi on the Laos side of the border', () => {
+    const laos = MARKS.find((mark) => mark.en === 'LAOS')
+    const hanoi = MARKS.find((mark) => mark.en === 'HANOI')
+    expect(laos?.x).toBeGreaterThan(660)
+    expect(laos?.x).toBeLessThan(680)
+    expect(laos?.y).toBeGreaterThan(505)
+    expect(laos?.y).toBeLessThan(525)
+    expect(laos!.x).toBeLessThan(hanoi!.x - 40)
+  })
+
+  it('zooms out on both sides of every map swap', () => {
+    for (const [cssW, cssH] of [[342, 400], [364, 426], [884, 471], [1044, 651], [1204, 831]] as const) {
+      for (const [fromLevel, toLevel] of [[4, 5], [6, 7], [8, 9]] as const) {
+        const ends = swapEnds(fromLevel, toLevel, cssW, cssH)
+        expect(ends.wide.w, 'L' + fromLevel + ' wide ' + cssW).toBeGreaterThan(ends.from.w * 1.4)
+        const marks = swapMarkPx(fromLevel, cssW, cssH)
+        expect(marks.inn / Math.max(1, marks.out), 'L' + fromLevel + ' match ' + cssW).toBeGreaterThan(0.92)
+        expect(marks.inn / Math.max(1, marks.out), 'L' + fromLevel + ' match ' + cssW).toBeLessThan(1.08)
+        const mapId = mapOf(fromLevel)
+        const padX = mapPadX(mapId)
+        const pad = mapPad(mapId)
+        const right = mapId === 1 ? MAP1_W + padX : WORLD_W + padX
+        const bottom = mapId === 1 ? 4000 + pad : WORLD_H + pad
+        expect(ends.wide.x, 'L' + fromLevel + ' wide left ' + cssW).toBeGreaterThanOrEqual(-padX - 1)
+        expect(ends.wide.y, 'L' + fromLevel + ' wide top ' + cssW).toBeGreaterThanOrEqual(-pad - 1)
+        expect(ends.wide.x + ends.wide.w, 'L' + fromLevel + ' wide right ' + cssW).toBeLessThanOrEqual(right + 1)
+        expect(ends.wide.y + ends.wide.h, 'L' + fromLevel + ' wide bottom ' + cssW).toBeLessThanOrEqual(bottom + 1)
+      }
     }
   })
 
@@ -53,6 +128,18 @@ describe('nested map continuity', () => {
     const cam = camOf(4)
     expect(cam.x).toBeLessThan(MAP1_RIVER_X0)
     expect(cam.x + cam.w).toBeGreaterThan(MAP1_SEA_X0)
+    expect(map1River(5200, 1800)).toBe(false)
+    expect(map1River(MAP1_SEA_X0 + 40, 1800)).toBe(true)
+    expect(map1River(4410, 1968)).toBe(false)
+    expect(MAP1_SAND_X0).toBeGreaterThan(MAP1_EAST_X0)
+    const beach = MARKS.find((mark) => mark.en === 'MY KHE BEACH')
+    const sontra = MARKS.find((mark) => mark.en === 'SƠN TRÀ')
+    expect(beach?.x).toBeGreaterThan(MAP1_SAND_X0)
+    expect(beach?.x).toBeLessThan(MAP1_SEA_X0)
+    expect(sontra?.x).toBeGreaterThan(MAP1_EAST_X0)
+    expect(sontra?.ru).toBe('ШОНЧА')
+    const l3 = camOf(3)
+    expect(l3.x + l3.w).toBeLessThan(MAP1_EAST_X0)
     const l4 = boot(4)
     const cover = Math.max(350 / l4.camW, 219 / l4.camH)
     expect(camScale(l4, 350, 219)).toBeCloseTo(cover)
