@@ -1,6 +1,7 @@
 import { formatInt } from '../game/math'
 import { nextMilestone } from '../game/milestones'
 import type { RunState } from '../game/state'
+import { shownPower } from '../game/stats'
 import { bulkCost, buyCount, UPGRADES } from '../game/upgrades'
 import { t, type Lang } from '../i18n'
 
@@ -17,6 +18,17 @@ export function mileText(lang: Lang, owned: number): string {
   const next = nextMilestone(owned)
   if (!next) return t(lang, 'mileHit')
   return t(lang, 'mileNext').split('{n}').join(String(next))
+}
+
+function effectText(lang: Lang, run: RunState, index: number): string {
+  const u = UPGRADES[index]
+  return '+' + formatInt(shownPower(run, index), lang) + ' ' + t(lang, u.kind === 'click' ? 'perClick' : 'perSec')
+}
+
+function priceText(lang: Lang, run: RunState, info: { n: number; cost: number; afford: boolean }): string {
+  const label = t(lang, info.afford ? 'buy' : 'need') + ' ' + formatInt(info.cost, lang)
+  if (run.buyMode === 2 && info.n > 0) return t(lang, 'buyMaxN').split('{n}').join(String(info.n)) + ' ' + formatInt(info.cost, lang)
+  return label
 }
 
 export function makeCard(lang: Lang, run: RunState, index: number): HTMLButtonElement {
@@ -45,7 +57,7 @@ export function makeCard(lang: Lang, run: RunState, index: number): HTMLButtonEl
   sub.textContent = t(lang, u.id + 's')
   const effect = document.createElement('span')
   effect.className = 'up-effect'
-  effect.textContent = '+' + formatInt(u.power, lang) + ' ' + t(lang, u.kind === 'click' ? 'perClick' : 'perSec')
+  effect.textContent = effectText(lang, run, index)
   const mile = document.createElement('span')
   mile.className = 'up-mile'
   mile.textContent = mileText(lang, run.upgrades[index])
@@ -55,7 +67,7 @@ export function makeCard(lang: Lang, run: RunState, index: number): HTMLButtonEl
   lv.textContent = t(lang, 'level') + ' ' + run.upgrades[index]
   const price = document.createElement('span')
   price.className = 'cost'
-  price.textContent = t(lang, priceInfo.afford ? 'buy' : 'need') + ' ' + formatInt(priceInfo.cost, lang)
+  price.textContent = priceText(lang, run, priceInfo)
   buy.append(lv, price)
   btn.append(iconWrap, name, sub, effect, mile, buy)
   return btn
@@ -69,7 +81,7 @@ export function refreshCard(btn: HTMLButtonElement, lang: Lang, run: RunState): 
   const disabled = String(!priceInfo.afford)
   if (btn.getAttribute('aria-disabled') !== disabled) btn.setAttribute('aria-disabled', disabled)
   const price = btn.querySelector('.cost')
-  const text = t(lang, priceInfo.afford ? 'buy' : 'need') + ' ' + formatInt(priceInfo.cost, lang)
+  const text = priceText(lang, run, priceInfo)
   if (price && price.textContent !== text) price.textContent = text
   const lv = btn.querySelector('.up-buy span')
   const lvText = t(lang, 'level') + ' ' + run.upgrades[i]
@@ -77,4 +89,7 @@ export function refreshCard(btn: HTMLButtonElement, lang: Lang, run: RunState): 
   const mile = btn.querySelector('.up-mile')
   const mileNow = mileText(lang, run.upgrades[i])
   if (mile && mile.textContent !== mileNow) mile.textContent = mileNow
+  const effect = btn.querySelector('.up-effect')
+  const fx = effectText(lang, run, i)
+  if (effect && effect.textContent !== fx) effect.textContent = fx
 }

@@ -34,8 +34,20 @@ export function destructionRatio(level: number, rate: number, target: number): n
   return 0
 }
 
+function compactNum(n: number, suffix: string, ru: boolean): string {
+  const digits = Math.abs(n) >= 100 ? 0 : 1
+  const text = new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(n)
+  return text + suffix
+}
+
 export function formatInt(n: number, lang: string): string {
-  return new Intl.NumberFormat(lang === 'ru' ? 'ru' : 'en', { maximumFractionDigits: 0 }).format(Math.floor(n))
+  const v = Math.floor(n)
+  const abs = Math.abs(v)
+  const ru = lang === 'ru'
+  if (abs >= 1e9) return compactNum(v / 1e9, ru ? ' млрд' : 'B', ru)
+  if (abs >= 1e6) return compactNum(v / 1e6, ru ? ' млн' : 'M', ru)
+  if (abs >= 1e4) return compactNum(v / 1e3, ru ? ' тыс.' : 'K', ru)
+  return new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: 0 }).format(v)
 }
 
 export function formatTime(ms: number): string {

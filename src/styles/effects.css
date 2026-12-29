@@ -17,7 +17,9 @@
   left: 0;
   top: 0;
   translate: -50% -50%;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: min(260px, calc(100% - 20px));
+  text-align: center;
   font-family: var(--font-family-comic);
   font-weight: 700;
   font-size: 38px;
@@ -31,7 +33,7 @@
   border: 3px solid #4A3728;
   box-shadow: 0 4px 0 #4A3728;
 }
-.popup span { display: inline-block; white-space: pre; color: var(--c); text-shadow: 0 1px 0 #fff; }
+.popup span { display: inline-block; white-space: pre-wrap; color: var(--c); text-shadow: 0 1px 0 #fff; }
 .note-stack {
   position: absolute;
   left: 50%;

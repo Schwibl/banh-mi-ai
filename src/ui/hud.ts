@@ -25,12 +25,22 @@ export function renderHud(lang: Lang, run: RunState, now: number, bakedPct: numb
   const quotaBar = document.getElementById('quotaBar')
   const levelOf = document.getElementById('levelOf')
   const baked = document.getElementById('bakedPct')
+  const boost = document.getElementById('boostChip')
   if (total) total.textContent = formatInt(run.total, lang)
   if (rateEl) rateEl.textContent = formatInt(rate, lang) + ' ' + t(lang, 'perSec')
   if (targetEl) targetEl.textContent = t(lang, 'target') + ': ' + formatInt(target, lang) + t(lang, 'rate')
   if (quotaEl) quotaEl.textContent = t(lang, 'quota') + ': ' + formatInt(run.levelEarned, lang) + ' / ' + formatInt(quota, lang)
   if (levelOf) levelOf.textContent = levelLabel(lang, run.level)
   if (baked) baked.textContent = t(lang, 'banhmified') + ': ' + Math.round(bakedPct) + '%'
+  if (boost) {
+    if (run.frenzyLeft > 0) {
+      boost.hidden = false
+      boost.textContent = t(lang, 'boostFrenzy').split('{n}').join(String(Math.ceil(run.frenzyLeft / 1000)))
+    } else if (run.stormLeft > 0) {
+      boost.hidden = false
+      boost.textContent = t(lang, 'boostStorm').split('{n}').join(String(Math.ceil(run.stormLeft / 1000)))
+    } else boost.hidden = true
+  }
   if (fill) fill.style.transform = 'scaleX(' + shownRate + ')'
   if (quotaFill) quotaFill.style.transform = 'scaleX(' + shownQuota + ')'
   if (bar) {
@@ -41,4 +51,14 @@ export function renderHud(lang: Lang, run: RunState, now: number, bakedPct: numb
     quotaBar.setAttribute('aria-valuenow', String(Math.round(shownQuota * 100)))
     quotaBar.setAttribute('aria-label', t(lang, 'quotaProgress'))
   }
+}
+
+export function syncSlowHint(lang: Lang, run: RunState): void {
+  const hint = document.getElementById('slowHint')
+  if (!hint) return
+  let owned = 0
+  for (let i = 0; i < run.upgrades.length; i++) owned += run.upgrades[i]
+  const show = run.level === 1 && run.elapsedMs >= 25000 && owned === 0
+  hint.hidden = !show
+  if (show) hint.textContent = t(lang, 'slowHint')
 }

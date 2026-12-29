@@ -30,7 +30,10 @@ export function buildPlay(main: HTMLElement): void {
   target.id = 'target'
   const baked = el('span', 'mono')
   baked.id = 'bakedPct'
-  top.append(levelLab, rate, target, baked)
+  const boost = el('span', 'boost-chip')
+  boost.id = 'boostChip'
+  boost.hidden = true
+  top.append(levelLab, rate, target, baked, boost)
   const bar = el('div', 'progress')
   bar.id = 'progress'
   bar.setAttribute('role', 'progressbar')
@@ -88,6 +91,10 @@ export function buildPlay(main: HTMLElement): void {
   stack.append(realize, mono, toastHost)
   scene.append(canvas, fx, stack)
   mountGolden(scene)
+  const hint = el('p', 'slow-hint')
+  hint.id = 'slowHint'
+  hint.hidden = true
+  scene.append(hint)
   const tools = el('div', 'scene-toolbar')
   const actions = el('div', 'scene-actions')
   const bake = el('button', 'primary')
