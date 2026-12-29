@@ -1,4 +1,5 @@
 import { isEnemy, ST_LIVE, ST_HIT } from './kinds'
+import { MAP1_STAND_X } from './map1'
 import type { World } from './world'
 
 export type EnemyCue = { x: number; y: number; word: number }
@@ -20,7 +21,8 @@ export function stepOppose(w: World, dt: number, cues: EnemyCue[]): void {
     cueWait = 0.55
     cues.push({ x: w.x[i], y: w.y[i], word: i % 3 })
     if (!w.reduced && w.kind[i] !== 36) {
-      w.x[i] += (w.homeX[i] < 720 ? 6 : -6) * dt * 8
+      const mid = w.mapId === 1 ? MAP1_STAND_X : 720
+      w.x[i] += (w.homeX[i] < mid ? 6 : -6) * dt * 8
     }
   }
 }

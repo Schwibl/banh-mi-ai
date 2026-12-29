@@ -7,7 +7,7 @@ import { hintFor, levelTitle } from '../i18n'
 import { syncCover } from '../ui/cover'
 import { syncIntro } from '../ui/intro'
 import { syncHeader } from '../ui/header'
-import { syncPlayChrome, syncSceneWide } from '../ui/play'
+import { syncPlayChrome } from '../ui/play'
 import { renderShop } from '../ui/shop'
 import { renderWin } from '../ui/win'
 import { resetWorld } from '../game/spawn'
@@ -33,7 +33,6 @@ export function syncChrome(model: AppModel): void {
   syncCover(lang, model.save.hasRun)
   syncIntro(lang)
   syncPlayChrome(lang)
-  syncSceneWide(model.save.run.level)
   if (model.screen === 'play') renderShop(lang, model.save.run)
   if (model.screen === 'win') renderWin(lang, model.save.name, model.save.scores)
   const hint = hintFor(lang, key)

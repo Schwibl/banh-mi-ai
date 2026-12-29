@@ -17,6 +17,8 @@ export type World = {
   camY: number
   camW: number
   camH: number
+  viewW: number
+  viewH: number
   id: Uint16Array
   kind: Uint8Array
   hp: Uint8Array
@@ -59,6 +61,8 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     camY: camOf(1).y,
     camW: camOf(1).w,
     camH: camOf(1).h,
+    viewW: 0,
+    viewH: 0,
     id: new Uint16Array(MAX_ENT),
     kind: new Uint8Array(MAX_ENT),
     hp: new Uint8Array(MAX_ENT),

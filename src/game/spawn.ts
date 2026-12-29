@@ -7,9 +7,10 @@ import { MAP2_SPAWNS } from './spawn-m2'
 import { MAP3_SPAWNS } from './spawn-m3'
 import { MAP4_SPAWNS } from './spawn-m4'
 import { clampLand, onWater } from './land'
-import { K_STAND, isCivilian, isEnemy, minLive } from './kinds'
+import { K_STAND, ST_IDLE, isCivilian, isEnemy, minLive } from './kinds'
 import { clearFallen } from './fallen'
 import { shiftMap1 } from './map1'
+import { balanceLive, inVisible } from './view'
 
 const MAP1_WORLD = shiftMap1(MAP1_SPAWNS).concat(Array.from(MAP1_L4_SPAWNS))
 const TABLES = [MAP1_WORLD, MAP1_WORLD, MAP2_SPAWNS, MAP3_SPAWNS, MAP4_SPAWNS]
@@ -29,6 +30,7 @@ export function resetWorld(w: World, level: number, keepDead = false): void {
   w.camW = cam.w
   w.camH = cam.h
   seedMap(w, level)
+  balanceLive(w)
   recount(w)
 }
 
@@ -77,18 +79,49 @@ export function revealLevel(w: World, level: number): void {
     const p = clampLand(w.mapId, kind, x, y)
     addEnt(w, kind, p.x, p.y, table[i + 3], table[i + 5], born)
   }
+  restoreSeed(w)
+  balanceLive(w)
   recount(w)
+}
+
+export function seedHome(w: World, kind: number, x: number, y: number): boolean {
+  const table = TABLES[w.mapId]
+  for (let i = 0; i < table.length; i += 6) {
+    if (table[i] !== kind) continue
+    if (Math.abs(table[i + 1] - x) < 1.5 && Math.abs(table[i + 2] - y) < 1.5) return true
+    const p = clampLand(w.mapId, kind, table[i + 1], table[i + 2])
+    if (Math.abs(p.x - x) < 1.5 && Math.abs(p.y - y) < 1.5) return true
+  }
+  return false
+}
+
+export function restoreSeed(w: World): void {
+  const table = TABLES[w.mapId]
+  const seen = new Set<string>()
+  for (let e = 0; e < w.count; e++) seen.add(w.kind[e] + ':' + Math.round(w.homeX[e]) + ':' + Math.round(w.homeY[e]))
+  for (let i = 0; i < table.length; i += 6) {
+    const born = table[i + 4]
+    if (born > w.level) continue
+    const kind = table[i]
+    if (w.level <= 1 && (isCivilian(kind) || isEnemy(kind))) continue
+    if (w.mapId >= 2 && kind === K_STAND) continue
+    const x = table[i + 1]
+    const y = table[i + 2]
+    const p = clampLand(w.mapId, kind, x, y)
+    if (!inVisible(w, p.x, p.y) || onWater(w.mapId, kind, p.x, p.y)) continue
+    const key = kind + ':' + Math.round(p.x) + ':' + Math.round(p.y)
+    const raw = kind + ':' + Math.round(x) + ':' + Math.round(y)
+    if (seen.has(key) || seen.has(raw)) continue
+    addEnt(w, kind, p.x, p.y, table[i + 3], table[i + 5], born)
+    seen.add(key)
+  }
 }
 
 export function liveInside(w: World): number {
   let n = 0
-  const x0 = w.camX
-  const y0 = w.camY
-  const x1 = w.camX + w.camW
-  const y1 = w.camY + w.camH
   for (let i = 0; i < w.count; i++) {
-    if (w.state[i] > 1) continue
-    if (w.x[i] < x0 || w.x[i] > x1 || w.y[i] < y0 || w.y[i] > y1) continue
+    if (w.state[i] > 1 || w.state[i] === ST_IDLE) continue
+    if (!inVisible(w, w.x[i], w.y[i])) continue
     n++
   }
   return n

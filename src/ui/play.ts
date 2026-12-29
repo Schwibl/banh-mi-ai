@@ -1,5 +1,4 @@
 import { breadIcon } from '../art/cover'
-import { fullViewLevel } from '../game/camera'
 import { t, type Lang } from '../i18n'
 import { el } from './dom'
 import { mountGolden } from './golden'
@@ -47,6 +46,9 @@ export function buildPlay(main: HTMLElement): void {
   const quota = el('span', 'mono')
   quota.id = 'quota'
   quotaRow.append(quota)
+  const quotaHint = el('div', 'quota-hint')
+  quotaHint.id = 'quotaHint'
+  quotaHint.hidden = true
   const quotaBar = el('div', 'progress quota-bar')
   quotaBar.id = 'quotaBar'
   quotaBar.setAttribute('role', 'progressbar')
@@ -55,7 +57,7 @@ export function buildPlay(main: HTMLElement): void {
   const quotaFill = el('span')
   quotaFill.id = 'quotaFill'
   quotaBar.append(quotaFill)
-  prog.append(top, bar, quotaRow, quotaBar)
+  prog.append(top, bar, quotaRow, quotaHint, quotaBar)
   hud.append(total, prog)
   const grid = el('div', 'play-grid')
   const col = el('div', 'scene-column')
@@ -137,13 +139,6 @@ function shopGroup(kind: string, titleId: string, itemsId: string): HTMLElement 
   cue.append(fade, hint)
   g.append(head, items, cue)
   return g
-}
-
-export function syncSceneWide(level: number): void {
-  const scene = document.getElementById('scene')
-  if (!scene) return
-  const wide = window.innerWidth <= 599 && fullViewLevel(level)
-  scene.classList.toggle('wide', wide)
 }
 
 export function syncPlayChrome(lang: Lang): void {

@@ -13,6 +13,7 @@ export const enUi = {
   progress: 'Rate progress to next level',
   quotaProgress: 'Quota progress to next level',
   quota: 'Quota',
+  quotaHint: 'Quota done! Buy upgrades to reach the target speed.',
   bake: 'Quick Bake',
   chaosBtn: 'Chaos Burst!',
   clickUpgrades: 'Click Upgrades',

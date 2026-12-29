@@ -16,6 +16,8 @@
 .progress-panel { padding: 10px 18px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
 .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; }
 .quota-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.quota-hint { font-size: 13px; font-weight: 800; color: #5C4432; background: #FFF1C9; border-radius: 10px; padding: 4px 8px; }
+.quota-hint[hidden] { display: none; }
 .progress {
   height: 14px;
   border: 2px solid var(--color-border-default);

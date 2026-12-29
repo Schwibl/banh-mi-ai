@@ -5,6 +5,7 @@ export const ST_HIT = 1
 export const ST_POP = 2
 export const ST_DEAD = 3
 export const ST_GONE = 4
+export const ST_IDLE = 5
 
 export const K_PERSON = 1
 export const K_GRANNY = 2

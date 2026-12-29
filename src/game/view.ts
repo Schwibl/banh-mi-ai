@@ -1,0 +1,117 @@
+import { camScale } from './camera'
+import { K_STAND, MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, minLive } from './kinds'
+import { compactGone, type World } from './world'
+
+export type ViewBox = { x0: number; y0: number; x1: number; y1: number }
+
+export function noteView(w: World, cssW: number, cssH: number): void {
+  w.viewW = cssW
+  w.viewH = cssH
+}
+
+export function visibleBox(w: World): ViewBox {
+  if (w.viewW < 2 || w.viewH < 2) {
+    return { x0: w.camX, y0: w.camY, x1: w.camX + w.camW, y1: w.camY + w.camH }
+  }
+  const s = camScale(w, w.viewW, w.viewH)
+  const ox = (w.viewW - w.camW * s) / 2
+  const oy = (w.viewH - w.camH * s) / 2
+  const inset = 18
+  const x0 = w.camX + (inset - ox) / s
+  const y0 = w.camY + (inset - oy) / s
+  const x1 = w.camX + (w.viewW - inset - ox) / s
+  const y1 = w.camY + (w.viewH - inset - oy) / s
+  return {
+    x0: Math.max(w.camX, x0),
+    y0: Math.max(w.camY, y0),
+    x1: Math.min(w.camX + w.camW, x1),
+    y1: Math.min(w.camY + w.camH, y1)
+  }
+}
+
+export function inVisible(w: World, x: number, y: number): boolean {
+  const box = visibleBox(w)
+  return x >= box.x0 && x <= box.x1 && y >= box.y0 && y <= box.y1
+}
+
+export function liveCap(w: World): number {
+  const floor = minLive(w.level, w.mobile)
+  if (w.viewW < 2 || w.viewH < 2) return 192
+  const slots = Math.floor((w.viewW * w.viewH) / (52 * 52))
+  return Math.max(floor, slots)
+}
+
+export function balanceLive(w: World): void {
+  const cap = liveCap(w)
+  const box = visibleBox(w)
+  const cx = (box.x0 + box.x1) / 2
+  const cy = (box.y0 + box.y1) / 2
+  const live: number[] = []
+  const idle: number[] = []
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] === ST_IDLE) idle.push(i)
+    else if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) live.push(i)
+  }
+  live.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
+  const keptAt: number[] = []
+  let kept = 0
+  for (const i of live) {
+    const inside = w.x[i] >= box.x0 && w.x[i] <= box.x1 && w.y[i] >= box.y0 && w.y[i] <= box.y1
+    if (inside && (kept < cap || w.kind[i] === K_STAND) && (w.kind[i] === K_STAND || spaced(w, i, keptAt))) {
+      keptAt.push(i)
+      kept++
+      continue
+    }
+    if (w.kind[i] === K_STAND) continue
+    w.state[i] = ST_IDLE
+  }
+  idle.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
+  for (const i of idle) {
+    if (kept >= cap) break
+    if (w.x[i] < box.x0 || w.x[i] > box.x1 || w.y[i] < box.y0 || w.y[i] > box.y1) continue
+    if (!spaced(w, i, keptAt)) continue
+    w.state[i] = ST_LIVE
+    keptAt.push(i)
+    kept++
+  }
+  const floor = minLive(w.level, w.mobile)
+  if (kept >= floor) return
+  for (const i of idle) {
+    if (kept >= floor) break
+    if (w.state[i] !== ST_IDLE) continue
+    if (w.x[i] < box.x0 || w.x[i] > box.x1 || w.y[i] < box.y0 || w.y[i] > box.y1) continue
+    w.state[i] = ST_LIVE
+    kept++
+  }
+}
+
+function spaced(w: World, i: number, keptAt: number[]): boolean {
+  if (w.viewW < 2 || w.viewH < 2 || w.level < 4 || w.viewW >= 600) return true
+  const s = camScale(w, w.viewW, w.viewH)
+  for (const k of keptAt) {
+    const dx = (w.x[i] - w.x[k]) * s
+    const dy = (w.y[i] - w.y[k]) * s
+    if (dx * dx + dy * dy < 44 * 44) return false
+  }
+  return true
+}
+
+export function recycleIdle(w: World): void {
+  if (w.count < MAX_ENT - 4) return
+  const box = visibleBox(w)
+  let freed = 0
+  for (let i = 0; i < w.count && w.count - freed > MAX_ENT - 24; i++) {
+    if (w.state[i] !== ST_IDLE) continue
+    if (w.x[i] >= box.x0 && w.x[i] <= box.x1 && w.y[i] >= box.y0 && w.y[i] <= box.y1) continue
+    w.state[i] = ST_GONE
+    freed++
+  }
+  if (freed) compactGone(w)
+}
+
+function rank(w: World, i: number, cx: number, cy: number): number {
+  if (w.kind[i] === K_STAND) return -1
+  const dx = w.x[i] - cx
+  const dy = w.y[i] - cy
+  return dx * dx + dy * dy
+}

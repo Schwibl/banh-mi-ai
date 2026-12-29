@@ -1,4 +1,6 @@
 import { camOf, isSwap, mapOf, mapView, type CamRect } from './maps'
+import { restoreSeed } from './spawn'
+import { balanceLive, noteView } from './view'
 import type { World } from './world'
 
 export type CamAnim = {
@@ -74,12 +76,17 @@ export function stepCam(anim: CamAnim, w: World, dt: number, cssW = 0, cssH = 0)
     lerpRect(w, anim.from, anim.to, e)
   }
   fitView(w, cssW, cssH)
+  clampCam(w)
+  noteView(w, cssW, cssH)
   if (u >= 1) {
     anim.active = false
     anim.cover = 0
     w.mapId = anim.toMap
     applyRect(w, anim.to, 1)
     fitView(w, cssW, cssH)
+    clampCam(w)
+    noteView(w, cssW, cssH)
+    balanceLive(w)
     return true
   }
   return false
@@ -89,6 +96,10 @@ export function applyCam(w: World, level: number, drift: number, cssW = 0, cssH 
   const cam = camOf(level)
   applyRect(w, cam, 1 + Math.min(0.03, drift))
   fitView(w, cssW, cssH)
+  clampCam(w)
+  noteView(w, cssW, cssH)
+  restoreSeed(w)
+  balanceLive(w)
 }
 
 export function fitView(w: World, cssW: number, cssH: number): void {
@@ -109,6 +120,14 @@ export function fitView(w: World, cssW: number, cssH: number): void {
   w.camH = height
   w.camX = Math.max(view.x, Math.min(view.x + view.w - width, cx - width / 2))
   w.camY = Math.max(view.y, Math.min(view.y + view.h - height, cy - height / 2))
+}
+
+export function clampCam(w: World): void {
+  const view = mapView(w.mapId)
+  if (w.camW > view.w) w.camW = view.w
+  if (w.camH > view.h) w.camH = view.h
+  w.camX = Math.max(view.x, Math.min(view.x + view.w - w.camW, w.camX))
+  w.camY = Math.max(view.y, Math.min(view.y + view.h - w.camH, w.camY))
 }
 
 function applyRect(w: World, cam: CamRect, zoomOut: number): void {
@@ -146,6 +165,7 @@ export function fullViewLevel(level: number): boolean {
 export function camScale(w: World, cssW: number, cssH: number): number {
   const cover = Math.max(cssW / w.camW, cssH / w.camH)
   const contain = Math.min(cssW / w.camW, cssH / w.camH)
+  if (w.level >= 4) return contain
   if (cssW > 0 && cssW <= 599 && fullViewLevel(w.level)) return contain
   if (w.level === 2 && cssW >= 1000 && cssH / cover < w.camH - 12) return contain
   return cover

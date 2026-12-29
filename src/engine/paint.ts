@@ -11,27 +11,29 @@ import { drawFood, drawFoodPop, drawFoodRuin, foodPopScale } from '../art/food'
 import { K_BOAT, K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, K_MOON, K_PLANET, K_SAT, K_STAR, K_SUN, K_UFO } from '../game/kinds'
 import { paintAmbient } from './ambient'
 import { paintFallen } from './fallen-paint'
+import { paintLabels } from './labels'
+import type { Lang } from '../i18n'
+import { ST_IDLE } from '../game/kinds'
 
-export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean): void {
-  ctx.fillStyle = w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
+export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean, lang: Lang = 'en'): void {
+  ctx.fillStyle = w.mapId === 2 ? '#C7EAF4' : w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
   ctx.fillRect(0, 0, cssW, cssH)
   loadMapImage(w.mapId)
   const img = getMapImage(w.mapId)
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
-  if (img) {
-    ctx.drawImage(img, w.camX, w.camY, w.camW, w.camH, ox, oy, w.camW * s, w.camH * s)
-  }
+  if (img) drawMap(ctx, img, w, s, ox, oy)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
+  paintLabels(ctx, w, cssW, cssH, lang)
   const order = sortIdx(w)
   for (const i of order) drawEnt(ctx, w, i, cssW, cssH, reduced)
 }
 
 function sortIdx(w: World): number[] {
   const idx = []
-  for (let i = 0; i < w.count; i++) if (w.state[i] !== ST_GONE) idx.push(i)
+  for (let i = 0; i < w.count; i++) if (w.state[i] !== ST_GONE && w.state[i] !== ST_IDLE) idx.push(i)
   idx.sort((a, b) => w.y[a] - w.y[b])
   return idx
 }
@@ -42,7 +44,8 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   if (p.x < -80 || p.y < -80 || p.x > cssW + 80 || p.y > cssH + 80) return
   const kind = w.kind[i]
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
-  const scale = Math.max(0.45, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
+  const floor = dead ? 0.16 : w.level >= 4 ? 0.2 : 0.34
+  const scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
   ctx.save()
   ctx.translate(p.x, p.y)
   let scx = scale
@@ -136,6 +139,17 @@ function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void 
     ctx.lineWidth = 1.4
     ctx.stroke()
   }
+}
+
+function drawMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, s: number, ox: number, oy: number): void {
+  const iw = img.naturalWidth || img.width
+  const ih = img.naturalHeight || img.height
+  const x0 = Math.max(0, w.camX)
+  const y0 = Math.max(0, w.camY)
+  const x1 = Math.min(iw, w.camX + w.camW)
+  const y1 = Math.min(ih, w.camY + w.camH)
+  if (x1 <= x0 || y1 <= y0) return
+  ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
 }
 
 export function paintCover(ctx: CanvasRenderingContext2D, cssW: number, cssH: number, cover: number, swap: boolean): void {

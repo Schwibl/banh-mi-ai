@@ -55,7 +55,6 @@
   .settings { grid-column: 2; grid-row: 1; justify-content: flex-end; }
   .level-chip { display: none; }
   .scene { aspect-ratio: 600 / 700; }
-  .scene.wide { aspect-ratio: 16 / 10; }
   .intro-card h2 { font-size: 24px; }
   .intro-card p { font-size: 16px; line-height: 1.4; }
   .intro-hints li { padding: 8px 12px; font-size: 14px; }
