@@ -1,4 +1,5 @@
 import { LEVEL_COUNT } from './levels'
+import { RECIPES } from './recipes'
 import type { SaveState } from './state'
 import { UPGRADES } from './upgrades'
 
@@ -27,5 +28,11 @@ export function validSave(save: SaveState): boolean {
   for (let i = 0; i < run.upgrades.length; i++) {
     if (run.upgrades[i] > 255) return false
   }
+  if (!Number.isInteger(run.recipes) || run.recipes < 0) return false
+  if (run.recipes >= (1 << RECIPES.length)) return false
+  if (run.buyMode !== 0 && run.buyMode !== 1 && run.buyMode !== 2) return false
+  if (!finiteNonNeg(run.goldenWaitMs) || !finiteNonNeg(run.goldenLifeMs)) return false
+  if (!finiteNonNeg(run.frenzyLeft) || !finiteNonNeg(run.stormLeft)) return false
+  if (run.goldenX < 0 || run.goldenX > 100 || run.goldenY < 0 || run.goldenY > 100) return false
   return true
 }
