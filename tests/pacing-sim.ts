@@ -11,7 +11,7 @@ import { resetWorld, revealLevel } from '../src/game/spawn'
 import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
-import { shopTick, type BuyStyle } from './pacing-buy'
+import { resetBuyWait, shopTick, type BuyStyle } from './pacing-buy'
 
 const CSS_W = 1200
 const CSS_H = 720
@@ -67,6 +67,7 @@ function syncWorld(w: ReturnType<typeof createWorld>, level: number): void {
 
 export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, sameSpot = false, naive = false, opts: PaceOpts = {}): PaceResult {
   const style: BuyStyle = opts.style ?? (naive || opts.naive ? 'naive' : 'smart')
+  resetBuyWait()
   const rand = mulberry(opts.seed ?? 1)
   const save = emptySave(true)
   save.hasRun = true
@@ -116,7 +117,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       buyAcc += 50
       if (buyAcc >= 500) {
         buyAcc = 0
-        shopTick(save, now, style)
+        shopTick(save, now, style, cps)
       }
     }
     if (save.run.level !== lastLevel) {
