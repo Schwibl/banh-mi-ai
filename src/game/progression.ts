@@ -1,4 +1,4 @@
-import { LEVEL_COUNT, clampLevel, targetOf } from './levels'
+import { LEVEL_COUNT, clampLevel, quotaOf, targetOf } from './levels'
 import { combinedRate, progressRatio } from './math'
 import type { RunState } from './state'
 
@@ -6,9 +6,13 @@ export function currentRate(run: RunState, now: number): number {
   return combinedRate(run.autoBps, run.clickPower, run.clickTimes, now)
 }
 
+export function quotaProgress(run: RunState): number {
+  return progressRatio(run.levelEarned, quotaOf(run.level))
+}
+
 export function canAdvance(run: RunState, now: number): boolean {
-  if (run.levelBakes < 5) return false
-  return currentRate(run, now) >= targetOf(run.level)
+  if (currentRate(run, now) < targetOf(run.level)) return false
+  return run.levelEarned >= quotaOf(run.level)
 }
 
 export function tryAdvance(run: RunState, now: number): 'stay' | 'next' | 'win' {
@@ -18,6 +22,7 @@ export function tryAdvance(run: RunState, now: number): 'stay' | 'next' | 'win' 
   run.peakBps = Math.max(run.peakBps, currentRate(run, now))
   run.peakDest = 0
   run.levelBakes = 0
+  run.levelEarned = 0
   return 'next'
 }
 

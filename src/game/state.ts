@@ -19,6 +19,7 @@ export type RunState = {
   peakDest: number
   bakes: number
   levelBakes: number
+  levelEarned: number
   deadIds: Uint8Array
 }
 
@@ -59,6 +60,7 @@ export function emptyRun(now: number): RunState {
     peakDest: 0,
     bakes: 0,
     levelBakes: 0,
+    levelEarned: 0,
     deadIds: new Uint8Array(256)
   }
 }
@@ -93,6 +95,7 @@ export function cloneRun(run: RunState): RunState {
     peakDest: run.peakDest,
     bakes: run.bakes,
     levelBakes: run.levelBakes,
+    levelEarned: run.levelEarned,
     deadIds: new Uint8Array(run.deadIds)
   }
 }

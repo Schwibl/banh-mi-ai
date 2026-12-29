@@ -24,6 +24,7 @@ describe('binary save codec', () => {
     save.scores = [{ name: 'Шеф Бот', clearMs: 900000, peakBps: 50000, clicks: 800, date: 1798459200, total: 999999 }]
     save.run.peakDest = 0.42
     save.run.bakes = 12
+    save.run.levelEarned = 333
     const packed = encodeSave(save)
     const loaded = decodeSave(packed, false, 1)
     expect(loaded).not.toBeNull()
@@ -35,6 +36,7 @@ describe('binary save codec', () => {
     expect(loaded?.run.upgrades[0]).toBe(3)
     expect(loaded?.scores[0].clicks).toBe(800)
     expect(loaded?.run.bakes).toBe(12)
+    expect(loaded?.run.levelEarned).toBe(333)
     expect(loaded?.achievements).toBe(save.achievements)
   })
 
@@ -78,6 +80,43 @@ describe('binary save codec', () => {
     expect(loaded?.run.level).toBe(4)
     expect(loaded?.run.clickPower).toBe(9)
     expect(loaded?.migrated).toBe(true)
+  })
+
+  it('loads a version 3 run and starts the level quota at zero', () => {
+    const w = new Writer(1024)
+    w.u8(0x42)
+    w.u8(0x4D)
+    w.u8(3)
+    w.u8(4)
+    w.utf8('Chef')
+    w.u32(0)
+    w.u8(0)
+    w.u8(3)
+    w.f64(800)
+    w.f64(4)
+    w.f64(6)
+    w.u32(20)
+    w.u32(9000)
+    w.f32(12)
+    w.f32(0.1)
+    w.u32(8)
+    w.u8(5)
+    w.u8(12)
+    w.bytes(new Uint8Array(12))
+    w.u8(0)
+    const body = w.done()
+    const out = new Uint8Array(body.length + 4)
+    out.set(body, 0)
+    const crc = crc32(body)
+    out[body.length] = crc & 255
+    out[body.length + 1] = (crc >>> 8) & 255
+    out[body.length + 2] = (crc >>> 16) & 255
+    out[body.length + 3] = (crc >>> 24) & 255
+    const loaded = decodeSave(toBase64Url(out), false, 1)
+    expect(loaded).not.toBeNull()
+    expect(loaded?.run.level).toBe(3)
+    expect(loaded?.run.total).toBe(800)
+    expect(loaded?.run.levelEarned).toBe(0)
   })
 
   it('rejects a CRC valid payload with an out of range level', () => {

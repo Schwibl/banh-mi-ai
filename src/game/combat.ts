@@ -18,8 +18,11 @@ const MISS: HitResult = { hit: false, baked: false, points: 0, kind: 0, x: 0, y:
 export function damageAt(w: World, index: number, power: number): HitResult {
   if (index < 0 || index >= w.count) return MISS
   const st = w.state[index]
-  if (st !== ST_LIVE && st !== ST_HIT) return MISS
   const kind = w.kind[index]
+  if (st === ST_POP) {
+    return { hit: true, baked: false, points: pointsOf(kind), kind, x: w.x[index], y: w.y[index], enemy: isEnemy(kind) }
+  }
+  if (st !== ST_LIVE && st !== ST_HIT) return MISS
   const loss = Math.max(1, power > 8 && w.maxHp[index] >= 3 ? 2 : 1)
   w.hp[index] = Math.max(0, w.hp[index] - loss)
   w.hitT[index] = 0

@@ -1,8 +1,13 @@
 export const LEVEL_COUNT = 10
 
 export const TARGETS = [
-  24, 64, 128, 236, 410,
-  720, 1120, 1680, 2320, 2680
+  6, 30, 90, 200, 380,
+  700, 1100, 1700, 2600, 4200
+] as const
+
+export const QUOTAS = [
+  450, 2300, 7200, 45000, 115000,
+  200000, 410000, 900000, 510000, 590000
 ] as const
 
 export const LEVEL_KEYS = [
@@ -15,6 +20,11 @@ export type LevelKey = typeof LEVEL_KEYS[number]
 export function targetOf(level: number): number {
   const i = Math.max(1, Math.min(LEVEL_COUNT, level)) - 1
   return TARGETS[i]
+}
+
+export function quotaOf(level: number): number {
+  const i = Math.max(1, Math.min(LEVEL_COUNT, level)) - 1
+  return QUOTAS[i]
 }
 
 export function clampLevel(level: number): number {

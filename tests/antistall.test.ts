@@ -12,7 +12,7 @@ import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
 import { UPGRADES, upgradeCost } from '../src/game/upgrades'
 import { createWorld } from '../src/game/world'
-import { targetOf } from '../src/game/levels'
+import { quotaOf, targetOf } from '../src/game/levels'
 
 function boot(level: number, mobile = false) {
   const w = createWorld(mobile, false)
@@ -147,7 +147,7 @@ describe('anti stall and level 1 table', () => {
     let now = 0
     let last = 1
     let clicks = 0
-    while (now < 20 * 60 * 1000) {
+    while (now < 40 * 60 * 1000) {
       now += 50
       applyTick(save, now, 50, 0)
       if (save.run.level !== last) {
@@ -179,10 +179,10 @@ describe('anti stall and level 1 table', () => {
         last = save.run.level
         syncWorld(w, last)
       }
-      if (save.run.level === 10 && currentRate(save.run, now) >= targetOf(10) && save.run.levelBakes >= 5) break
+      if (save.run.level === 10 && currentRate(save.run, now) >= targetOf(10) && save.run.levelEarned >= quotaOf(10)) break
     }
     expect(save.run.level).toBe(10)
-    expect(save.run.levelBakes).toBeGreaterThanOrEqual(5)
+    expect(save.run.levelEarned).toBeGreaterThanOrEqual(quotaOf(10))
     expect(clicks).toBeGreaterThan(20)
   })
 })
