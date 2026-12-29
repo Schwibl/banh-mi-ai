@@ -44,6 +44,21 @@ export function buildMenu(main: HTMLElement): void {
   h2.id = 'menuTitle'
   const p = el('p')
   p.id = 'menuText'
+  const note = el('div', 'save-note')
+  note.id = 'saveNote'
+  note.hidden = true
+  note.setAttribute('role', 'status')
+  const noteText = el('p')
+  noteText.id = 'saveNoteText'
+  const noteRow = el('div', 'menu-buttons')
+  const fresh = el('button', 'primary')
+  fresh.type = 'button'
+  fresh.id = 'saveFreshBtn'
+  const wait = el('button')
+  wait.type = 'button'
+  wait.id = 'saveWaitBtn'
+  noteRow.append(fresh, wait)
+  note.append(noteText, noteRow)
   const stack = el('div', 'menu-stack')
   const cont = el('button', 'primary big')
   cont.type = 'button'
@@ -73,7 +88,7 @@ export function buildMenu(main: HTMLElement): void {
   reboot.id = 'rebootBtn'
   reboot.hidden = true
   stack.append(cont, neu, row, extra, reboot)
-  right.append(h2, p, stack)
+  right.append(h2, p, note, stack)
   sec.append(left, right)
   main.append(sec)
 }
@@ -114,7 +129,7 @@ export function buildName(main: HTMLElement): void {
   main.append(sec)
 }
 
-export function syncCover(lang: Lang, hasRun: boolean): void {
+export function syncCover(lang: Lang, hasRun: boolean, held = false): void {
   const set = (id: string, key: string) => {
     const n = document.getElementById(id)
     if (n) n.textContent = t(lang, key)
@@ -135,6 +150,9 @@ export function syncCover(lang: Lang, hasRun: boolean): void {
   set('statsBtn', 'stats')
   set('weightsBtn', 'weightsShop')
   set('rebootBtn', 'reboot')
+  set('saveNoteText', 'saveCrumb')
+  set('saveFreshBtn', 'saveFresh')
+  set('saveWaitBtn', 'saveWait')
   set('nameBrand', 'brand')
   set('nameTitle', 'nameTitle')
   set('nameText', 'nameText')
@@ -142,6 +160,8 @@ export function syncCover(lang: Lang, hasRun: boolean): void {
   set('startBtn', 'start')
   const cont = document.getElementById('continueBtn') as HTMLButtonElement | null
   if (cont) cont.hidden = !hasRun
+  const note = document.getElementById('saveNote')
+  if (note) note.hidden = !held
   const input = document.getElementById('nameInput') as HTMLInputElement | null
   if (input) input.placeholder = t(lang, 'defaultName')
 }

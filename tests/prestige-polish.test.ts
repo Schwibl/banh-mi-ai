@@ -60,7 +60,9 @@ describe('prestige polish', () => {
     expect(offlineGain(save, 1000 + 5 * 60 * 1000)).toBeLessThan(quotaOf(1) * 0.05)
     expect(offlineGain(save, 1000 + 5 * 60 * 1000)).toBeCloseTo(quotaOf(1) * 0.05 * (5 / 120))
     save.meta.perks = PERK_OFFLINE
-    expect(offlineGain(save, 1000 + OFFLINE_CAP_MS)).toBeCloseTo(quotaOf(1) * 0.12)
+    expect(offlineGain(save, 1000 + OFFLINE_CAP_MS)).toBeCloseTo(quotaOf(1) * 0.05)
+    expect(offlineGain(save, 1000 + 4 * 3600000)).toBeCloseTo(quotaOf(1) * 0.10)
+    expect(offlineGain(save, 1000 + 4.8 * 3600000)).toBeCloseTo(quotaOf(1) * 0.12)
     expect(offlineGain(save, 1000 + OFFLINE_PERK_MS)).toBe(quotaOf(1) * 0.12)
   })
 
@@ -81,6 +83,13 @@ describe('prestige polish', () => {
     save.meta.lastSeen = 1000
     let perkPaid = 0
     for (let i = 0; i < 240; i++) {
+      perkPaid += applyOffline(save, 1000 + (i + 1) * 30000)
+    }
+    expect(perkPaid).toBeCloseTo(quotaOf(1) * 0.05)
+    save.meta.offlinePaid = 0
+    save.meta.lastSeen = 1000
+    perkPaid = 0
+    for (let i = 0; i < 576; i++) {
       perkPaid += applyOffline(save, 1000 + (i + 1) * 30000)
     }
     expect(perkPaid).toBeCloseTo(quotaOf(1) * 0.12)
@@ -128,19 +137,22 @@ describe('prestige polish', () => {
   })
 
   it('keeps perk copy, plurals, and play time formatting honest', () => {
-    expect(enPrestige.offlineHour).toBe('1 hour')
-    expect(enPrestige.offlineMin).toBe('1 minute')
+    expect(enPrestige.offlineHour).toBe('{n} hour')
+    expect(enPrestige.offlineMin).toBe('{n} minute')
+    expect(enPrestige.perkOfflines.includes('2.5')).toBe(true)
+    expect(enPrestige.perkOfflines.includes('8 hours')).toBe(true)
     expect(enPrestige.offlineBodyCap.includes('nap')).toBe(true)
-    expect(enPrestige.offlineBodyCap.includes('2 hours')).toBe(true)
+    expect(enPrestige.offlineBodyCap.includes('{c}')).toBe(true)
+    expect(ruPrestige.perkOfflines.includes('2,5')).toBe(true)
     expect(ruPrestige.offlineBodyCap.includes('задремали')).toBe(true)
-    expect(ruPrestige.offlineBodyCap.includes('2 часов')).toBe(true)
+    expect(ruPrestige.offlineBodyCap.includes('{c}')).toBe(true)
     expect(enPrestige.weightsBonus.includes('8.2')).toBe(true)
     expect(enPrestige.weightsBonus.includes('1.5')).toBe(true)
     expect(ruPrestige.rebootAsk).toBe('Начать забег заново? Веса останутся.')
     expect(ruPrestige.rebootGo).toBe('Да, заново')
     expect(ruPrestige.weightsBonus.includes('8,2')).toBe(true)
     expect(ruPrestige.weightsBonus.includes('1,5')).toBe(true)
-    expect(ruPrestige.offlineMin).toBe('1 минуту')
+    expect(ruPrestige.offlineMin).toBe('{n} минуту')
     expect(ruPrestige.offlineMinsFew).toBe('{n} минуты')
     expect(ruPrestige.offlineHoursFew).toBe('{n} часа')
     expect(ruPrestige.joke4.includes('Так даже смешнее')).toBe(false)

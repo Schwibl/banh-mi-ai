@@ -1,4 +1,4 @@
-import { applyOffline, offlineAwayMs } from '../game/offline'
+import { applyOffline, offlineAwayMs, offlineCapMs } from '../game/offline'
 import { buyPerk } from '../game/prestige'
 import { persistSave } from '../game/storage'
 import { renderShop } from '../ui/shop'
@@ -25,7 +25,7 @@ export function wirePrestige(model: AppModel): void {
     else document.getElementById('closeDialog')?.focus()
   }
   const showAway = (gain: number, away: number) => {
-    queueOffline(() => openOffline(model.save.lang, gain, away))
+    queueOffline(() => openOffline(model.save.lang, gain, away, offlineCapMs(model.save)))
   }
   document.getElementById('statsBtn')?.addEventListener('click', () => openStats(model.save))
   document.getElementById('weightsBtn')?.addEventListener('click', () => openWeights(model.save, refreshShop))

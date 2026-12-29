@@ -7,6 +7,7 @@ export const OFFLINE_PERK_MS = 8 * 60 * 60 * 1000
 export const OFFLINE_MIN_MS = 30000
 export const OFFLINE_LEVEL_SHARE = 0.05
 export const OFFLINE_PERK_SHARE = 0.12
+export const OFFLINE_HOUR_SHARE = 0.025
 export const OFFLINE_FUTURE_MS = 5 * 60 * 1000
 
 export function offlineCapMs(save: SaveState): number {
@@ -36,7 +37,8 @@ export function offlineGain(save: SaveState, now: number): number {
   const used = Math.min(away, window)
   const rate = Math.max(0, save.run.autoBps) * 0.5
   const raw = rate * (used / 1000)
-  const filled = offlineLevelCap(save) * Math.min(1, used / OFFLINE_CAP_MS)
+  const hours = used / 3600000
+  const filled = Math.min(offlineLevelCap(save), quotaOf(save.run.level) * OFFLINE_HOUR_SHARE * hours)
   const room = Math.max(0, offlineLevelCap(save) - save.meta.offlinePaid)
   return Math.min(raw, filled, room)
 }

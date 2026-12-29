@@ -1,6 +1,7 @@
 import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
 import { persistSave } from '../game/storage'
+import { releaseSave, saveIsHeld } from '../game/save-extra'
 import { finishWin } from '../game/actions'
 import { applyRunPrestige, pendingWeights, rebootRun } from '../game/prestige'
 import { LEVEL_KEYS } from '../game/levels'
@@ -33,7 +34,7 @@ export function syncChrome(model: AppModel): void {
   document.body.classList.toggle('reduced', model.save.reduced)
   const key = LEVEL_KEYS[model.save.run.level - 1]
   syncHeader(lang, model.save.reduced, model.save.run.level, levelTitle(lang, key), model.screen === 'play', model.screen === 'play' || model.screen === 'win')
-  syncCover(lang, model.save.hasRun)
+  syncCover(lang, model.save.hasRun, saveIsHeld() && !model.saveWait)
   syncIntro(lang)
   syncPlayChrome(lang)
   if (model.screen === 'play') renderShop(lang, model.save.run)
@@ -64,6 +65,7 @@ export function startNewRun(model: AppModel, name: string): void {
   model.world.deadIds.fill(0)
   resetWorld(model.world, model.save.run.level)
   replenish(model.world, true)
+  releaseSave()
   persistSave(model.save)
   showScreen(model, model.save.meta.reboots > 0 ? 'play' : 'intro')
 }

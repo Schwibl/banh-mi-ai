@@ -82,5 +82,8 @@ export const enUi = {
   popCrunch: 'crunch!',
   popZero: '0 dmg!',
   popUseless: 'useless!',
-  scrollHint: 'More upgrades below'
+  scrollHint: 'More upgrades below',
+  saveCrumb: 'Your old lunch plan got crumbly. We kept a copy.',
+  saveFresh: 'Start fresh',
+  saveWait: 'Keep waiting'
 }

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { SAVE_KEY } from '../src/game/save-codec'
-import { SAVE_BAK_KEY, SAVE_EXTRA_KEY } from '../src/game/save-extra'
+import { SAVE_BAK_KEY, SAVE_EXTRA_KEY, releaseSave, saveIsHeld } from '../src/game/save-extra'
 import { emptySave } from '../src/game/state'
 import { loadSave, persistSave } from '../src/game/storage'
 import { applyOffline } from '../src/game/offline'
@@ -21,6 +21,7 @@ function memoryStore(): Storage {
 const prior = globalThis.localStorage
 
 afterEach(() => {
+  releaseSave()
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prior })
 })
 
@@ -31,9 +32,46 @@ describe('save rollback guard', () => {
     store.setItem(SAVE_KEY, 'broken-save')
     const loaded = loadSave(false, 10)
     expect(loaded.found).toBe(false)
+    expect(loaded.held).toBe(true)
     expect(loaded.save.hasRun).toBe(false)
     expect(store.getItem(SAVE_KEY)).toBe('broken-save')
     expect(store.getItem(SAVE_BAK_KEY)).toBe('broken-save')
+    persistSave(loaded.save)
+    expect(store.getItem(SAVE_KEY)).toBe('broken-save')
+    releaseSave()
+    persistSave(loaded.save)
+    expect(store.getItem(SAVE_KEY)).toBe(encodeSaveV8(loaded.save))
+  })
+
+  it('keeps the first backup and writes a later copy to a second slot', () => {
+    const store = memoryStore()
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: store })
+    store.setItem(SAVE_BAK_KEY, 'first-copy')
+    store.setItem(SAVE_KEY, 'broken-save')
+    loadSave(false, 10)
+    expect(store.getItem(SAVE_BAK_KEY)).toBe('first-copy')
+    const extra = [...Array(store.length).keys()].map((i) => store.key(i)).filter((key) => key && key.startsWith(SAVE_BAK_KEY + '.'))
+    expect(extra.length).toBe(1)
+    expect(store.getItem(extra[0]!)).toBe('broken-save')
+  })
+
+  it('skips overwriting bm1 when the backup write fails', () => {
+    const store = memoryStore()
+    const write = store.setItem.bind(store)
+    store.setItem = (key: string, value: string) => {
+      if (key === SAVE_BAK_KEY || key.startsWith(SAVE_BAK_KEY + '.')) throw new Error('full')
+      write(key, value)
+    }
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: store })
+    store.setItem(SAVE_KEY, 'broken-save')
+    const loaded = loadSave(false, 10)
+    expect(loaded.held).toBe(true)
+    expect(store.getItem(SAVE_KEY)).toBe('broken-save')
+    expect(store.getItem(SAVE_BAK_KEY)).toBe(null)
+    releaseSave()
+    persistSave(loaded.save)
+    expect(store.getItem(SAVE_KEY)).toBe('broken-save')
+    expect(saveIsHeld()).toBe(true)
   })
 
   it('writes future meta under a separate key and still loads the 73 byte save', () => {
@@ -48,6 +86,18 @@ describe('save rollback guard', () => {
     const loaded = loadSave(true, Date.now())
     expect(loaded.found).toBe(true)
     expect(loaded.save.meta.lifetime).toBe(42)
+  })
+
+  it('preserves unknown bma.meta fields on save', () => {
+    const store = memoryStore()
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: store })
+    store.setItem(SAVE_EXTRA_KEY, '{"v":1,"keep":"yes"}')
+    const save = emptySave(true)
+    save.hasRun = true
+    persistSave(save)
+    const extra = JSON.parse(store.getItem(SAVE_EXTRA_KEY)!) as { v: number, keep: string }
+    expect(extra.v).toBe(1)
+    expect(extra.keep).toBe('yes')
   })
 
   it('leaves a slightly future lastSeen alone and clamps only a far future stamp', () => {
