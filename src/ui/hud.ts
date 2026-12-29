@@ -41,12 +41,12 @@ export function renderHud(lang: Lang, run: RunState, now: number, bakedPct: numb
   if (levelOf) levelOf.textContent = levelLabel(lang, run.level)
   if (baked) baked.textContent = t(lang, 'banhmified') + ': ' + Math.round(bakedPct) + '%'
   if (boost) {
-    if (run.frenzyLeft > 0) {
+    if (live > 0 && run.frenzyLeft > 0) {
       boost.hidden = false
-      boost.textContent = t(lang, 'boostFrenzy').split('{n}').join(String(Math.ceil(run.frenzyLeft / 1000))) + ' ' + formatInt(live, lang)
-    } else if (run.stormLeft > 0) {
+      boost.textContent = t(lang, 'boostFrenzy').split('{n}').join(String(Math.ceil(run.frenzyLeft / 1000))) + ' ' + formatInt(live, lang) + t(lang, 'rate')
+    } else if (live > 0 && run.stormLeft > 0) {
       boost.hidden = false
-      boost.textContent = t(lang, 'boostStorm').split('{n}').join(String(Math.ceil(run.stormLeft / 1000))) + ' ' + formatInt(live, lang)
+      boost.textContent = t(lang, 'boostStorm').split('{n}').join(String(Math.ceil(run.stormLeft / 1000))) + ' ' + formatInt(live, lang) + t(lang, 'rate')
     } else boost.hidden = true
   }
   if (fill) fill.style.transform = 'scaleX(' + shownRate + ')'

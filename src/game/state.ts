@@ -1,3 +1,4 @@
+import { emptyMeta, type MetaState } from './meta'
 import { CLICK_CAP } from './math'
 import { UPGRADES } from './upgrades'
 
@@ -31,6 +32,8 @@ export type RunState = {
   frenzyLeft: number
   stormLeft: number
   boostRoom: number
+  weights: number
+  perks: number
 }
 
 export type SaveState = {
@@ -42,6 +45,7 @@ export type SaveState = {
   run: RunState
   scores: ScoreRow[]
   migrated: boolean
+  meta: MetaState
 }
 
 export type ScoreRow = {
@@ -81,7 +85,9 @@ export function emptyRun(now: number): RunState {
     goldenForce: 255,
     frenzyLeft: 0,
     stormLeft: 0,
-    boostRoom: 0
+    boostRoom: 0,
+    weights: 0,
+    perks: 0
   }
 }
 
@@ -94,7 +100,8 @@ export function emptySave(reduced: boolean): SaveState {
     hasRun: false,
     run: emptyRun(0),
     scores: [],
-    migrated: false
+    migrated: false,
+    meta: emptyMeta()
   }
 }
 
@@ -126,6 +133,8 @@ export function cloneRun(run: RunState): RunState {
     goldenForce: run.goldenForce,
     frenzyLeft: run.frenzyLeft,
     stormLeft: run.stormLeft,
-    boostRoom: run.boostRoom
+    boostRoom: run.boostRoom,
+    weights: run.weights,
+    perks: run.perks
   }
 }

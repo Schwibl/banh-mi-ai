@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DESK_MAP, PHONE_MAP, simulatePace, type PaceMap } from './pacing-sim'
+import { simulatePrestige } from './pacing-prestige'
 import type { BuyStyle } from './pacing-buy'
 
 function sum(times: number[]): number {
@@ -111,6 +112,17 @@ describe('level pacing curve', () => {
       }
     }
   }, 180000)
+
+  it('makes a second prestige run take 45 to 65 percent of the first run', () => {
+    const pair = simulatePrestige(6, 'smart', 7)
+    expect(pair.first.stalled).toBe(false)
+    expect(pair.second.stalled).toBe(false)
+    expect(pair.weights).toBeGreaterThanOrEqual(10)
+    expect(pair.weights).toBeLessThanOrEqual(30)
+    const ratio = pair.second.total / pair.first.total
+    expect(ratio).toBeGreaterThanOrEqual(0.45)
+    expect(ratio).toBeLessThanOrEqual(0.65)
+  }, 30000)
 
   it('keeps golden clicks from collapsing 6 cps pacing', () => {
     for (const style of ALL) {

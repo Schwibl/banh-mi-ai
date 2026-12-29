@@ -1,0 +1,41 @@
+.stat-list, .perk-list { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 10px; }
+.stat-list li, .perk-list li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 2px solid #4A3728;
+  border-radius: 18px;
+  background: #FFF8EC;
+}
+.stat-list li { grid-template-columns: 1fr auto; align-items: center; }
+.stat-list strong, .perk-list strong { font-size: 16px; }
+.perk-list span { font-size: 14px; font-weight: 700; color: #5C4432; }
+.perk-list button, .reboot-card button { min-height: 44px; min-width: 44px; }
+.perk-list button:hover, .reboot-card button:hover { background: var(--color-surface-hover); }
+.perk-list button:disabled { opacity: 0.62; }
+.weights-shop, .reboot-card, .offline-card { display: grid; gap: 12px; }
+.reboot-joke {
+  padding: 12px 14px;
+  border: 3px solid #4A3728;
+  border-radius: 18px;
+  background: #FFF1C9;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+.offline-card { text-align: center; justify-items: center; }
+.offline-face {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 3px solid #4A3728;
+  background: #FFE99C;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 900;
+}
+.offline-card p { font-size: 18px; font-weight: 800; line-height: 1.35; }
+#rebootBtn, #weightsBtn, #statsBtn, #winReboot { min-height: 44px; }
+dialog:modal { overscroll-behavior: contain; }
+dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }

@@ -28,6 +28,7 @@ function effectText(lang: Lang, run: RunState, index: number): string {
 function priceText(lang: Lang, run: RunState, info: { n: number; cost: number; afford: boolean }): string {
   const label = t(lang, info.afford ? 'buy' : 'need') + ' ' + formatInt(info.cost, lang)
   if (run.buyMode === 2 && info.n > 0) return t(lang, 'buyMaxN').split('{n}').join(String(info.n)) + ' ' + formatInt(info.cost, lang)
+  if (run.buyMode === 1 && info.n > 0) return 'x' + info.n + ' ' + formatInt(info.cost, lang)
   return label
 }
 

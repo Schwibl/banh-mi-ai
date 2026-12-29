@@ -36,10 +36,16 @@ export function buildShopChrome(shop: HTMLElement): void {
   shop.append(head, recipes)
 }
 
+function recipeNum(lang: Lang, value: number): string {
+  const text = String(value)
+  return lang === 'ru' ? text.split('.').join(',') : text
+}
+
 function recipeFx(lang: Lang, r: RecipeDef): string {
-  if (r.kind === 'unit') return t(lang, UPGRADES[r.unit].id) + ' x' + r.value
+  const n = recipeNum(lang, r.value)
+  if (r.kind === 'unit') return t(lang, UPGRADES[r.unit].id) + ' x' + n
   const key = r.kind === 'click' ? 'fxClick' : r.kind === 'auto' ? 'fxAuto' : r.kind === 'synergy' ? 'fxSyn' : 'fxYeast'
-  return t(lang, key).split('{n}').join(String(r.value))
+  return t(lang, key).split('{n}').join(n)
 }
 
 export function showRecipeDetail(index: number): void {

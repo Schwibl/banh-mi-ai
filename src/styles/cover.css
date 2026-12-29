@@ -121,10 +121,21 @@ dialog {
   padding: 18px;
   width: min(640px, calc(100% - 28px));
   max-height: calc(100dvh - 24px);
-  overflow: auto;
+  overflow: hidden;
   box-shadow: 0 6px 0 #4A3728;
 }
-#dialogContent { max-height: min(72vh, 640px); overflow: auto; }
+dialog:modal {
+  display: flex;
+  flex-direction: column;
+}
+#dialogContent {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(72vh, 640px);
+  overflow: auto;
+  padding-bottom: 8px;
+}
+#closeDialog { flex: none; margin-top: 12px; }
 #dialog .score-table td { padding: 6px 8px; }
 #dialog .score-table { font-size: 14px; }
 dialog::backdrop { background: #4A372866; }

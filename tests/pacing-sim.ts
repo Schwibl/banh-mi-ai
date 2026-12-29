@@ -8,6 +8,7 @@ import { mapOf } from '../src/game/maps'
 import { canAdvance } from '../src/game/progression'
 import { replenish } from '../src/game/replenish'
 import { resetWorld, revealLevel } from '../src/game/spawn'
+import { applyRunPrestige } from '../src/game/prestige'
 import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
@@ -27,6 +28,7 @@ export type PaceResult = {
   total: number
   stalled: boolean
   level: number
+  lifetime: number
 }
 
 export type PaceOpts = {
@@ -36,6 +38,8 @@ export type PaceOpts = {
   seed?: number
   map?: PaceMap
   aim?: 'live' | 'bake' | 'tap'
+  weights?: number
+  perks?: number
 }
 
 function mulberry(seed: number): () => number {
@@ -82,9 +86,13 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   const rand = mulberry(opts.seed ?? 1)
   const save = emptySave(true)
   save.hasRun = true
+  save.meta.weightsTotal = opts.weights ?? 0
+  save.meta.weights = opts.weights ?? 0
+  save.meta.perks = opts.perks ?? 0
+  applyRunPrestige(save, 0)
   const w = createWorld(map.mobile, true)
-  resetWorld(w, 1)
-  applyCam(w, 1, 0, cssW, cssH)
+  resetWorld(w, save.run.level)
+  applyCam(w, save.run.level, 0, cssW, cssH)
   replenish(w, true)
   if (opts.goldens) scheduleGolden(save.run, rand)
   let now = 0
@@ -92,7 +100,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   let buyAcc = 0
   const times: number[] = []
   let levelStart = 0
-  let lastLevel = 1
+  let lastLevel = save.run.level
   const cues: { x: number; y: number; word: number }[] = []
   let aimX = cssW / 2
   let aimY = cssH / 2
@@ -153,7 +161,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
     }
     if (buy) {
       buyAcc += 50
-      if (buyAcc >= 500) {
+      if (buyAcc >= (style === 'ten' ? 1500 : 500)) {
         buyAcc = 0
         shopTick(save, now, style, cps)
       }
@@ -174,6 +182,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
     times,
     total,
     stalled: times.length < 10,
-    level: save.run.level
+    level: save.run.level,
+    lifetime: save.meta.lifetime
   }
 }

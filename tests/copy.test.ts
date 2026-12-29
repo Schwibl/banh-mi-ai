@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { EN_COPY, RU_COPY } from '../src/i18n'
 import { enLevels } from '../src/i18n/en-levels'
 import { enMono } from '../src/i18n/en-mono'
+import { enPrestige } from '../src/i18n/en-prestige'
 import { enRealize } from '../src/i18n/en-realize'
 import { enRecipes } from '../src/i18n/en-recipes'
 import { enShop } from '../src/i18n/en-shop'
 import { enUi } from '../src/i18n/en-ui'
 import { ruLevels } from '../src/i18n/ru-levels'
 import { ruMono } from '../src/i18n/ru-mono'
+import { ruPrestige } from '../src/i18n/ru-prestige'
 import { ruRealize } from '../src/i18n/ru-realize'
 import { ruRecipes } from '../src/i18n/ru-recipes'
 import { ruShop } from '../src/i18n/ru-shop'
@@ -40,8 +42,8 @@ describe('copy rules', () => {
   })
 
   it('keeps i18n keys unique across copy tables', () => {
-    const en = [enUi, enLevels, enShop, enRecipes, enMono, enRealize]
-    const ru = [ruUi, ruLevels, ruShop, ruRecipes, ruMono, ruRealize]
+    const en = [enUi, enLevels, enShop, enRecipes, enMono, enRealize, enPrestige]
+    const ru = [ruUi, ruLevels, ruShop, ruRecipes, ruMono, ruRealize, ruPrestige]
     for (const tables of [en, ru]) {
       for (let i = 0; i < tables.length; i++) {
         for (let j = i + 1; j < tables.length; j++) {

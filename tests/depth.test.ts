@@ -32,12 +32,12 @@ describe('milestone doublers', () => {
 })
 
 describe('cost formula', () => {
-  it('grows each purchase by 1.22', () => {
-    expect(COST_GROWTH).toBe(1.22)
+  it('grows each purchase by 1.23', () => {
+    expect(COST_GROWTH).toBe(1.23)
     const def = UPGRADES[0]
     expect(upgradeCost(def, 0)).toBe(def.baseCost)
-    expect(upgradeCost(def, 1)).toBe(Math.ceil(def.baseCost * 1.22))
-    expect(upgradeCost(def, 5)).toBe(Math.ceil(def.baseCost * Math.pow(1.22, 5)))
+    expect(upgradeCost(def, 1)).toBe(Math.ceil(def.baseCost * 1.23))
+    expect(upgradeCost(def, 5)).toBe(Math.ceil(def.baseCost * Math.pow(1.23, 5)))
     expect(bulkCost(def, 0, 3)).toBe(upgradeCost(def, 0) + upgradeCost(def, 1) + upgradeCost(def, 2))
   })
 })

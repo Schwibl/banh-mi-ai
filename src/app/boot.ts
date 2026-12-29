@@ -23,6 +23,7 @@ import { tapGolden } from './play-golden'
 import { changeBuyMode, purchase, purchaseRecipe } from './play-shop'
 import { installQa } from './qa'
 import { bootWorld, resetFx, tickPlay } from './play-tick'
+import { wirePrestige } from './wire-prestige'
 
 export function boot(): void {
   const root = document.getElementById('app')
@@ -59,6 +60,7 @@ export function boot(): void {
   bootWorld(model)
   if (model.save.migrated) model.save.migrated = false
   wire(model, fx)
+  wirePrestige(model)
   installQa(model, fx)
   showScreen(model, 'title')
   const loop = (now: number) => {

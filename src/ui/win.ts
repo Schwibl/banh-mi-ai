@@ -26,6 +26,9 @@ export function buildWin(main: HTMLElement): void {
   const again = el('button', 'primary big')
   again.type = 'button'
   again.id = 'again'
+  const reboot = el('button', 'big')
+  reboot.type = 'button'
+  reboot.id = 'winReboot'
   const row = el('div', 'menu-buttons')
   const menu = el('button', 'big')
   menu.type = 'button'
@@ -34,7 +37,7 @@ export function buildWin(main: HTMLElement): void {
   ach.type = 'button'
   ach.id = 'winAch'
   row.append(menu, ach)
-  right.append(h2, p, table, again, row)
+  right.append(h2, p, table, again, reboot, row)
   sec.append(left, right)
   main.append(sec)
 }
@@ -49,6 +52,7 @@ export function renderWin(lang: Lang, name: string, scores: ScoreRow[]): void {
   set('winCongrats', t(lang, 'winCongrats').split('{name}').join(name))
   set('winText', t(lang, 'winText'))
   set('again', t(lang, 'again'))
+  set('winReboot', t(lang, 'reboot'))
   set('winMenu', t(lang, 'menu'))
   set('winAch', t(lang, 'achievements'))
   fillScores(document.getElementById('winTable'), lang, scores, name)

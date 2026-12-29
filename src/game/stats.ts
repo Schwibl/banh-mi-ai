@@ -1,5 +1,6 @@
 import { rollingClicks } from './math'
 import { milestoneMult } from './milestones'
+import { hasPerk, PERK_AUTO, weightMult } from './prestige'
 import { RECIPES, recipeOwned } from './recipes'
 import type { RunState } from './state'
 import { UPGRADES } from './upgrades'
@@ -78,7 +79,8 @@ export function shownPower(run: RunState, index: number): number {
   }
   let power = def.power * mul * unit * kindMul
   if (def.kind === 'auto' && yeast > 0) power *= 1 + (yeast / 100) * ownedTotal(run)
-  return power
+  if (def.kind === 'auto' && hasPerk(run.perks, PERK_AUTO)) power *= 1.25
+  return power * weightMult(run.weights)
 }
 
 export function syncStats(run: RunState): void {
@@ -107,6 +109,8 @@ export function syncStats(run: RunState): void {
   click *= clickMul
   auto *= autoMul
   if (yeast > 0) auto *= 1 + (yeast / 100) * ownedTotal(run)
-  run.clickPower = click
-  run.autoBps = auto
+  if (hasPerk(run.perks, PERK_AUTO)) auto *= 1.25
+  const boost = weightMult(run.weights)
+  run.clickPower = click * boost
+  run.autoBps = auto * boost
 }
