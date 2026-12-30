@@ -1,7 +1,7 @@
 import { worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import type { Lang } from '../i18n'
-import { settleMap2 } from './label-fit'
+import { labelHome, settleMap2 } from './label-fit'
 import { MARKS } from './marks'
 
 export { MARKS }
@@ -34,19 +34,20 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.lineWidth = 4
   ctx.strokeStyle = '#FFF8EC'
   ctx.fillStyle = '#4A3728'
-  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number }[] = []
+  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number }[] = []
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
     if (mark.map !== w.mapId) continue
     if (w.level === 7 && mark.en === 'JUPITER') continue
     if (w.level === 7 && cssW > 599 && mark.en === 'SATURN') continue
-    const p = worldToScreen(w, mark.x, mark.y, cssW, cssH)
+    const home = w.mapId === 2 ? labelHome(mark, cssW) : mark
+    const p = worldToScreen(w, home.x, home.y, cssW, cssH)
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     const text = lang === 'ru' ? mark.ru : mark.en
     const sub = lang === 'ru' ? mark.subRu : mark.subEn
     const island = text === 'Quần đảo Hoàng Sa' || text === 'Quần đảo Trường Sa'
     const city = text === 'HO CHI MINH CITY'
-    const wrapW = island && (cssW <= 1280 || text.includes('Trường')) ? Math.min(maxW, narrow ? 72 : 96) : city ? Math.min(maxW, narrow ? 70 : 86) : maxW
+    const wrapW = island && (cssW <= 1280 || text.includes('Trường')) ? Math.min(maxW, narrow ? 72 : 96) : city && !mark.rot ? Math.min(maxW, narrow ? 70 : 86) : maxW
     const lines = wrapLines(ctx, text, wrapW)
     let textW = 0
     for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width)
@@ -64,6 +65,10 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     const y0 = Math.max(hh + top, Math.min(cssH - hh - bot, p.y))
     let x = x0
     let y = y0
+    if (w.mapId === 2) {
+      placed.push({ x: p.x, y: p.y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1, top, baseHw: hw, baseHh: hh })
+      continue
+    }
     const spots = narrow
       ? [[0, 0], [0, 16], [0, -16], [22, 0], [-22, 0], [0, 32], [0, -32], [28, 18], [-28, 18], [28, -18], [-28, -18], [0, 48], [0, -48], [44, 0], [-44, 0], [0, 64], [-56, 24], [56, 24]]
       : [[0, 0], [0, 18], [0, -18], [24, 0], [-24, 0], [0, 34], [0, -34], [28, 16], [-28, 16], [28, -16], [-28, -16], [0, 50], [42, 0], [-42, 0], [0, -50]]
@@ -93,8 +98,8 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     }
     placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1, top })
   }
-  separate(placed, cssW, cssH)
   if (w.mapId === 2) settleMap2(placed, MARKS.filter((mark) => mark.map === 2), w, cssW, cssH)
+  else separate(placed, cssW, cssH)
   for (const item of placed) {
     ctx.save()
     if (item.scale !== 1) {

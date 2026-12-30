@@ -1,4 +1,4 @@
-import { screenToWorld, worldToScreen } from '../game/camera'
+import { worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 
 export type IslandItem = { x: number; y: number; hw: number; hh: number; scale: number }
@@ -30,10 +30,11 @@ export function coversIsland(item: IslandItem, shapes: [number, number, number, 
 
 export function clearIslandShapes(item: IslandItem, text: string, w: World, cssW: number, cssH: number): void {
   const shapes = islandShapes(text)
-  for (let n = 0; n < 24 && coversIsland(item, shapes, w, cssW, cssH); n++) {
-    const world = screenToWorld(w, item.x, item.y, cssW, cssH)
-    if (text.includes('Hoàng')) item.y -= 4
-    else item.x += 4
-    void world
+  for (let n = 0; n < 8 && coversIsland(item, shapes, w, cssW, cssH); n++) {
+    if (text.includes('Hoàng')) item.y -= 2
+    else item.y += 2
   }
+  void w
+  void cssW
+  void cssH
 }

@@ -92,13 +92,17 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     ctx.lineWidth = 2
     ctx.stroke()
   }
-  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10 && !(w.l4Look > 0.45 && (kind === K_HOUSE || kind === K_CITY))
+  const house = kind === K_HOUSE || kind === K_CITY
+  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10 && !(w.l4Look >= 1 && house)
   if (dead) {
     if (!(w.level >= 2 && isFallenKind(kind))) {
       if (scenic || kind === K_HOUSE || kind === K_CITY) coverScenic(ctx, kind)
       drawDead(ctx, kind)
     }
   } else if (!scenic) {
+    drawLive(ctx, w, i, reduced)
+  } else if (house && w.l4Look > 0) {
+    ctx.globalAlpha *= w.l4Look
     drawLive(ctx, w, i, reduced)
   }
   if (!dead && isFood(kind) && w.cool[i] > 0 && !reduced) drawFoodPop(ctx, w.cool[i])

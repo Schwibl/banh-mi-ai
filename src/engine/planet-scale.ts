@@ -13,6 +13,8 @@ let earthSprite: Sprite | null = null
 let jupiterSprite: Sprite | null = null
 let spriteSrc: HTMLImageElement | null = null
 let jupiterBake = 0
+let skyMemo = ''
+let skySrc: HTMLImageElement | null = null
 
 export function paintL8Bodies(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
   if (w.mapId !== 3) return
@@ -32,7 +34,7 @@ export function bodyScale(level: number, kind: number, x: number, y: number): nu
 
 function ensureSprites(img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
   const dpr = typeof window === 'undefined' ? 1 : Math.max(1, Math.min(2, window.devicePixelRatio || 1))
-  const want = Math.max(108, Math.ceil(56 * 2 * L8_JUPITER_SCALE * camScale(w, cssW, cssH) * dpr))
+  const want = Math.max(512, Math.ceil(56 * 2 * L8_JUPITER_SCALE * camScale(w, cssW, cssH) * dpr))
   if (spriteSrc === img && earthSprite && jupiterSprite && jupiterBake >= want) return
   spriteSrc = img
   earthSprite = bakeSprite(img, 820, 440, 210, 420)
@@ -57,6 +59,7 @@ function bakeSprite(img: HTMLImageElement, x: number, y: number, radius: number,
 }
 
 function skyFrom(img: HTMLImageElement, sx: number, sy: number): string {
+  if (skySrc === img && skyMemo) return skyMemo
   const canvas = document.createElement('canvas')
   canvas.width = 1
   canvas.height = 1
@@ -64,7 +67,9 @@ function skyFrom(img: HTMLImageElement, sx: number, sy: number): string {
   if (!g) return '#F3E6F4'
   g.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1)
   const d = g.getImageData(0, 0, 1, 1).data
-  return 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'
+  skySrc = img
+  skyMemo = 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'
+  return skyMemo
 }
 
 function drawSprite(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, x: number, y: number, radius: number, scale: number, sprite: Sprite | null, cover: boolean): void {

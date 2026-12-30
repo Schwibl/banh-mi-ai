@@ -27,12 +27,36 @@ export function spaceL4(w: World): void {
     }
     if (!moved) break
   }
+  clearBridge(w, live)
   if (eastLive(w) < east0) {
     for (let i = 0; i < w.count; i++) {
       w.x[i] = savedX[i]
       w.y[i] = savedY[i]
       w.homeX[i] = savedHX[i]
       w.homeY[i] = savedHY[i]
+    }
+  }
+}
+
+function clearBridge(w: World, live: Body[]): void {
+  const label = worldToScreen(w, 4370, 1876, w.viewW, w.viewH)
+  for (const body of live) {
+    if (!body.move || body.ride) continue
+    if (Math.abs(body.sx - label.x) > 54 || Math.abs(body.sy - label.y) > 30) continue
+    const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1]]
+    for (const dir of dirs) {
+      const spot = legal(w, body, body.x + dir[0] * 90, body.y + dir[1] * 90)
+      if (!spot) continue
+      if (Math.abs(spot.sx - label.x) <= 54 && Math.abs(spot.sy - label.y) <= 30) continue
+      body.x = spot.x
+      body.y = spot.y
+      body.sx = spot.sx
+      body.sy = spot.sy
+      w.x[body.i] = spot.x
+      w.y[body.i] = spot.y
+      w.homeX[body.i] = spot.x
+      w.homeY[body.i] = spot.y
+      break
     }
   }
 }

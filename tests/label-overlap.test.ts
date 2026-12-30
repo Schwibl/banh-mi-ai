@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { paintLabels } from '../src/engine/labels'
 import { coversIsland, islandShapes } from '../src/engine/label-island'
-import { pinOnLand } from '../src/engine/label-land'
+import { countryOf, inCountry } from '../src/engine/label-poly'
 import { createWorld } from '../src/game/world'
 import { resetWorld } from '../src/game/spawn'
 import { applyCam, screenToWorld } from '../src/game/camera'
@@ -12,16 +12,18 @@ function boxesFor(level: number, cssW: number, cssH: number, lang: 'en' | 'ru'):
   const w = createWorld(cssW <= 599, true)
   resetWorld(w, level)
   applyCam(w, level, 0, cssW, cssH)
-  const lines: { text: string; x: number; y: number; width: number; scale: number }[] = []
+  const lines: { text: string; x: number; y: number; width: number; scale: number; rot: number }[] = []
   let scale = 1
-  const stack: number[] = []
+  let rot = 0
+  const stack: { scale: number; rot: number }[] = []
   const ctx = {
     font: '', textAlign: '', textBaseline: '', lineWidth: 0, strokeStyle: '', fillStyle: '',
-    save() { stack.push(scale) }, restore() { scale = stack.pop() ?? 1 }, translate() {}, rotate() {},
+    save() { stack.push({ scale, rot }) }, restore() { const prev = stack.pop(); scale = prev?.scale ?? 1; rot = prev?.rot ?? 0 }, translate() {},
+    rotate(a: number) { rot += a },
     scale(x: number) { scale *= x },
     measureText(text: string) { return { width: text.length * (cssW <= 599 ? 7.2 : 9) } },
     strokeText() {},
-    fillText(text: string, x: number, y: number) { lines.push({ text, x, y, width: text.length * (cssW <= 599 ? 7.2 : 9), scale }) }
+    fillText(text: string, x: number, y: number) { lines.push({ text, x, y, width: text.length * (cssW <= 599 ? 7.2 : 9), scale, rot }) }
   } as unknown as CanvasRenderingContext2D
   paintLabels(ctx, w, cssW, cssH, lang)
   const boxes: Box[] = []
@@ -36,7 +38,10 @@ function boxesFor(level: number, cssW: number, cssH: number, lang: 'en' | 'ru'):
       prev.y = (prev.y + line.y) / 2
       continue
     }
-    boxes.push({ text: line.text, x: line.x, y: line.y, hw: (line.width / 2 + 8) * line.scale, hh: (cssW <= 599 ? 10 : 12) * line.scale, scale: line.scale })
+    const hw = (line.width / 2 + 8) * line.scale
+    const hh = (cssW <= 599 ? 10 : 12) * line.scale
+    const turned = Math.abs(line.rot) > 0.2
+    boxes.push({ text: line.text, x: line.x, y: line.y, hw: turned ? hh : hw, hh: turned ? hw : hh, scale: line.scale })
   }
   return { boxes, w }
 }
@@ -91,7 +96,8 @@ describe('L5 and L6 label spacing', () => {
         for (const name of ['DA NANG', 'ДАНАНГ', 'HO CHI MINH CITY', 'HO CHI MINH', 'ХОШИМИН', 'CAMBODIA', 'КАМБОДЖА']) {
           const box = boxes.find((row) => row.text === name || row.text.startsWith(name))
           if (!box) continue
-          expect(pinOnLand(box, w, cssW, cssH), lang + ' ' + cssW + ' ' + box.text).toBe(true)
+          const world = screenToWorld(w, box.x, box.y, cssW, cssH)
+          expect(inCountry(countryOf(box.text) || 'vietnam', world.x, world.y), lang + ' ' + cssW + ' ' + box.text).toBe(true)
         }
       }
     }
@@ -109,7 +115,6 @@ describe('L5 and L6 label spacing', () => {
     const laos = boxes.find((box) => box.text === 'LAOS')
     expect(laos).toBeTruthy()
     const world = screenToWorld(w, laos!.x, laos!.y, 390, 844)
-    expect(world.x).toBeGreaterThan(618)
-    expect(world.x).toBeLessThan(646)
+    expect(inCountry('laos', world.x, world.y)).toBe(true)
   })
 })

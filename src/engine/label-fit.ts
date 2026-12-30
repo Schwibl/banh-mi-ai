@@ -1,196 +1,168 @@
 import { screenToWorld, worldToScreen } from '../game/camera'
 import { map2Water } from '../game/water-mask'
 import type { World } from '../game/world'
-import { clearIslandShapes } from './label-island'
-import { fitPinLand, shrinkPins } from './label-land'
+import { coversIsland, islandShapes } from './label-island'
+import { countryOf, inCountry } from './label-poly'
 
-type Item = { x: number; y: number; hw: number; hh: number; lines: string[]; bot: number; scale: number }
+type Item = { x: number; y: number; hw: number; hh: number; lines: string[]; bot: number; scale: number; baseHw?: number; baseHh?: number }
+type Mark = { x: number; y: number; en: string; ru: string }
 
-const PIN = new Set(['HANOI', 'ХАНОЙ', 'CAMBODIA', 'КАМБОДЖА', 'DA NANG', 'ДАНАНГ', 'THAILAND', 'ТАИЛАНД', 'HO CHI MINH CITY', 'ХОШИМИН', 'LAOS', 'ЛАОС'])
+const SEA = new Set(['EAST SEA', 'ВОСТОЧНОЕ МОРЕ', 'INDIAN OCEAN', 'ИНДИЙСКИЙ ОКЕАН', 'PACIFIC OCEAN', 'ТИХИЙ ОКЕАН'])
 const ISLAND = new Set(['Quần đảo Hoàng Sa', 'Quần đảo Trường Sa'])
-const FLOOR = 0.84
 
-export function settleMap2(placed: Item[], anchors: { x: number; y: number; en: string; ru: string }[], w: World, cssW: number, cssH: number): void {
-  const islands: Item[] = []
-  for (const item of placed) {
-    const text = item.lines.join(' ')
-    if (!ISLAND.has(text)) continue
-    pinIsland(item, text, anchors, w, cssW, cssH)
-    islands.push(item)
-  }
-  const pins: Item[] = []
-  for (const item of placed) {
-    const text = item.lines.join(' ')
-    if (!PIN.has(text)) continue
-    const mark = anchors.find((row) => row.en === text || row.ru === text)
-    if (!mark) continue
-    const home = worldToScreen(w, mark.x, mark.y, cssW, cssH)
-    item.x = home.x
-    item.y = home.y
-    item.scale = 1
-    clampItem(item, cssW, cssH)
-    pins.push(item)
-  }
-  const order = ['HO CHI MINH CITY', 'ХОШИМИН', 'DA NANG', 'ДАНАНГ', 'HANOI', 'ХАНОЙ', 'CAMBODIA', 'КАМБОДЖА', 'THAILAND', 'ТАИЛАНД', 'LAOS', 'ЛАОС']
-  pins.sort((a, b) => order.indexOf(a.lines.join(' ')) - order.indexOf(b.lines.join(' ')))
-  const locked: Item[] = islands.slice()
-  for (const item of pins) {
-    placePin(item, item.lines.join(' '), w, cssW, cssH, locked)
-    locked.push(item)
-  }
-  for (let pass = 0; pass < 12; pass++) {
+export function settleMap2(placed: Item[], anchors: Mark[], w: World, cssW: number, cssH: number): void {
+  for (const item of placed) pinItem(item, anchors, w, cssW, cssH)
+  for (const item of placed) fitBox(item, item.lines.join(' '), w, cssW, cssH)
+  for (let pass = 0; pass < 8; pass++) {
     let moved = false
-    for (let i = 0; i < pins.length; i++) {
-      for (let j = i + 1; j < pins.length; j++) {
-        if (!overlaps(pins[i], pins[j])) continue
-        moved = true
-        nudge(pins[i], pins[j], cssW, cssH)
-        keepLand(pins[i], pins[i].lines.join(' '), w, cssW, cssH)
-        keepLand(pins[j], pins[j].lines.join(' '), w, cssW, cssH)
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        if (!overlaps(placed[i], placed[j])) continue
+        if (nudgePair(placed[i], placed[j], w, cssW, cssH)) moved = true
       }
     }
     if (!moved) break
   }
-  for (const item of pins) {
-    if (item.scale < FLOOR) setScale(item, FLOOR)
-    keepLand(item, item.lines.join(' '), w, cssW, cssH)
-    fitPinLand(item, item.lines.join(' '), w, cssW, cssH)
-    keepLand(item, item.lines.join(' '), w, cssW, cssH)
-    clampItem(item, cssW, cssH)
-  }
-  shrinkPins(pins, cssW, cssH)
-  for (const item of islands) {
-    pinIsland(item, item.lines.join(' '), anchors, w, cssW, cssH)
-    clearIslandShapes(item, item.lines.join(' '), w, cssW, cssH)
-    clearPins(item, pins, cssW, cssH)
-  }
   for (const item of placed) {
     const text = item.lines.join(' ')
-    if (ISLAND.has(text) || PIN.has(text)) continue
-    clearIslands(item, islands, cssW, cssH)
+    if (ISLAND.has(text)) clearIsland(item, text, w, cssW, cssH)
+    if (!boxOk(item, text, w, cssW, cssH)) pinItem(item, anchors, w, cssW, cssH)
+    fitBox(item, text, w, cssW, cssH)
   }
 }
 
-function pinIsland(item: Item, text: string, anchors: { x: number; y: number; en: string; ru: string }[], w: World, cssW: number, cssH: number): void {
-  const mark = anchors.find((row) => row.en === text || row.ru === text)
-  if (!mark) return
-  const home = worldToScreen(w, mark.x, mark.y, cssW, cssH)
-  item.x = home.x
-  item.y = home.y
-  item.scale = 1
-  clampItem(item, cssW, cssH)
+export function labelHome(mark: Mark, cssW: number): { x: number; y: number } {
+  if (mark.en === 'MONGOLIA') return cssW <= 599 ? { x: 1110, y: 142 } : { x: 1110, y: 142 }
+  if (mark.en === 'DA NANG') return { x: 748, y: 570 }
+  if (mark.en === 'HO CHI MINH CITY') return { x: 714, y: 633 }
+  if (mark.en === 'PHILIPPINES') return { x: 1002, y: 667 }
+  if (mark.en === 'Quần đảo Trường Sa') return { x: 854, y: 682 }
+  if (mark.en === 'Quần đảo Hoàng Sa') return { x: 848, y: 512 }
+  return { x: mark.x, y: mark.y }
 }
 
-function clearPins(item: Item, pins: Item[], cssW: number, cssH: number): void {
-  for (const pin of pins) {
-    if (!overlaps(item, pin)) continue
-    const dx = item.x - pin.x
-    const dy = item.y - pin.y
-    if (Math.abs(dx) >= Math.abs(dy)) item.x += dx < 0 ? -6 : 6
-    else item.y += dy < 0 ? -6 : 6
-    clampItem(item, cssW, cssH)
-  }
-}
-
-function clearIslands(item: Item, islands: Item[], cssW: number, cssH: number): void {
-  for (const island of islands) {
-    if (!overlaps(item, island)) continue
-    const dx = item.x - island.x
-    const dy = item.y - island.y
-    if (Math.abs(dx) >= Math.abs(dy)) item.x += dx < 0 ? -8 : 8
-    else item.y += dy < 0 ? -8 : 8
-    clampItem(item, cssW, cssH)
-  }
-}
-
-function placePin(item: Item, text: string, w: World, cssW: number, cssH: number, locked: Item[]): void {
-  const home = landHome(text)
-  let bestX = item.x
-  let bestY = item.y
+function pinItem(item: Item, anchors: Mark[], w: World, cssW: number, cssH: number): void {
+  const text = item.lines.join(' ')
+  let mark: Mark | undefined
   let best = 1e9
-  for (let radius = 0; radius <= 56; radius += 4) {
-    const steps = radius === 0 ? 1 : 16
-    for (let a = 0; a < steps; a++) {
-      const ang = (a / steps) * Math.PI * 2
-      const wx = home.x + Math.cos(ang) * radius
-      const wy = home.y + Math.sin(ang) * radius
-      if (!homeOk(text, wx, wy)) continue
-      const p = worldToScreen(w, wx, wy, cssW, cssH)
-      item.x = p.x
-      item.y = p.y
-      clampItem(item, cssW, cssH)
-      if (locked.some((other) => overlaps(item, other))) continue
-      if (radius < best) {
-        best = radius
-        bestX = p.x
-        bestY = p.y
-      }
-    }
-    if (best < 1e9) break
+  for (const row of anchors) {
+    if (!(row.en === text || row.ru === text || text.startsWith(row.en) || text.startsWith(row.ru) || row.en.startsWith(text) || row.ru.startsWith(text))) continue
+    const home = labelHome(row, cssW)
+    const p = worldToScreen(w, home.x, home.y, cssW, cssH)
+    const dist = Math.hypot(p.x - item.x, p.y - item.y)
+    if (dist < best) { best = dist; mark = row }
   }
-  item.x = bestX
-  item.y = bestY
-  clampItem(item, cssW, cssH)
-}
-
-function keepLand(item: Item, text: string, w: World, cssW: number, cssH: number): void {
-  const world = screenToWorld(w, item.x, item.y, cssW, cssH)
-  if (homeOk(text, world.x, world.y)) return
-  const home = landHome(text)
+  if (!mark) return
+  const home = labelHome(mark, cssW)
   const p = worldToScreen(w, home.x, home.y, cssW, cssH)
   item.x = p.x
   item.y = p.y
-  clampItem(item, cssW, cssH)
+  item.scale = 1
+  if (item.baseHw) item.hw = item.baseHw
+  if (item.baseHh) item.hh = item.baseHh
+  holdItem(item, text, w, cssW, cssH)
 }
 
-function homeOk(text: string, x: number, y: number): boolean {
-  if (wet(x, y)) return false
-  if (text === 'HANOI' || text === 'ХАНОЙ') return y >= 484 && y <= 512 && x >= 688 && x <= 710
-  if (text === 'HO CHI MINH CITY' || text === 'ХОШИМИН') return x >= 704 && x <= 732 && y >= 616 && y <= 628
-  if (text === 'THAILAND' || text === 'ТАИЛАНД') return x >= 620 && x <= 648 && y >= 538 && y <= 552
-  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return x >= 684 && x <= 716 && y >= 584 && y <= 600
-  if (text === 'DA NANG' || text === 'ДАНАНГ') return x >= 704 && x <= 722 && y >= 558 && y <= 574
-  if (text === 'LAOS' || text === 'ЛАОС') return x >= 620 && x <= 644 && y >= 500 && y <= 522
-  return true
-}
-
-function landHome(text: string): { x: number; y: number } {
-  if (text === 'HANOI' || text === 'ХАНОЙ') return { x: 698, y: 496 }
-  if (text === 'HO CHI MINH CITY' || text === 'ХОШИМИН') return { x: 718, y: 623 }
-  if (text === 'THAILAND' || text === 'ТАИЛАНД') return { x: 632, y: 544 }
-  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return { x: 700, y: 592 }
-  if (text === 'DA NANG' || text === 'ДАНАНГ') return { x: 714, y: 566 }
-  if (text === 'LAOS' || text === 'ЛАОС') return { x: 628, y: 518 }
-  return { x: 700, y: 540 }
-}
-
-function nudge(a: Item, b: Item, cssW: number, cssH: number): void {
+function nudgePair(a: Item, b: Item, w: World, cssW: number, cssH: number): boolean {
   const dx = b.x - a.x
   const dy = b.y - a.y
   const horiz = Math.abs(dx) >= Math.abs(dy)
   const dir = horiz ? (dx < 0 ? -1 : 1) : (dy < 0 ? -1 : 1)
-  if (horiz) { a.x -= dir * 4; b.x += dir * 4 }
-  else { a.y -= dir * 4; b.y += dir * 4 }
-  clampItem(a, cssW, cssH)
-  clampItem(b, cssW, cssH)
+  const ax = a.x
+  const ay = a.y
+  const bx = b.x
+  const by = b.y
+  if (horiz) { a.x -= dir * 3; b.x += dir * 3 }
+  else { a.y -= dir * 3; b.y += dir * 3 }
+  holdItem(a, a.lines.join(' '), w, cssW, cssH)
+  holdItem(b, b.lines.join(' '), w, cssW, cssH)
+  const aOk = boxOk(a, a.lines.join(' '), w, cssW, cssH)
+  const bOk = boxOk(b, b.lines.join(' '), w, cssW, cssH)
+  if (aOk && bOk && (a.x !== ax || a.y !== ay || b.x !== bx || b.y !== by)) return true
+  a.x = ax
+  a.y = ay
+  b.x = bx
+  b.y = by
+  return false
 }
 
-function setScale(item: Item, scale: number): void {
-  const k = scale / Math.max(0.01, item.scale)
-  item.scale = scale
-  item.hw *= k
-  item.hh *= k
+function clearIsland(item: Item, text: string, w: World, cssW: number, cssH: number): void {
+  const shapes = islandShapes(text)
+  if (!coversIsland(item, shapes, w, cssW, cssH) && boxOk(item, text, w, cssW, cssH)) return
+  const ox = item.x
+  const oy = item.y
+  let best = 1e9
+  let bx = ox
+  let by = oy
+  for (let radius = 2; radius <= 14; radius += 2) {
+    for (let a = 0; a < 12; a++) {
+      const ang = (a / 12) * Math.PI * 2
+      item.x = ox + Math.cos(ang) * radius
+      item.y = oy + Math.sin(ang) * radius
+      holdItem(item, text, w, cssW, cssH)
+      if (coversIsland(item, shapes, w, cssW, cssH) || !boxOk(item, text, w, cssW, cssH)) continue
+      const dist = Math.hypot(item.x - ox, item.y - oy)
+      if (dist < best) { best = dist; bx = item.x; by = item.y }
+    }
+    if (best < 1e9) break
+  }
+  item.x = bx
+  item.y = by
+}
+
+function fitBox(item: Item, text: string, w: World, cssW: number, cssH: number): void {
+  if (!countryOf(text)) return
+  for (let n = 0; n < 16 && !boxOk(item, text, w, cssW, cssH); n++) {
+    if (item.scale <= 0.46) break
+    const next = Math.max(0.46, item.scale - 0.04)
+    const k = next / item.scale
+    item.scale = next
+    item.hw *= k
+    item.hh *= k
+  }
+}
+
+function holdItem(item: Item, text: string, w: World, cssW: number, cssH: number): void {
+  const x = Math.max(item.hw + 2, Math.min(cssW - item.hw - 2, item.x))
+  const y = Math.max(item.hh + 2, Math.min(cssH - item.hh - 2, item.y))
+  const ox = item.x
+  const oy = item.y
+  item.x = x
+  item.y = y
+  if ((x !== ox || y !== oy) && !boxOk(item, text, w, cssW, cssH)) {
+    item.x = ox
+    item.y = oy
+  }
+}
+
+function boxOk(item: Item, text: string, w: World, cssW: number, cssH: number): boolean {
+  const mid = screenToWorld(w, item.x, item.y, cssW, cssH)
+  const country = countryOf(text)
+  if (country) {
+    if (!inCountry(country, mid.x, mid.y)) return false
+    return majority(item, w, cssW, cssH, (x, y) => inCountry(country, x, y))
+  }
+  if (SEA.has(text) || ISLAND.has(text) || text.includes('Hoàng') || text.includes('Trường') || text === 'Quần đảo') {
+    if (inCountry('philippines', mid.x, mid.y)) return false
+    if (!map2Water(mid.x, mid.y)) return false
+    return majority(item, w, cssW, cssH, (x, y) => map2Water(x, y) && !inCountry('philippines', x, y))
+  }
+  return true
+}
+
+function majority(item: Item, w: World, cssW: number, cssH: number, ok: (x: number, y: number) => boolean): boolean {
+  let hit = 0
+  let total = 0
+  for (let iy = -1; iy <= 1; iy++) {
+    for (let ix = -2; ix <= 2; ix++) {
+      const p = screenToWorld(w, item.x + ix * item.hw * 0.4, item.y + iy * item.hh * 0.45, cssW, cssH)
+      total++
+      if (ok(p.x, p.y)) hit++
+    }
+  }
+  return hit * 2 > total
 }
 
 function overlaps(a: Item, b: Item): boolean {
-  return Math.abs(a.x - b.x) < a.hw + b.hw + 10 && Math.abs(a.y - b.y) < a.hh + b.hh + 8
-}
-
-function clampItem(item: Item, cssW: number, cssH: number): void {
-  item.x = Math.max(item.hw + 4, Math.min(cssW - item.hw - 4, item.x))
-  item.y = Math.max(item.hh + (cssW <= 599 ? 4 : 84), Math.min(cssH - item.hh - item.bot, item.y))
-}
-
-function wet(x: number, y: number): boolean {
-  return map2Water(x, y) || map2Water(x + 4, y) || map2Water(x, y + 4) || map2Water(x - 4, y) || map2Water(x, y - 4)
+  return Math.abs(a.x - b.x) < a.hw + b.hw + 8 && Math.abs(a.y - b.y) < a.hh + b.hh + 6
 }

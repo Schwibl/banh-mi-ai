@@ -3,13 +3,8 @@ import { persistWorld } from './flow'
 import { beginFrame, fitCanvas } from '../engine/canvas'
 import { clearParticles, drawParticles, stepParticles } from '../engine/particles'
 import { paintCover, paintDust, paintWorld } from '../engine/paint'
-import { retainMapRasters, stepMapRaster, warmMapRaster } from '../engine/map-cache'
-import { getMapImage, loadMapImage } from '../engine/maps'
 import { paintSwap } from '../engine/paint-swap'
 import { applyCam, camProgress, easeCam, stepCam, swapReady, syncCam, worldToScreen } from '../game/camera'
-import { fitTarget } from '../game/cam-fit'
-import { swapEnds } from '../game/cam-swap'
-import { mapOf } from '../game/maps'
 import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
@@ -73,11 +68,8 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   if (css) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     css.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (model.cam.swap) retainMapRasters(model.cam.fromMap, model.cam.toMap)
-    if (model.cam.active) warmDest(model, fx.view.cssW, fx.view.cssH)
     paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced, model.save.lang, model.mech)
     paintSwap(css, model.cam, fx.view.cssW, fx.view.cssH)
-    if (!model.cam.active) retainMapRasters(model.world.mapId, mapOf(Math.min(10, model.world.level + 1)))
     if (!model.cam.swap) paintCover(css, fx.view.cssW, fx.view.cssH, model.cam.cover, false)
     paintDust(css, model.dustX, model.dustY, model.dustT)
     if (!model.save.reduced) drawParticles(css, fx.particles)
@@ -93,20 +85,6 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     model.saveAt = now
     persistWorld(model)
   }
-}
-
-function warmDest(model: AppModel, cssW: number, cssH: number): void {
-  const swap = model.cam.swap
-  const mapId = swap ? model.cam.fromMap : model.cam.toMap
-  loadMapImage(mapId)
-  const img = getMapImage(mapId)
-  if (!img || model.cam.t < 0.04) return
-  if (swap) {
-    const wide = swapEnds(model.cam.fromLevel, model.cam.toLevel, cssW, cssH).wide
-    const fit = (fitTarget(model.cam.fromLevel, cssW, cssH, model.world) + fitTarget(model.cam.toLevel, cssW, cssH, model.world)) / 2
-    warmMapRaster(mapId, img, wide.x, wide.y, wide.w, wide.h, fit, cssW, cssH)
-  } else warmMapRaster(mapId, img, model.cam.to.x, model.cam.to.y, model.cam.to.w, model.cam.to.h, fitTarget(model.cam.toLevel, cssW, cssH, model.world), cssW, cssH)
-  stepMapRaster()
 }
 
 function syncLook(model: AppModel): void {
