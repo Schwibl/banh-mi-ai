@@ -9,7 +9,7 @@ export const MARKS: Mark[] = [
   { map: 1, x: 4350, y: 3208, en: 'HAN RIVER', ru: 'РЕКА ХАН' },
   { map: 1, x: 4370, y: 1876, en: 'CẦU RỒNG', ru: 'CẦU RỒNG', subEn: 'Dragon Bridge', subRu: 'Мост Дракона' },
   { map: 1, x: 7410, y: 2480, en: 'MY KHE BEACH', ru: 'ПЛЯЖ МИ КХЕ', rot: -90 },
-  { map: 1, x: 6400, y: 320, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
+  { map: 1, x: 6200, y: 640, en: 'SƠN TRÀ', ru: 'ШОНЧА', subEn: 'Son Tra district', subRu: 'район Шонча' },
   { map: 1, x: 6840, y: 3840, en: 'MARBLE MOUNTAINS', ru: 'МРАМОРНЫЕ ГОРЫ' },
   { map: 2, x: 330, y: 160, en: 'CHINA', ru: 'КИТАЙ' },
   { map: 2, x: 255, y: 550, en: 'INDIA', ru: 'ИНДИЯ' },

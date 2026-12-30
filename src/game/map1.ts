@@ -29,16 +29,19 @@ export function map1Y(y: number): number {
   return y + MAP1_OY
 }
 
+const PENINSULA = [4720, 1380, 4720, 260, 4980, 40, 5460, -70, 6040, -100, 6680, -130, 7260, -40, 7640, 90, 7880, 180, 8000, 320, 7920, 500, 7820, 760, 7640, 1080, 7460, 1280, 7380, 1360, 7300, 1380, 7160, 1380]
+
 export function map1Peninsula(x: number, y: number): boolean {
-  if (y < -220 || y > 1020) return false
-  if (x < 4720 || x > 8180) return false
-  const dx = (x - 6400) / 1720
-  const dy = (y - 400) / 560
-  if (dx * dx + dy * dy <= 1) return true
-  const nx = (x - 7600) / 620
-  const ny = (y - 180) / 380
-  if (nx * nx + ny * ny <= 1) return true
-  return x >= 4760 && x <= 7480 && y >= 560 && y <= 1020
+  if (y < -140 || y > 1380 || x < 4720 || x > 8000) return false
+  let inside = false
+  for (let i = 0, j = PENINSULA.length - 2; i < PENINSULA.length; j = i, i += 2) {
+    const xi = PENINSULA[i]
+    const yi = PENINSULA[i + 1]
+    const xj = PENINSULA[j]
+    const yj = PENINSULA[j + 1]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
 }
 
 export function map1Marble(x: number, y: number): boolean {
@@ -51,8 +54,9 @@ export function map1Solid(x: number, y: number): boolean {
 
 export function map1Bay(x: number, y: number): boolean {
   if (map1Peninsula(x, y)) return false
-  if (y < -980 || y > 640) return false
-  if (x < 1760 || x > 4780) return false
+  if (y < -6200 || y > 640) return false
+  if (x < 1760 || x > 8600) return false
+  if (x >= 4720) return y < 1380
   const shore = x >= MAP1_RIVER_X0 ? 80 + (MAP1_RIVER_X1 - x) * 0.12 : 160 + ((MAP1_RIVER_X0 - x) / 1800) * 420
   return y <= shore
 }
@@ -60,7 +64,8 @@ export function map1Bay(x: number, y: number): boolean {
 export function map1River(x: number, y: number): boolean {
   if (map1Peninsula(x, y)) return false
   if (map1Bay(x, y)) return true
-  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20 && y >= -980 && y <= 3960) return true
+  if (x >= 7460 && y < 1380) return true
+  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20 && y >= -6200 && y <= 3960) return true
   if (y < 40 || y > 3960) return false
   if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return !map1Bridge(y)
   return false

@@ -58,9 +58,9 @@ function solidBank(kind: number, x: number, y: number): { x: number; y: number }
     if (!onWater(1, kind, nx, y)) return { x: nx, y }
     return { x: 6400, y: 3000 }
   }
-  const ny = 1080
+  const ny = 1500
   if (!onWater(1, kind, x, ny)) return { x: Math.min(x, 7280), y: ny }
-  return { x: 6200, y: 1200 }
+  return { x: 6200, y: 1560 }
 }
 
 function riverBank(kind: number, x: number, y: number): { x: number; y: number } {
@@ -69,6 +69,7 @@ function riverBank(kind: number, x: number, y: number): { x: number; y: number }
   const right = MAP1_RIVER_X1 + 24
   const nx = x < (MAP1_RIVER_X0 + MAP1_RIVER_X1) / 2 ? left : right
   if (!onWater(1, kind, nx, y)) return { x: nx, y }
-  if (y < 700) return { x: nx, y: 760 }
+  if (y < 700) return { x: nx, y: nx >= MAP1_RIVER_X1 ? 1500 : 760 }
+  if (nx >= MAP1_RIVER_X1 && y < 1500) return { x: nx, y: 1500 }
   return { x: left, y }
 }
