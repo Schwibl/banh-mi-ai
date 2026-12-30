@@ -72,6 +72,34 @@ export function dropOldestFallen(w: World): void {
     w.fallenHead = Math.max(0, w.fallenHead - 1)
   } else {
     w.fallenHead = (w.fallenHead + 1) % MAX_FALLEN
+    w.fallenN--
+    packFallen(w)
+    return
   }
   w.fallenN--
+}
+
+function packFallen(w: World): void {
+  const n = w.fallenN
+  const kind = new Array<number>(n)
+  const face = new Array<number>(n)
+  const seed = new Array<number>(n)
+  const x = new Array<number>(n)
+  const y = new Array<number>(n)
+  for (let k = 0; k < n; k++) {
+    const slot = (w.fallenHead + k) % MAX_FALLEN
+    kind[k] = w.fallenKind[slot]
+    face[k] = w.fallenFace[slot]
+    seed[k] = w.fallenSeed[slot]
+    x[k] = w.fallenX[slot]
+    y[k] = w.fallenY[slot]
+  }
+  for (let k = 0; k < n; k++) {
+    w.fallenKind[k] = kind[k]
+    w.fallenFace[k] = face[k]
+    w.fallenSeed[k] = seed[k]
+    w.fallenX[k] = x[k]
+    w.fallenY[k] = y[k]
+  }
+  w.fallenHead = n
 }

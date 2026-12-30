@@ -1,9 +1,10 @@
 import { camScale } from './camera'
+import { spreadBanks } from './east-live'
+import { MAP1_EAST_X0, MAP1_SAND_X0 } from './map1'
 import {
   K_BRIDGE, K_CITY, K_EARTH, K_FLAG, K_FORT, K_HOUSE, K_MOON, K_MOUNTAIN, K_PLANET, K_STAND, K_SUN, K_UMBRELLA,
   MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, isPerson, isRoadVehicle, minLive
 } from './kinds'
-import { MAP1_EAST_X0 } from './map1'
 import { compactGone, type World } from './world'
 
 export type ViewBox = { x0: number; y0: number; x1: number; y1: number }
@@ -87,86 +88,67 @@ export function balanceLive(w: World): void {
   }
   live.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
   let kept = live.length
-  for (let n = live.length - 1; n >= 0 && kept > cap; n--) {
-    if (pinnedTarget(w.kind[live[n]])) continue
-    w.state[live[n]] = ST_IDLE
-    idle.push(live[n])
+  while (kept > cap) {
+    const drop = pickDrop(w, live)
+    if (drop < 0) break
+    w.state[live[drop]] = ST_IDLE
+    idle.push(live[drop])
+    live.splice(drop, 1)
     kept--
   }
-  idle.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
-  for (const i of idle) {
-    if (kept >= cap) break
-    if (w.state[i] !== ST_IDLE || !inside(w, i, box, 16)) continue
-    w.state[i] = ST_LIVE
-    kept++
+  if (w.level !== 4) {
+    idle.sort((a, b) => rank(w, a, cx, cy) - rank(w, b, cx, cy))
+    for (const i of idle) {
+      if (kept >= cap) break
+      if (w.state[i] !== ST_IDLE || !inside(w, i, box, 16)) continue
+      w.state[i] = ST_LIVE
+      kept++
+    }
   }
   spreadBanks(w, box, cap)
 }
 
-function spreadBanks(w: World, box: ViewBox, cap: number): void {
-  if (w.level !== 4) return
-  promoteEast(w, box, cap, K_HOUSE, w.mobile ? 2 : 4)
-  promoteEast(w, box, cap, 0, w.mobile ? 1 : 3)
-  promoteEast(w, box, cap, -1, w.mobile ? 1 : 2)
-  promoteEast(w, box, cap, K_UMBRELLA, 1)
-}
-
-function promoteEast(w: World, box: ViewBox, cap: number, kind: number, want: number): void {
-  let have = 0
-  for (let i = 0; i < w.count; i++) {
-    if (!eastLive(w, i, kind)) continue
-    have++
-  }
-  for (let i = 0; i < w.count && have < want; i++) {
-    if (w.state[i] !== ST_IDLE || !eastKind(w, i, kind) || !inside(w, i, box, 16)) continue
-    if (liveNow(w) >= cap && !dropWest(w)) break
-    w.state[i] = ST_LIVE
-    have++
-  }
-}
-
-function eastLive(w: World, i: number, kind: number): boolean {
-  if (w.state[i] !== ST_LIVE && w.state[i] !== ST_HIT) return false
-  return eastKind(w, i, kind)
-}
-
-function eastKind(w: World, i: number, kind: number): boolean {
-  if (w.x[i] < MAP1_EAST_X0) return false
-  if (kind === 0) return isPerson(w.kind[i])
-  if (kind < 0) return isRoadVehicle(w.kind[i])
-  return w.kind[i] === kind
-}
-
-function liveNow(w: World): number {
-  let n = 0
-  for (let i = 0; i < w.count; i++) {
-    if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) n++
-  }
-  return n
-}
-
-function dropWest(w: World): boolean {
-  for (const city of [false, true]) {
-    let pick = -1
-    let best = -1
-    const cx = w.camX + w.camW / 2
-    const cy = w.camY + w.camH / 2
-    for (let i = 0; i < w.count; i++) {
-      if (w.state[i] !== ST_LIVE || w.x[i] >= MAP1_EAST_X0) continue
-      if (city ? w.kind[i] !== K_CITY : pinnedTarget(w.kind[i])) continue
-      const dx = w.x[i] - cx
-      const dy = w.y[i] - cy
-      const d = dx * dx + dy * dy
-      if (d > best) {
-        best = d
-        pick = i
+function pickDrop(w: World, live: number[]): number {
+  if (w.level === 4) {
+    const quota = eastQuota(w, live)
+    for (let pass = 0; pass < 3; pass++) {
+      for (let n = live.length - 1; n >= 0; n--) {
+        const i = live[n]
+        if (pinnedTarget(w.kind[i])) continue
+        const east = (w.x[i] >= MAP1_EAST_X0 && w.x[i] < MAP1_SAND_X0) || (w.kind[i] === K_UMBRELLA && w.x[i] >= MAP1_EAST_X0)
+        if (pass === 0 && east) continue
+        if (pass === 1 && (!east || quotaNeed(w, i, quota))) continue
+        if (pass === 2 && quotaNeed(w, i, quota)) continue
+        return n
       }
     }
-    if (pick >= 0) {
-      w.state[pick] = ST_IDLE
-      return true
-    }
   }
+  for (let n = live.length - 1; n >= 0; n--) {
+    if (!pinnedTarget(w.kind[live[n]])) return n
+  }
+  return -1
+}
+
+function eastQuota(w: World, live: number[]): { east: number; house: number; person: number; ride: number; umbrella: number } {
+  const quota = { east: 0, house: 0, person: 0, ride: 0, umbrella: 0 }
+  for (const i of live) {
+    if (w.kind[i] === K_UMBRELLA && w.x[i] >= MAP1_EAST_X0) quota.umbrella++
+    if (w.x[i] < MAP1_EAST_X0 || w.x[i] >= MAP1_SAND_X0) continue
+    quota.east++
+    if (w.kind[i] === K_HOUSE) quota.house++
+    if (isPerson(w.kind[i])) quota.person++
+    if (isRoadVehicle(w.kind[i])) quota.ride++
+  }
+  return quota
+}
+
+function quotaNeed(w: World, i: number, quota: { east: number; house: number; person: number; ride: number; umbrella: number }): boolean {
+  if (w.kind[i] === K_UMBRELLA && w.x[i] >= MAP1_EAST_X0 && quota.umbrella <= (w.mobile ? 0 : 1)) return true
+  if (w.x[i] < MAP1_EAST_X0 || w.x[i] >= MAP1_SAND_X0) return false
+  if (quota.east <= Math.max(w.mobile ? 7 : 10, Math.round(liveCap(w) * 0.5))) return true
+  if (w.kind[i] === K_HOUSE && quota.house <= (w.mobile ? 2 : 4)) return true
+  if (isPerson(w.kind[i]) && quota.person <= (w.mobile ? 1 : 3)) return true
+  if (isRoadVehicle(w.kind[i]) && quota.ride <= (w.mobile ? 1 : 2)) return true
   return false
 }
 

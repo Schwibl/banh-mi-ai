@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MARKS } from '../src/engine/labels'
+import { MARKS, paintLabels } from '../src/engine/labels'
+import { createWorld } from '../src/game/world'
+import { resetWorld } from '../src/game/spawn'
+import { applyCam, screenToWorld } from '../src/game/camera'
 
 const DASH = /[\u002D\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/
 
@@ -45,6 +48,58 @@ describe('map labels', () => {
       const at = svg.indexOf(mark)
       expect(at, file + ' ' + mark).toBeGreaterThan(0)
       expect(svg.slice(at, at + 240).includes('opacity="0"'), file).toBe(true)
+    }
+  })
+
+  it('keeps Hoang Sa and Truong Sa labels beside their island clusters', () => {
+    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const clusters = [
+      { text: 'Quần đảo Hoàng Sa', x: 828, y: 560 },
+      { text: 'Quần đảo Trường Sa', x: 854, y: 642 }
+    ]
+    for (const [cssW, cssH] of views) {
+      for (const lang of ['en', 'ru'] as const) {
+        const w = createWorld(cssW <= 599, true)
+        resetWorld(w, 6)
+        applyCam(w, 6, 0, cssW, cssH)
+        const drawn: { text: string; x: number; y: number }[] = []
+        const ctx = {
+          font: '',
+          textAlign: '',
+          textBaseline: '',
+          lineWidth: 0,
+          strokeStyle: '',
+          fillStyle: '',
+          save() {},
+          restore() {},
+          translate() {},
+          scale() {},
+          rotate() {},
+          measureText(text: string) {
+            return { width: text.length * (cssW <= 599 ? 7.2 : 9) }
+          },
+          strokeText() {},
+          fillText(text: string, x: number, y: number) {
+            drawn.push({ text, x, y })
+          }
+        } as unknown as CanvasRenderingContext2D
+        paintLabels(ctx, w, cssW, cssH, lang)
+        for (const cluster of clusters) {
+          const key = cluster.text.includes('Hoàng') ? 'Hoàng' : 'Trường'
+          const named = drawn.filter((row) => row.text === cluster.text || row.text.includes(key))
+          const mine = drawn.filter((row) => named.includes(row) || (row.text === 'Quần đảo' && named.some((other) => Math.abs(other.x - row.x) < 2 && Math.abs(other.y - row.y) < 24)))
+          expect(mine.length, lang + ' ' + cssW + ' ' + cluster.text).toBeGreaterThan(0)
+          const x = mine.reduce((sum, row) => sum + row.x, 0) / mine.length
+          const y = mine.reduce((sum, row) => sum + row.y, 0) / mine.length
+          const world = screenToWorld(w, x, y, cssW, cssH)
+          expect(Math.hypot(world.x - cluster.x, world.y - cluster.y), lang + ' ' + cssW + ' ' + cluster.text).toBeLessThan(40)
+        }
+        if (cssW <= 1280) {
+          expect(drawn.some((row) => row.text === 'Quần đảo'), lang + ' ' + cssW + ' wrap').toBe(true)
+          expect(drawn.some((row) => row.text === 'Hoàng Sa'), lang + ' ' + cssW + ' hoang').toBe(true)
+          expect(drawn.some((row) => row.text === 'Trường Sa'), lang + ' ' + cssW + ' truong').toBe(true)
+        }
+      }
     }
   })
 })

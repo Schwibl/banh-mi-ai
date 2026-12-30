@@ -11,6 +11,7 @@ export function paintAmbient(ctx: CanvasRenderingContext2D, w: World, cssW: numb
     if (w.state[i] === ST_GONE || w.state[i] === ST_DEAD || w.state[i] === ST_POP) continue
     const kind = w.kind[i]
     if (kind !== K_PALM && kind !== K_TREE && kind !== K_STAND && kind !== K_CAFE && kind !== K_STOVE && kind !== K_BRIDGE && kind !== K_MOON && kind !== K_PLANET) continue
+    if (w.level === 7 && cssW > 599 && kind === K_PLANET && Math.abs(w.x[i] - 1000) < 2 && Math.abs(w.y[i] - 210) < 2) continue
     const p = worldToScreen(w, w.x[i], w.y[i], cssW, cssH)
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     ctx.save()
