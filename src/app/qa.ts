@@ -1,3 +1,4 @@
+import { armCrit } from '../game/crit'
 import { qaForceGolden, tapGolden } from './play-golden'
 import { beginAdvance } from './play'
 import { replenish } from '../game/replenish'
@@ -29,6 +30,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       readyReboot: (lifetime?: number) => void
       fillStats: () => void
       seedOffline: (awayMs?: number) => void
+      forceCrit: () => void
     }
   }
   host.__bmQa = {
@@ -79,6 +81,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       model.save.meta.fastestLevelMs = 21600
       persistSave(model.save)
     },
+    forceCrit: () => armCrit(),
     seedOffline: (awayMs = 60 * 60 * 1000) => {
       model.save.hasRun = true
       model.save.run.upgrades[1] = Math.max(model.save.run.upgrades[1], 8)

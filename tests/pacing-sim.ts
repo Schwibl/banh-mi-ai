@@ -15,11 +15,7 @@ import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
 import { resetBuyWait, shopTick, type BuyStyle } from './pacing-buy'
 
-export type PaceMap = {
-  mobile: boolean
-  cssW: number
-  cssH: number
-}
+export type PaceMap = { mobile: boolean; cssW: number; cssH: number }
 
 export const DESK_MAP: PaceMap = { mobile: false, cssW: 1200, cssH: 720 }
 export const PHONE_MAP: PaceMap = { mobile: true, cssW: 364, cssH: 426 }
@@ -87,7 +83,9 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   const cssW = map.cssW
   const cssH = map.cssH
   resetBuyWait()
-  const rand = mulberry(opts.seed ?? 1)
+  const seed = opts.seed ?? 1
+  const rand = mulberry(seed)
+  const critRand = mulberry(seed ^ 0x51ed)
   const save = emptySave(true)
   save.hasRun = true
   save.meta.weightsTotal = opts.weights ?? 0
@@ -133,7 +131,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
           continue
         }
         const hit = damageAt(w, idx, save.run.clickPower)
-        if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+        if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked, critRand)
         replenish(w, true)
         continue
       }
@@ -165,7 +163,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       const hitIdx = hitWorld(w, aimX, aimY, cssW, cssH)
       if (hitIdx < 0) continue
       const hit = damageAt(w, hitIdx, save.run.clickPower)
-      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked, critRand)
       replenish(w, true)
     }
     if (buy) {

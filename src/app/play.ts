@@ -12,6 +12,7 @@ import { refreshShop, renderShop } from '../ui/shop'
 import { showMono, showRealize, showToast } from '../ui/notify'
 import { clickPayout } from '../game/stats'
 import { fireBurst, type PlayFx } from './play-fx'
+import { pulseJuice } from './play-juice'
 import type { AppModel } from './model'
 
 export type { PlayFx }
@@ -30,7 +31,8 @@ export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void
   const resultHit = damageAt(model.world, idx, pay)
   if (!resultHit.hit) return
   const result = applyClick(model.save, performance.now(), model.chaosCount, resultHit.points, resultHit.baked)
-  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind)
+  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay * result.payMul, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind, result.crit)
+  if (result.crit) window.dispatchEvent(new CustomEvent('bm-juice', { detail: 'crit' }))
   replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
@@ -46,7 +48,8 @@ export function bakeCenter(model: AppModel, fx: PlayFx): void {
   if (model.world.state[idx] > 1) model.world.hover = -1
   const p = worldToScreen(model.world, hit.x, hit.y, fx.view.cssW, fx.view.cssH)
   const result = applyClick(model.save, performance.now(), model.chaosCount, hit.points, hit.baked)
-  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay, model.save.run.level, fx, p.x, p.y, false, hit.baked, hit.enemy, hit.kind)
+  fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay * result.payMul, model.save.run.level, fx, p.x, p.y, false, hit.baked, hit.enemy, hit.kind, result.crit)
+  if (result.crit) window.dispatchEvent(new CustomEvent('bm-juice', { detail: 'crit' }))
   replenish(model.world, true)
   afterAction(model, result.advanced, result.unlocked)
 }
@@ -69,6 +72,7 @@ export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', 
     noteLevel(model.save, model.levelPlayMs)
     model.levelPlayMs = 0
     model.save.meta.levelPlayMs = 0
+    pulseJuice(model.save.reduced, advanced === 'win' ? 'win' : 'level')
   }
   if (advanced === 'next') beginAdvance(model)
   if (advanced === 'win') completeWin(model)

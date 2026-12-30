@@ -165,7 +165,7 @@ describe('anti stall and level 1 table', () => {
       }
       expect(idx).toBeGreaterThanOrEqual(0)
       const hit = smash(w, idx, save.run.clickPower)
-      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked, () => 1)
       replenish(w, true)
       clicks++
       if (clicks % 8 === 0) {

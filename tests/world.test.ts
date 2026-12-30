@@ -119,7 +119,7 @@ describe('entity click rules', () => {
     if (enemy >= 0) {
       const hit = damageAt(w, enemy, 1)
       expect(hit.hit).toBe(true)
-      applyClick(save, 100, 0, hit.points, hit.baked)
+      applyClick(save, 100, 0, hit.points, hit.baked, () => 1)
       expect(save.run.total).toBeGreaterThan(40)
     }
   })

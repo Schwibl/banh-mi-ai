@@ -76,7 +76,7 @@ describe('recipe upgrades', () => {
     expect(synergyPct(save.run)).toBe(1)
     expect(clickPayout(save.run)).toBeCloseTo(save.run.clickPower + 1)
     const before = save.run.total
-    applyClick(save, 10, 0, 1, true)
+    applyClick(save, 10, 0, 1, true, () => 1)
     expect(save.run.total).toBeGreaterThan(before + save.run.clickPower)
   })
 })
