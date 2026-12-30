@@ -16,7 +16,7 @@ import { refreshShop } from '../ui/shop'
 import { realizeActive, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups } from '../vfx/popups'
 import { stepStickers } from '../vfx/stickers'
-import { afterAction, enemyWord, mechWord, speak } from './play'
+import { afterAction, enemyWord, hideEnemyPops, mechPopupLive, mechWord, speak } from './play'
 import { tickGolden } from './play-golden'
 import type { PlayFx } from './play-fx'
 import { noteZero } from '../game/ach-store'
@@ -57,8 +57,6 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   stepMapMech(model.mech, model.world, model.save.run.autoBps, model.save.run.levelEarned, dt / 1000)
   maybeAuto(model, now)
   for (const cue of model.cues) {
-    const p = worldToScreen(model.world, cue.x, cue.y, fx.view.cssW, fx.view.cssH)
-    spawnPopup(fx.popups, enemyWord(model, cue.word), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
     if (cue.word === 0) {
       noteZero()
       const unlocked = applyAchievements(model.save, now)
@@ -67,7 +65,13 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   }
   if (model.mech.cue) {
     const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
-    spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+    hideEnemyPops(model, fx)
+    if (!mechPopupLive(model, fx)) spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+  } else if (!mechPopupLive(model, fx)) {
+    for (const cue of model.cues) {
+      const p = worldToScreen(model.world, cue.x, cue.y, fx.view.cssW, fx.view.cssH)
+      spawnPopup(fx.popups, enemyWord(model, cue.word), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+    }
   }
   if (model.dustT < 1) model.dustT = Math.min(1, model.dustT + dt / 220)
   stepParticles(fx.particles, dt / 1000)

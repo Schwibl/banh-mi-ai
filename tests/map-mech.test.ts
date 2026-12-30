@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { clickMapMech, createMapMech, grantMapBonus, hitMapMech, K_COUNCIL, K_DIPLO, K_FACTORY, K_ROCKET, K_SCOOT, K_WHISTLE, mechBonus } from '../src/game/map-mech'
+import { stepWorld } from '../src/game/step'
 import { worldToScreen } from '../src/game/camera'
 import { syncMapMech } from '../src/game/map-mech-seed'
 import { stepMapMech } from '../src/game/map-mech-step'
@@ -107,6 +108,33 @@ describe('map mechanics', () => {
     m.cool[scoot] = 1.1
     expect(hitMapMech(m, w, p.x, p.y, 390, 700, true)).toBe(-1)
     expect(hitMapMech(m, w, p.x, p.y, 390, 700)).toBe(scoot)
+  })
+
+  it('keeps opposition hit radius at sprite size on phones', () => {
+    const m = createMapMech()
+    const w = createWorld(true, true)
+    resetWorld(w, 2)
+    syncMapMech(m, 2, 0)
+    const whistle = [...m.kind].indexOf(K_WHISTLE)
+    const scoot = [...m.kind].indexOf(K_SCOOT)
+    m.cool[scoot] = 0
+    const wp = worldToScreen(w, m.x[whistle], m.y[whistle], 390, 700)
+    const sp = worldToScreen(w, m.x[scoot], m.y[scoot], 390, 700)
+    expect(hitMapMech(m, w, wp.x + 30, wp.y, 390, 700, true, 2)).toBe(-1)
+    expect(hitMapMech(m, w, sp.x + 30, sp.y, 390, 700, true, 1)).toBe(scoot)
+  })
+
+  it('throttles idle enemy popups to about one every 3 seconds', () => {
+    const w = createWorld(true, true)
+    resetWorld(w, 4)
+    const cues: { x: number; y: number; word: number }[] = []
+    let shown = 0
+    for (let t = 0; t < 15; t += 0.05) {
+      stepWorld(w, 0.05, cues)
+      if (cues.length) shown++
+    }
+    expect(shown).toBeGreaterThan(0)
+    expect(shown).toBeLessThanOrEqual(6)
   })
 
   it('throttles idle police and diplomat popups', () => {
