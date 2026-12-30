@@ -68,6 +68,10 @@ export function grantMapBonus(save: SaveState, bonus: number, now: number): 'sta
   return tryAdvance(save.run, now)
 }
 
+export function mechFutile(kind: number): boolean {
+  return kind === K_WHISTLE || kind === K_DIPLO || kind === K_ROCKET
+}
+
 export function mechReady(m: MapMech, i: number): boolean {
   const kind = m.kind[i]
   if (kind === K_SCOOT || kind === K_FACTORY) return m.cool[i] <= 0
@@ -75,7 +79,7 @@ export function mechReady(m: MapMech, i: number): boolean {
   return true
 }
 
-export function hitMapMech(m: MapMech, w: World, sx: number, sy: number, cssW: number, cssH: number, readyOnly = false): number {
+export function hitMapMech(m: MapMech, w: World, sx: number, sy: number, cssW: number, cssH: number, readyOnly = false, group = 0): number {
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
@@ -83,9 +87,12 @@ export function hitMapMech(m: MapMech, w: World, sx: number, sy: number, cssW: n
   let bestD = 1e12
   for (let i = 0; i < m.n; i++) {
     if (readyOnly && !mechReady(m, i)) continue
+    const futile = mechFutile(m.kind[i])
+    if (group === 1 && futile) continue
+    if (group === 2 && !futile) continue
     const px = ox + (m.x[i] - w.camX) * s
     const py = oy + (m.y[i] - w.camY) * s
-    const half = Math.max(22, 26 * s, w.mapId === 2 ? 30 : 0, cssW <= 599 ? 34 : 0)
+    const half = futile ? Math.max(22, 26 * s, w.mapId === 2 ? 30 : 0) : Math.max(22, 26 * s, w.mapId === 2 ? 30 : 0, cssW <= 599 ? 34 : 0)
     const dx = sx - px
     const dy = sy - py
     const d = dx * dx + dy * dy
