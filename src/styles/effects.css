@@ -34,7 +34,7 @@
   box-shadow: 0 4px 0 #4A3728;
 }
 .popup span { display: inline-block; white-space: pre; color: var(--c); text-shadow: 0 1px 0 #fff; }
-.popup--crit { font-size: 52px; padding: 6px 14px; }
+.popup--crit { font-size: 52px; padding: 6px 14px; z-index: 18; }
 .popup--wrap {
   white-space: normal;
   width: max-content;

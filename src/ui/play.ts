@@ -35,8 +35,9 @@ export function buildPlay(main: HTMLElement): void {
   boost.hidden = true
   const combo = el('span', 'combo-badge')
   combo.id = 'comboBadge'
-  combo.hidden = true
+  combo.classList.add('combo-badge--idle')
   combo.setAttribute('role', 'status')
+  combo.setAttribute('aria-hidden', 'true')
   const comboCount = el('strong')
   comboCount.id = 'comboCount'
   const comboMul = el('span')

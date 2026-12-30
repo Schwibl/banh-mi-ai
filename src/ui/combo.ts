@@ -15,7 +15,8 @@ export function renderCombo(lang: Lang, run: RunState, now: number, reduced: boo
   badge.classList.toggle('combo-badge--calm', reduced)
   if (live) {
     hideAt = 0
-    badge.hidden = false
+    badge.classList.remove('combo-badge--idle')
+    badge.setAttribute('aria-hidden', 'false')
     badge.classList.remove('combo-badge--gone')
     const text = comboMul(run.combo)
     const shownMul = lang === 'ru' ? text.toFixed(2).split('.').join(',') : text.toFixed(2)
@@ -29,13 +30,14 @@ export function renderCombo(lang: Lang, run: RunState, now: number, reduced: boo
     }
   } else if (shown > 0) {
     hideAt = now + 160
-    badge.hidden = false
+    badge.classList.remove('combo-badge--idle')
     badge.classList.add('combo-badge--gone')
   } else if (hideAt > 0 && now < hideAt) {
-    badge.hidden = false
+    badge.classList.remove('combo-badge--idle')
   } else {
     hideAt = 0
-    badge.hidden = true
+    badge.classList.add('combo-badge--idle')
+    badge.setAttribute('aria-hidden', 'true')
     badge.classList.remove('combo-badge--gone')
   }
   shown = run.combo

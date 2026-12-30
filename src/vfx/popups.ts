@@ -80,6 +80,7 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   let useWrap = wrap
   paintPopup(el, text, index, useWrap, pool, gold)
   el.classList.toggle('popup--crit', crit)
+  if (crit) (gold ? pool.goldLayer : pool.layer).append(el)
   el.hidden = false
   if (!useWrap && text.includes(' ') && el.offsetWidth * 1.15 > w - 16) {
     useWrap = true
