@@ -31,6 +31,7 @@ export type MapMech = {
   cue: number
   cueX: number
   cueY: number
+  idleCue: number
 }
 
 export function createMapMech(): MapMech {
@@ -48,7 +49,8 @@ export function createMapMech(): MapMech {
     dyson: 0,
     cue: 0,
     cueX: 0,
-    cueY: 0
+    cueY: 0,
+    idleCue: 0
   }
 }
 
@@ -66,16 +68,24 @@ export function grantMapBonus(save: SaveState, bonus: number, now: number): 'sta
   return tryAdvance(save.run, now)
 }
 
-export function hitMapMech(m: MapMech, w: World, sx: number, sy: number, cssW: number, cssH: number): number {
+export function mechReady(m: MapMech, i: number): boolean {
+  const kind = m.kind[i]
+  if (kind === K_SCOOT || kind === K_FACTORY) return m.cool[i] <= 0
+  if (kind === K_COUNCIL) return m.life[i] <= 0
+  return true
+}
+
+export function hitMapMech(m: MapMech, w: World, sx: number, sy: number, cssW: number, cssH: number, readyOnly = false): number {
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   let best = -1
   let bestD = 1e12
   for (let i = 0; i < m.n; i++) {
+    if (readyOnly && !mechReady(m, i)) continue
     const px = ox + (m.x[i] - w.camX) * s
     const py = oy + (m.y[i] - w.camY) * s
-    const half = Math.max(22, 26 * s, w.mapId === 2 ? 30 : 0)
+    const half = Math.max(22, 26 * s, w.mapId === 2 ? 30 : 0, cssW <= 599 ? 34 : 0)
     const dx = sx - px
     const dy = sy - py
     const d = dx * dx + dy * dy

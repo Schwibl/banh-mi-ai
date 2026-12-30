@@ -23,7 +23,7 @@ export type { PlayFx }
 
 export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   syncMapMech(model.mech, model.world.level, model.save.run.autoBps)
-  const mechHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH)
+  const mechHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true)
   if (mechHit >= 0) {
     tapMech(model, fx, mechHit)
     return
@@ -116,7 +116,8 @@ export function pointerCss(fx: PlayFx, ev: PointerEvent): { x: number; y: number
 
 export function hoverAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   const i = hoverWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
-  fx.canvas.style.cursor = i >= 0 ? 'pointer' : 'default'
+  const mech = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH)
+  fx.canvas.style.cursor = i >= 0 || mech >= 0 ? 'pointer' : 'default'
 }
 
 export function enemyWord(model: AppModel, word: number): string {
@@ -135,10 +136,10 @@ export function mechWord(model: AppModel, cue: number): string {
 function tapMech(model: AppModel, fx: PlayFx, index: number): void {
   const gained = clickMapMech(model.mech, index)
   const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
-  spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+  spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 46, fx.view.cssW, fx.view.cssH, 1, 0, false, false, false, true)
   if (!gained) return
   const bonus = mechBonus(model.save.run.clickPower)
   const advanced = grantMapBonus(model.save, bonus, performance.now())
-  spawnPopup(fx.popups, '+' + formatInt(bonus, model.save.lang) + (model.save.lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), p.x, p.y + 8, fx.view.cssW, fx.view.cssH, 2, 0.04)
+  spawnPopup(fx.popups, '+' + formatInt(bonus, model.save.lang) + (model.save.lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), p.x, p.y + 28, fx.view.cssW, fx.view.cssH, 2, 0.08, false, false, false, true)
   afterAction(model, advanced, [])
 }

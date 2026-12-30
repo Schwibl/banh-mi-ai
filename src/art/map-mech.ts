@@ -17,14 +17,22 @@ export function drawDyson(ctx: CanvasRenderingContext2D, progress: number, time:
   const n = 12
   const filled = Math.max(1, Math.round(progress * n))
   const spin = reduced ? 0 : time * 0.15
+  ctx.beginPath()
+  ctx.ellipse(0, 0, 124, 84, 0, 0, Math.PI * 2)
+  ctx.strokeStyle = 'rgba(255,248,236,0.95)'
+  ctx.lineWidth = 8
+  ctx.stroke()
+  ctx.strokeStyle = 'rgba(232,172,98,0.98)'
+  ctx.lineWidth = 3.2
+  ctx.stroke()
   for (let i = 0; i < filled; i++) {
     const a = spin + (i / n) * Math.PI * 2
-    const x = Math.cos(a) * 118
-    const y = Math.sin(a) * 78
+    const x = Math.cos(a) * 124
+    const y = Math.sin(a) * 84
     ctx.save()
     ctx.translate(x, y)
     ctx.rotate(a)
-    oval(ctx, 0, 0, 16, 7, '#F5C982', 1.8)
+    oval(ctx, 0, 0, 20, 9, '#F5C982', 2.2)
     ctx.restore()
   }
 }
