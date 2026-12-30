@@ -101,36 +101,37 @@ export function nearDanang(x: number, y: number): boolean {
 }
 
 export function hcmcOk(x: number, y: number): boolean {
-  if (x < 700 || y < 600 || y > 672) return false
-  if (inCountry('thailand', x, y) || inCountry('cambodia', x, y) || inCountry('philippines', x, y)) return false
-  return inCountry('vietnam', x, y) || (map2Water(x, y) && x >= 710)
+  if (x < 700 || y < 600 || y > 672 || inCountry('thailand', x, y) || inCountry('cambodia', x, y) || inCountry('philippines', x, y)) return false
+  if (inCountry('vietnam', x, y)) return true
+  if (!map2Water(x, y)) return false
+  let coast = 734
+  for (let cx = 700; cx < 800; cx += 1) if (!inCountry('vietnam', cx, y) && map2Water(cx, y)) { coast = cx; break }
+  let phil = 912
+  for (let px = Math.max(820, coast + 8); px < 1100; px += 1) if (inCountry('philippines', px, y)) { phil = px; break }
+  const cap = Math.max(8, phil - coast) * 0.15 + 1.5
+  if (x > coast + cap) return false
+  for (let dy = -cap; dy <= cap; dy += 2) for (let dx = -cap; dx <= cap; dx += 2) if (Math.hypot(dx, dy) <= cap && inCountry('vietnam', x + dx, y + dy)) return true
+  return false
 }
 
 export function hitsNotes(item: SeatItem, text: string, cssW: number, cssH: number): boolean {
   void text
   if (cssW <= 599 || cssH < 2) return false
-  const left = cssW / 2 - Math.min(280, cssW / 2 - 8)
-  const right = cssW / 2 + Math.min(280, cssW / 2 - 8)
-  return item.x + item.hw > left && item.x - item.hw < right && item.y - item.hh < 180
+  const half = Math.min(280, cssW / 2 - 8)
+  return item.x + item.hw > cssW / 2 - half && item.x - item.hw < cssW / 2 + half && item.y - item.hh < 180
 }
 
 export function mostlyOff(country: string, w: World, cssW: number, cssH: number): boolean {
   const box = countryBox(country)
-  const x0 = Math.max(20, box[0])
-  const y0 = Math.max(40, box[1])
-  const x1 = Math.min(1400, box[2])
-  const y1 = Math.min(860, box[3])
   let on = 0
   let all = 0
-  for (let iy = 0; iy < 6; iy++) {
-    for (let ix = 0; ix < 8; ix++) {
-      const x = x0 + (x1 - x0) * (ix + 0.5) / 8
-      const y = y0 + (y1 - y0) * (iy + 0.5) / 6
-      if (!inCountry(country, x, y)) continue
-      all++
-      const p = worldToScreen(w, x, y, cssW, cssH)
-      if (p.x >= 0 && p.x <= cssW && p.y >= 0 && p.y <= cssH) on++
-    }
+  for (let iy = 0; iy < 6; iy++) for (let ix = 0; ix < 8; ix++) {
+    const x = Math.max(20, box[0]) + (Math.min(1400, box[2]) - Math.max(20, box[0])) * (ix + 0.5) / 8
+    const y = Math.max(40, box[1]) + (Math.min(860, box[3]) - Math.max(40, box[1])) * (iy + 0.5) / 6
+    if (!inCountry(country, x, y)) continue
+    all++
+    const p = worldToScreen(w, x, y, cssW, cssH)
+    if (p.x >= 0 && p.x <= cssW && p.y >= 0 && p.y <= cssH) on++
   }
   return all > 0 && on * 2 < all
 }
@@ -139,19 +140,14 @@ function freeLabel(placed: SeatItem[], index: number, w: World, cssW: number, cs
   const move = placed[index]
   const text = move.lines.join(' ')
   if (text.includes('Hoàng') || text.includes('Trường')) return false
-  const ox = move.x
-  const oy = move.y
-  let best = 1e9
-  let bx = ox
-  let by = oy
-  for (let dy = -64; dy <= 64; dy += 4) {
-    for (let dx = -64; dx <= 64; dx += 4) {
-      move.x = ox + dx
-      move.y = oy + dy
-      if (!spotOk(move, w, cssW, cssH) || placed.some((other, n) => n !== index && hits(move, other))) continue
-      const dist = Math.hypot(dx, dy)
-      if (dist < best) { best = dist; bx = move.x; by = move.y }
-    }
+  const ox = move.x, oy = move.y
+  let best = 1e9, bx = ox, by = oy
+  for (let dy = -64; dy <= 64; dy += 4) for (let dx = -64; dx <= 64; dx += 4) {
+    move.x = ox + dx
+    move.y = oy + dy
+    if (!spotOk(move, w, cssW, cssH) || placed.some((other, n) => n !== index && hits(move, other))) continue
+    const dist = Math.hypot(dx, dy)
+    if (dist < best) { best = dist; bx = move.x; by = move.y }
   }
   move.x = bx
   move.y = by

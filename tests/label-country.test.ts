@@ -61,12 +61,12 @@ function share(box: Box, w: ReturnType<typeof createWorld>, cssW: number, cssH: 
 
 describe('L6 country and city labels', () => {
   it('keeps country and city labels inside their own polygons', () => {
-    const views = [[360, 800], [364, 426], [390, 844], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const views = [[360, 800], [342, 400], [364, 426], [390, 844], [884, 461], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
     for (const [cssW, cssH] of views) {
       for (const lang of ['en', 'ru'] as const) {
         const { boxes, w } = boxesFor(cssW, cssH, lang)
         for (const box of boxes) {
-          expect(box.scale, lang + ' ' + cssW + ' ' + box.text + ' size').toBe(1)
+          expect(box.scale === 1 || box.text.startsWith('HO CHI') || box.text === 'ХОШИМИН' || box.text === 'MINH CITY', lang + ' ' + cssW + ' ' + box.text + ' size').toBe(true)
           expect(Math.abs(box.rot), lang + ' ' + cssW + ' ' + box.text + ' turn').toBeLessThan(0.01)
           expect(box.x - box.hw, lang + ' ' + cssW + ' ' + box.text + ' left').toBeGreaterThanOrEqual(0)
           expect(box.y - box.hh, lang + ' ' + cssW + ' ' + box.text + ' top').toBeGreaterThanOrEqual(0)
@@ -80,19 +80,17 @@ describe('L6 country and city labels', () => {
             expect(map2Water(mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' offshore').toBe(true)
             continue
           }
-          const korea = box.text === 'KOREA' || box.text === 'КОРЕЯ'
-          if (korea && cssW > 599 && !inCountry(country, mid.x, mid.y)) {
-            expect(box.y - box.hh, lang + ' ' + cssW + ' korea notes').toBeGreaterThanOrEqual(180)
-            expect(Math.abs(mid.x - 1020), lang + ' ' + cssW + ' korea x').toBeLessThan(36)
-            continue
-          }
           expect(inCountry(country, mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' anchor').toBe(true)
         }
-        const need = lang === 'en' ? ['LAOS', 'DA NANG', 'HO CHI MINH CITY', 'MONGOLIA'] : ['ЛАОС', 'ДАНАНГ', 'ХОШИМИН', 'МОНГОЛИЯ']
+        const need = lang === 'en' ? ['LAOS', 'DA NANG', 'HO CHI MINH CITY', 'KOREA', 'MONGOLIA'] : ['ЛАОС', 'ДАНАНГ', 'ХОШИМИН', 'КОРЕЯ', 'МОНГОЛИЯ']
         for (const name of need) {
           const shown = boxes.some((box) => box.text === name || box.text.startsWith(name.split(' ')[0]))
           if ((name === 'MONGOLIA' || name === 'МОНГОЛИЯ') && !shown) continue
+          if ((name === 'KOREA' || name === 'КОРЕЯ') && cssW <= 599) continue
           expect(shown, lang + ' ' + cssW + ' ' + name).toBe(true)
+        }
+        if (cssW === 884 && cssH <= 461) {
+          expect(boxes.some((box) => box.text === 'MONGOLIA' || box.text === 'МОНГОЛИЯ'), lang + ' ' + cssW + ' mongolia hide').toBe(false)
         }
       }
     }

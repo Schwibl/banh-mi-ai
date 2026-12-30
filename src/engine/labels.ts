@@ -128,6 +128,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
 function drawPlaced(ctx: CanvasRenderingContext2D, placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; rot: number; scale: number; ax?: number; ay?: number }[], narrow: boolean): void {
   for (const item of placed) {
     ctx.save()
+    if (item.scale !== 1) ctx.font = '800 12px Nunito, "Noto Sans", "Segoe UI", sans-serif'
     if (item.ax != null && item.ay != null && typeof ctx.beginPath === 'function') {
       if (typeof ctx.moveTo === 'function' && typeof ctx.lineTo === 'function' && typeof ctx.stroke === 'function') {
         ctx.beginPath(); ctx.moveTo(item.x, item.y); ctx.lineTo(item.ax, item.ay)

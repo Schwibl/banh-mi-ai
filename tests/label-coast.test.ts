@@ -60,7 +60,7 @@ describe('L6 city coast caps', () => {
   })
 
   it('keeps Ho Chi Minh City on southern Vietnam or just off its south east coast', () => {
-    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900]] as const
+    const views = [[360, 800], [342, 400], [390, 844], [364, 426], [1280, 720], [884, 461], [1440, 900], [1044, 641]] as const
     for (const [cssW, cssH] of views) {
       for (const lang of ['en', 'ru'] as const) {
         const w = createWorld(cssW <= 599, true)
@@ -75,8 +75,12 @@ describe('L6 city coast caps', () => {
         expect(mid.y, lang + ' ' + cssW + ' south').toBeGreaterThanOrEqual(600)
         expect(mid.y, lang + ' ' + cssW + ' malay').toBeLessThanOrEqual(672)
         expect(inCountry('thailand', mid.x, mid.y), lang + ' ' + cssW + ' thailand').toBe(false)
-        const home = inCountry('vietnam', mid.x, mid.y) || (map2Water(mid.x, mid.y) && mid.x >= 710)
-        expect(home, lang + ' ' + cssW + ' hcmc').toBe(true)
+        let coast = 734
+        for (let x = 700; x < 820; x += 1) if (!inCountry('vietnam', x, mid.y) && map2Water(x, mid.y)) { coast = x; break }
+        const gap = philAt(Math.round(mid.y)) - coast
+        const near = inCountry('vietnam', mid.x, mid.y) || Math.hypot(mid.x - coast, 0) <= gap * 0.15 + 2
+        expect(near, lang + ' ' + cssW + ' hcmc').toBe(true)
+        expect(mid.x, lang + ' ' + cssW + ' east').toBeLessThanOrEqual(coast + gap * 0.15 + 2)
       }
     }
   })
