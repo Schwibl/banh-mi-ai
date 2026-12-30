@@ -177,10 +177,21 @@ function tapMech(model: AppModel, fx: PlayFx, index: number): void {
   const gained = clickMapMech(model.mech, index)
   const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
   hideEnemyPops(model, fx)
-  spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 46, fx.view.cssW, fx.view.cssH, 1, 0, false, false, false, true)
+  for (let cue = 1; cue <= 5; cue++) {
+    const word = mechWord(model, cue)
+    for (const el of fx.popups.nodes) if (!el.hidden && el.textContent === word) el.hidden = true
+  }
+  const wide = fx.view.cssW > 999
+  const word = mechWord(model, model.mech.cue)
+  const wordY = p.y - (wide ? 72 : 46)
+  spawnPopup(fx.popups, word, p.x, wordY, fx.view.cssW, fx.view.cssH, 1, 0, false, false, false, true)
   if (!gained) return
   const bonus = mechBonus(model.save.run.clickPower)
   const advanced = grantMapBonus(model.save, bonus, performance.now())
-  spawnPopup(fx.popups, '+' + formatInt(bonus, model.save.lang) + (model.save.lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), p.x, p.y + 28, fx.view.cssW, fx.view.cssH, 2, 0.08, false, false, false, true)
+  let drop = wide ? 78 : 28
+  for (let i = 0; i < fx.popups.nodes.length; i++) {
+    if (!fx.popups.nodes[i].hidden && fx.popups.nodes[i].textContent === word) drop += Math.max(0, fx.popups.y[i] - wordY)
+  }
+  spawnPopup(fx.popups, '+' + formatInt(bonus, model.save.lang) + (model.save.lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), p.x, p.y + drop, fx.view.cssW, fx.view.cssH, 2, 0.08, false, false, false, true)
   afterAction(model, advanced, [])
 }
