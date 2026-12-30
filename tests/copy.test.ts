@@ -6,6 +6,7 @@ import { enPrestige } from '../src/i18n/en-prestige'
 import { enRealize } from '../src/i18n/en-realize'
 import { enRecipes } from '../src/i18n/en-recipes'
 import { enShop } from '../src/i18n/en-shop'
+import { enMech } from '../src/i18n/en-mech'
 import { enUi } from '../src/i18n/en-ui'
 import { ruLevels } from '../src/i18n/ru-levels'
 import { ruMono } from '../src/i18n/ru-mono'
@@ -13,6 +14,7 @@ import { ruPrestige } from '../src/i18n/ru-prestige'
 import { ruRealize } from '../src/i18n/ru-realize'
 import { ruRecipes } from '../src/i18n/ru-recipes'
 import { ruShop } from '../src/i18n/ru-shop'
+import { ruMech } from '../src/i18n/ru-mech'
 import { ruUi } from '../src/i18n/ru-ui'
 import { RECIPES } from '../src/game/recipes'
 
@@ -42,8 +44,8 @@ describe('copy rules', () => {
   })
 
   it('keeps i18n keys unique across copy tables', () => {
-    const en = [enUi, enLevels, enShop, enRecipes, enMono, enRealize, enPrestige]
-    const ru = [ruUi, ruLevels, ruShop, ruRecipes, ruMono, ruRealize, ruPrestige]
+    const en = [enUi, enLevels, enShop, enRecipes, enMono, enRealize, enPrestige, enMech]
+    const ru = [ruUi, ruLevels, ruShop, ruRecipes, ruMono, ruRealize, ruPrestige, ruMech]
     for (const tables of [en, ru]) {
       for (let i = 0; i < tables.length; i++) {
         for (let j = i + 1; j < tables.length; j++) {

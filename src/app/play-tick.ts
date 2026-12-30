@@ -8,6 +8,7 @@ import { applyCam, stepCam, swapReady, syncCam, worldToScreen } from '../game/ca
 import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
+import { stepMapMech } from '../game/map-mech-step'
 import { pickAutoTarget, replenish } from '../game/replenish'
 import { renderCombo } from '../ui/combo'
 import { renderHud } from '../ui/hud'
@@ -15,7 +16,7 @@ import { refreshShop } from '../ui/shop'
 import { realizeActive, showToast } from '../ui/notify'
 import { spawnPopup, stepPopups } from '../vfx/popups'
 import { stepStickers } from '../vfx/stickers'
-import { afterAction, enemyWord, speak } from './play'
+import { afterAction, enemyWord, mechWord, speak } from './play'
 import { tickGolden } from './play-golden'
 import type { PlayFx } from './play-fx'
 import type { AppModel } from './model'
@@ -46,10 +47,15 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   }
   if (!model.cam.active) applyCam(model.world, model.save.run.level, Math.min(0.03, model.save.run.levelBakes / 200), fx.view.cssW, fx.view.cssH)
   stepWorld(model.world, dt / 1000, model.cues)
+  stepMapMech(model.mech, model.world, model.save.run.autoBps, model.save.run.levelEarned, dt / 1000)
   maybeAuto(model, now)
   for (const cue of model.cues) {
     const p = worldToScreen(model.world, cue.x, cue.y, fx.view.cssW, fx.view.cssH)
     spawnPopup(fx.popups, enemyWord(model, cue.word), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+  }
+  if (model.mech.cue) {
+    const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
+    spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
   }
   if (model.dustT < 1) model.dustT = Math.min(1, model.dustT + dt / 220)
   stepParticles(fx.particles, dt / 1000)
@@ -61,7 +67,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   if (css) {
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     css.setTransform(dpr, 0, 0, dpr, 0, 0)
-    paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced, model.save.lang)
+    paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced, model.save.lang, model.mech)
     paintSwap(css, model.cam, fx.view.cssW, fx.view.cssH)
     if (!model.cam.swap) paintCover(css, fx.view.cssW, fx.view.cssH, model.cam.cover, false)
     paintDust(css, model.dustX, model.dustY, model.dustT)

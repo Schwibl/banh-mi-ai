@@ -45,8 +45,17 @@
 #rebootBtn, #weightsBtn, #statsBtn, #winReboot { min-height: 44px; }
 dialog:modal { overscroll-behavior: contain; }
 dialog::backdrop { overflow: hidden; overscroll-behavior: contain; }
-#dialogContent { overflow-x: hidden; }
-#closeDialog { width: 100%; min-height: 44px; }
+#dialog:has(#weightsShop) { padding: 10px 14px; max-height: calc(100dvh - 8px); }
+#dialog:has(#weightsShop) h2 { margin-bottom: 6px; font-size: 26px; }
+#weightsShop { gap: 6px; }
+#weightsShop p { margin: 0; line-height: 1.25; font-size: 14px; }
+#weightsShop .perk-list { gap: 6px; margin-bottom: 0; }
+#weightsShop .perk-list li { padding: 6px 10px; gap: 3px; }
+#weightsShop .perk-list span { font-size: 13px; line-height: 1.25; }
+#dialog[open], #dialog:modal { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#dialogContent { overflow-x: hidden; overflow-y: auto; padding-bottom: 16px; scroll-padding-bottom: 16px; contain: paint; background: #FFF8EC; border-bottom: 3px solid #E7D3B0; }
+#closeDialog { width: 100%; min-height: 44px; margin-top: 14px; position: relative; z-index: 2; background: #FFF8EC; }
+#closeDialog::before { content: ""; position: absolute; left: -18px; right: -18px; top: -16px; height: 16px; background: #FFF8EC; pointer-events: none; }
 @media (max-width: 420px) {
   dialog { width: calc(100% - 16px); padding: 14px; }
   dialog h2 { font-size: 24px; margin-bottom: 12px; }

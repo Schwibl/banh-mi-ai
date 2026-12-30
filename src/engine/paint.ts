@@ -15,12 +15,14 @@ import { paintAmbient } from './ambient'
 import { paintFallen } from './fallen-paint'
 import { paintLabels } from './labels'
 import { paintL8Bodies } from './planet-scale'
+import { paintMapMech } from './map-mech-paint'
+import type { MapMech } from '../game/map-mech'
 import { liveBob, liveScale, mutePlayMap, paintLiveMark } from './live-pop'
 import { K_CITY, K_HOUSE } from '../game/kinds'
 import type { Lang } from '../i18n'
 import { ST_IDLE } from '../game/kinds'
 
-export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean, lang: Lang = 'en'): void {
+export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean, lang: Lang = 'en', mech?: MapMech): void {
   ctx.fillStyle = w.mapId === 2 ? '#C7EAF4' : w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
   ctx.fillRect(0, 0, cssW, cssH)
   const nextMap = mapOf(Math.min(10, w.level + 1))
@@ -38,6 +40,7 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   paintFallen(ctx, w, cssW, cssH)
   const order = sortIdx(w)
   for (const i of order) drawEnt(ctx, w, i, cssW, cssH, reduced)
+  if (mech) paintMapMech(ctx, w, mech, cssW, cssH, reduced)
   paintLabels(ctx, w, cssW, cssH, lang)
 }
 
