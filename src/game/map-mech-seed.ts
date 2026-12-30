@@ -5,7 +5,7 @@ import { map2Water } from './water-mask'
 import { addMech, EARTH_X, EARTH_Y, K_COUNCIL, K_DIPLO, K_FACTORY, K_ROCKET, K_SCOOT, K_WHISTLE, SUN_X, SUN_Y, type MapMech } from './map-mech'
 
 const FACTORY_SPOTS = [
-  778, 488, 628, 470, 735, 615, 808, 452, 688, 545, 655, 500
+  748, 580, 628, 470, 735, 615, 808, 452, 688, 545, 655, 500
 ]
 
 export function syncMapMech(m: MapMech, level: number, autoBps: number): void {
