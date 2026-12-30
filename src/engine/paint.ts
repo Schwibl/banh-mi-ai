@@ -26,7 +26,8 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   ctx.fillStyle = w.mapId === 2 ? '#C7EAF4' : w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
   ctx.fillRect(0, 0, cssW, cssH)
   const nextMap = mapOf(Math.min(10, w.level + 1))
-  retainMapRasters(w.mapId, nextMap)
+  const prevMap = mapOf(Math.max(1, w.level - 1))
+  retainMapRasters(w.mapId, nextMap === w.mapId ? prevMap : nextMap)
   loadMapImage(w.mapId)
   loadMapImage(nextMap)
   const img = getMapImage(w.mapId)
@@ -34,7 +35,7 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   if (img) drawMap(ctx, img, w, s, ox, oy)
-  if (img && w.level === 4) mutePlayMap(ctx, cssW, cssH)
+  if (img && w.l4Look > 0) mutePlayMap(ctx, cssW, cssH, w.l4Look)
   if (img) paintL8Bodies(ctx, img, w, cssW, cssH)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
@@ -59,9 +60,9 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
   const floor = dead ? (w.level >= 6 ? 0.46 : w.level >= 4 ? 0.38 : 0.28) : w.level >= 4 ? 0.2 : 0.34
   let scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
-  if (!dead && w.level === 4) scale = liveScale(scale, kind, p.s, w.mobile)
+  if (!dead && w.l4Look > 0) scale += (liveScale(scale, kind, p.s, w.mobile) - scale) * w.l4Look
   ctx.save()
-  ctx.translate(p.x, p.y + (!dead && w.level === 4 ? liveBob(w.time, w.id[i], reduced) : 0))
+  ctx.translate(p.x, p.y + (!dead && w.l4Look > 0 ? liveBob(w.time, w.id[i], reduced) * w.l4Look : 0))
   let scx = scale
   let scy = scale
   if (!reduced && w.state[i] === ST_HIT) {
@@ -80,7 +81,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     scy *= pop
   }
   ctx.scale(scx, scy)
-  if (!dead && w.level === 4) paintLiveMark(ctx, kind === K_HOUSE || kind === K_CITY)
+  if (!dead && w.l4Look > 0) paintLiveMark(ctx, kind === K_HOUSE || kind === K_CITY, w.l4Look)
   if (w.hover === i && !dead) {
     ctx.beginPath()
     ctx.ellipse(0, 0, 26, 22, 0, 0, Math.PI * 2)
@@ -91,7 +92,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     ctx.lineWidth = 2
     ctx.stroke()
   }
-  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10 && !(w.level === 4 && (kind === K_HOUSE || kind === K_CITY))
+  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10 && !(w.l4Look > 0.45 && (kind === K_HOUSE || kind === K_CITY))
   if (dead) {
     if (!(w.level >= 2 && isFallenKind(kind))) {
       if (scenic || kind === K_HOUSE || kind === K_CITY) coverScenic(ctx, kind)

@@ -1,4 +1,5 @@
 import { getMapImage, loadMapImage } from './maps'
+import { drawMapClip, retainMapRasters } from './map-cache'
 import { camScale } from '../game/camera'
 import { mapPad, mapPadX } from '../game/maps'
 import { MAP1_H, MAP1_SEA_X0, MAP1_W } from '../game/map1'
@@ -9,6 +10,7 @@ let sheet: HTMLCanvasElement | null = null
 export function paintSwap(ctx: CanvasRenderingContext2D, anim: CamAnim, cssW: number, cssH: number): void {
   if (!anim.swap || anim.cover <= 0) return
   loadMapImage(anim.fromMap)
+  retainMapRasters(anim.fromMap, anim.toMap)
   const img = getMapImage(anim.fromMap)
   if (!img) return
   const cam = { camX: anim.outX, camY: anim.outY, camW: anim.outW, camH: anim.outH, fit: anim.outFit, mapId: anim.fromMap }
@@ -23,7 +25,7 @@ export function paintSwap(ctx: CanvasRenderingContext2D, anim: CamAnim, cssW: nu
   g.setTransform(1, 0, 0, 1, 0, 0)
   g.clearRect(0, 0, layer.width, layer.height)
   drawPadMap(g, img, cam.mapId, cam.camX, cam.camY, s, ox, oy, cssW, cssH)
-  const fade = Math.max(18, Math.min(box.w, box.h) * 0.16) * Math.max(0, 1 - anim.cover)
+  const fade = Math.max(48, Math.min(box.w, box.h) * 0.46)
   feather(g, box.x, box.y, box.w, box.h, fade)
   ctx.save()
   ctx.globalAlpha = Math.min(1, anim.cover)
@@ -80,9 +82,7 @@ function mapBox(img: HTMLImageElement, mapId: number, camX: number, camY: number
 function drawPadMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, mapId: number, camX: number, camY: number, s: number, ox: number, oy: number, cssW: number, cssH: number): void {
   const box = mapBox(img, mapId, camX, camY, s, ox, oy, cssW, cssH)
   if (!box) return
-  const pad = mapPad(mapId)
-  const padX = mapPadX(mapId)
   const x0 = (box.x - ox) / s + camX
   const y0 = (box.y - oy) / s + camY
-  ctx.drawImage(img, x0 + padX, y0 + pad, box.w / s, box.h / s, box.x, box.y, box.w, box.h)
+  drawMapClip(ctx, img, mapId, camX, camY, s, ox, oy, x0, y0, x0 + box.w / s, y0 + box.h / s)
 }

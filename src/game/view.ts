@@ -1,5 +1,6 @@
 import { camScale } from './camera'
 import { spreadBanks } from './east-live'
+import { spaceL4 } from './l4-space'
 import { MAP1_EAST_X0, MAP1_SAND_X0 } from './map1'
 import {
   K_BRIDGE, K_CITY, K_EARTH, K_FLAG, K_FORT, K_HOUSE, K_MOON, K_MOUNTAIN, K_PLANET, K_STAND, K_SUN, K_UMBRELLA,
@@ -106,6 +107,7 @@ export function balanceLive(w: World): void {
     }
   }
   spreadBanks(w, box, cap)
+  spaceL4(w)
 }
 
 function pickDrop(w: World, live: number[]): number {

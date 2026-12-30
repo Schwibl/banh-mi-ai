@@ -12,12 +12,13 @@ type Sprite = { canvas: HTMLCanvasElement; sky: string }
 let earthSprite: Sprite | null = null
 let jupiterSprite: Sprite | null = null
 let spriteSrc: HTMLImageElement | null = null
+let jupiterBake = 0
 
 export function paintL8Bodies(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
   if (w.mapId !== 3) return
   if (w.level === 7 && cssW > 599) hideSaturn(ctx, w, cssW, cssH)
   if (w.level !== 8) return
-  ensureSprites(img)
+  ensureSprites(img, w, cssW, cssH)
   drawSprite(ctx, w, cssW, cssH, 820, 440, 224, L8_EARTH_SCALE, earthSprite, true)
   drawSprite(ctx, w, cssW, cssH, L8_JUPITER_X, L8_JUPITER_Y, 56, L8_JUPITER_SCALE, jupiterSprite, false)
 }
@@ -29,27 +30,29 @@ export function bodyScale(level: number, kind: number, x: number, y: number): nu
   return 1
 }
 
-function ensureSprites(img: HTMLImageElement): void {
-  if (spriteSrc === img && earthSprite && jupiterSprite) return
+function ensureSprites(img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
+  const dpr = typeof window === 'undefined' ? 1 : Math.max(1, Math.min(2, window.devicePixelRatio || 1))
+  const want = Math.max(108, Math.ceil(56 * 2 * L8_JUPITER_SCALE * camScale(w, cssW, cssH) * dpr))
+  if (spriteSrc === img && earthSprite && jupiterSprite && jupiterBake >= want) return
   spriteSrc = img
-  earthSprite = bakeSprite(img, 820, 440, 210)
-  jupiterSprite = bakeSprite(img, L8_JUPITER_X, L8_JUPITER_Y, 54)
+  earthSprite = bakeSprite(img, 820, 440, 210, 420)
+  jupiterBake = want
+  jupiterSprite = bakeSprite(img, L8_JUPITER_X, L8_JUPITER_Y, 56, want)
 }
 
-function bakeSprite(img: HTMLImageElement, x: number, y: number, radius: number): Sprite | null {
+function bakeSprite(img: HTMLImageElement, x: number, y: number, radius: number, size: number): Sprite | null {
   if (typeof document === 'undefined') return null
   const pad = mapPad(3)
   const padX = mapPadX(3)
-  const size = Math.ceil(radius * 2)
   const canvas = document.createElement('canvas')
   canvas.width = size
   canvas.height = size
   const g = canvas.getContext('2d')
   if (!g) return null
   g.beginPath()
-  g.arc(radius, radius, radius - 1, 0, Math.PI * 2)
+  g.arc(size / 2, size / 2, size / 2 - 1, 0, Math.PI * 2)
   g.clip()
-  g.drawImage(img, x + padX - radius, y + pad - radius, size, size, 0, 0, size, size)
+  g.drawImage(img, x + padX - radius, y + pad - radius, radius * 2, radius * 2, 0, 0, size, size)
   return { canvas, sky: skyFrom(img, x + padX + radius + 18, y + pad) }
 }
 

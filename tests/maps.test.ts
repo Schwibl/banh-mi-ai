@@ -7,7 +7,7 @@ import { camArea, camOf, isSwap, mapOf, mapPad, mapPadX, WORLD_H, WORLD_W } from
 import { settledCam } from '../src/game/cam-fit'
 import { swapEnds, swapMarkPx } from '../src/game/cam-swap'
 import { MARKS } from '../src/engine/labels'
-import { MAP1_EAST_X0, MAP1_RIVER_X0, MAP1_SAND_X0, MAP1_SEA_X0, MAP1_STAND_X, MAP1_STAND_Y, MAP1_W, map1River } from '../src/game/map1'
+import { MAP1_EAST_X0, MAP1_H, MAP1_RIVER_X0, MAP1_SAND_X0, MAP1_SEA_X0, MAP1_STAND_X, MAP1_STAND_Y, MAP1_W, map1River } from '../src/game/map1'
 import { K_STAND } from '../src/game/kinds'
 import { damageAt } from '../src/game/combat'
 import { ST_DEAD, ST_LIVE } from '../src/game/kinds'
@@ -96,11 +96,11 @@ describe('nested map continuity', () => {
   it('places LAOS west of Hanoi on the Laos side of the border', () => {
     const laos = MARKS.find((mark) => mark.en === 'LAOS')
     const hanoi = MARKS.find((mark) => mark.en === 'HANOI')
-    expect(laos?.x).toBeGreaterThan(652)
-    expect(laos?.x).toBeLessThan(692)
-    expect(laos?.y).toBeGreaterThan(492)
+    expect(laos?.x).toBeGreaterThanOrEqual(620)
+    expect(laos?.x).toBeLessThan(680)
+    expect(laos?.y).toBeGreaterThan(500)
     expect(laos?.y).toBeLessThan(522)
-    expect(laos!.x).toBeLessThan(hanoi!.x - 40)
+    expect(laos!.x).toBeLessThan(hanoi!.x - 60)
   })
 
   it('matches landmark size across every map swap', () => {
@@ -117,15 +117,15 @@ describe('nested map continuity', () => {
         expect(Math.abs(ends.to.w - to.camW), 'L' + toLevel + ' to cam ' + cssW).toBeLessThan(1)
         expect(ends.wide.w, 'L' + fromLevel + ' wide ' + cssW).toBeGreaterThan(from.camW * 1.4)
         const marks = swapMarkPx(fromLevel, cssW, cssH)
-        const playOut = (fromLevel === 4 ? 8160 : fromLevel === 6 ? 168 : 1180) * camScale(from, cssW, cssH)
+        const playOut = (fromLevel === 4 ? from.camW : fromLevel === 6 ? 168 : 1180) * camScale(from, cssW, cssH)
         expect(marks.out / Math.max(1, playOut), 'L' + fromLevel + ' play mark ' + cssW).toBeGreaterThan(0.2)
         expect(playOut, 'L' + fromLevel + ' play out ' + cssW).toBeGreaterThan(marks.out)
-        expect((fromLevel === 4 ? 137 : fromLevel === 6 ? 412 : 240) * camScale(to, cssW, cssH), 'L' + fromLevel + ' play inn ' + cssW).toBeGreaterThan(8)
+        expect((fromLevel === 4 ? to.camW : fromLevel === 6 ? 412 : 240) * camScale(to, cssW, cssH), 'L' + fromLevel + ' play inn ' + cssW).toBeGreaterThan(8)
         const mapId = mapOf(fromLevel)
         const padX = mapPadX(mapId)
         const pad = mapPad(mapId)
         const right = mapId === 1 ? MAP1_W + padX : WORLD_W + padX
-        const bottom = mapId === 1 ? 4000 + pad : WORLD_H + pad
+        const bottom = mapId === 1 ? MAP1_H + pad : WORLD_H + pad
         expect(ends.wide.x, 'L' + fromLevel + ' wide left ' + cssW).toBeGreaterThanOrEqual(-padX - 1)
         expect(ends.wide.y, 'L' + fromLevel + ' wide top ' + cssW).toBeGreaterThanOrEqual(-pad - 1)
         expect(ends.wide.x + ends.wide.w, 'L' + fromLevel + ' wide right ' + cssW).toBeLessThanOrEqual(right + 1)

@@ -82,7 +82,7 @@ export function syncCam(anim: CamAnim, w: World, cssW = 0, cssH = 0): void {
     const ends = swapEnds(anim.fromLevel, anim.toLevel, cssW, cssH)
     anim.from = ends.from
     anim.to = ends.to
-    anim.cover = u < 0.5 ? 0 : Math.max(0, 1 - (u - 0.5) / 0.5)
+    anim.cover = u < 0.5 ? 0 : Math.max(0, 1 - (u - 0.5) / 0.34)
     if (u >= 0.5) {
       w.mapId = anim.toMap
       const t = easeCam((u - 0.5) / 0.5)
