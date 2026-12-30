@@ -19,12 +19,12 @@ describe('prestige runs', () => {
     }
   }, 60000)
 
-  it('samples runs 1 to 5 against the prestige pacing targets', () => {
-    for (const perks of SAMPLE_PERKS) {
-      for (const style of STYLES) {
-        checkRuns(style, perks, false)
-        checkRuns(style, perks, true)
-      }
-    }
-  }, 240000)
+  for (const perks of SAMPLE_PERKS) {
+    it('samples perk mask ' + perks + ' on desktop across runs 1 to 5', () => {
+      for (const style of STYLES) checkRuns(style, perks, false)
+    }, 120000)
+    it('samples perk mask ' + perks + ' on mobile across runs 1 to 5', () => {
+      for (const style of STYLES) checkRuns(style, perks, true)
+    }, 120000)
+  }
 })
