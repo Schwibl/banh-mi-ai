@@ -69,7 +69,7 @@ function clampCenter(pos: number, low: number, high: number, size: number): numb
   return Math.max(low, Math.min(size - high, pos))
 }
 
-export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, w: number, h: number, index: number, delay: number, wrap = false, gold = false, crit = false): void {
+export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, w: number, h: number, index: number, delay: number, wrap = false, gold = false, crit = false, steady = false): void {
   let slot = 0
   let oldest = -1
   for (let i = 0; i < MAX; i++) {
@@ -89,8 +89,8 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   let live = 0
   for (let i = 0; i < MAX; i++) if (!pool.nodes[i].hidden) live++
   const step = (live - 1 + 6) % 6
-  const jx = crit ? 0 : ((step % 3) - 1) * 26 + (Math.random() - 0.5) * 6
-  const jy = crit ? 0 : step * 28 + (Math.random() - 0.5) * 4
+  const jx = crit || steady ? 0 : ((step % 3) - 1) * 26 + (Math.random() - 0.5) * 6
+  const jy = crit || steady ? 0 : step * 28 + (Math.random() - 0.5) * 4
   const rot = [-9, 7, -4, 10, -6, 4][index % 6]
   const rad = Math.abs(rot) * Math.PI / 180
   const boxW = el.offsetWidth * 1.15

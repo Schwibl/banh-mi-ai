@@ -17,6 +17,7 @@ export function syncMapMech(m: MapMech, level: number, autoBps: number): void {
   m.n = 0
   m.cue = 0
   m.dyson = 0
+  m.idleCue = 0
   const map = mapOf(level)
   if (map === 1 && level >= 2) seedStreet(m, level)
   else if (map === 2) seedLand(m, autoBps)
