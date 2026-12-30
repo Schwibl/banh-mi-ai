@@ -1,8 +1,9 @@
 import { camScale } from './camera'
 import {
-  K_BRIDGE, K_CITY, K_EARTH, K_FLAG, K_FORT, K_MOON, K_MOUNTAIN, K_PLANET, K_STAND, K_SUN,
-  MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, minLive
+  K_BRIDGE, K_CITY, K_EARTH, K_FLAG, K_FORT, K_HOUSE, K_MOON, K_MOUNTAIN, K_PLANET, K_STAND, K_SUN, K_UMBRELLA,
+  MAX_ENT, ST_GONE, ST_HIT, ST_IDLE, ST_LIVE, isPerson, isRoadVehicle, minLive
 } from './kinds'
+import { MAP1_EAST_X0 } from './map1'
 import { compactGone, type World } from './world'
 
 export type ViewBox = { x0: number; y0: number; x1: number; y1: number }
@@ -51,7 +52,7 @@ export function liveCap(w: World): number {
   const gap = w.viewW < 600 ? 52 : w.level === 4 ? 64 : 46
   const slots = Math.floor((w.viewW * w.viewH) / (gap * gap))
   const cap = Math.max(floor, slots)
-  if (w.level === 4 && !w.mobile) return Math.min(cap, 30)
+  if (w.level === 4 && !w.mobile) return Math.min(cap, 25)
   if (w.level === 4 && w.mobile) return Math.min(Math.max(floor, 16), 18)
   return cap
 }
@@ -99,6 +100,74 @@ export function balanceLive(w: World): void {
     w.state[i] = ST_LIVE
     kept++
   }
+  spreadBanks(w, box, cap)
+}
+
+function spreadBanks(w: World, box: ViewBox, cap: number): void {
+  if (w.level !== 4) return
+  promoteEast(w, box, cap, K_HOUSE, w.mobile ? 2 : 4)
+  promoteEast(w, box, cap, 0, w.mobile ? 1 : 3)
+  promoteEast(w, box, cap, -1, w.mobile ? 1 : 2)
+  promoteEast(w, box, cap, K_UMBRELLA, 1)
+}
+
+function promoteEast(w: World, box: ViewBox, cap: number, kind: number, want: number): void {
+  let have = 0
+  for (let i = 0; i < w.count; i++) {
+    if (!eastLive(w, i, kind)) continue
+    have++
+  }
+  for (let i = 0; i < w.count && have < want; i++) {
+    if (w.state[i] !== ST_IDLE || !eastKind(w, i, kind) || !inside(w, i, box, 16)) continue
+    if (liveNow(w) >= cap && !dropWest(w)) break
+    w.state[i] = ST_LIVE
+    have++
+  }
+}
+
+function eastLive(w: World, i: number, kind: number): boolean {
+  if (w.state[i] !== ST_LIVE && w.state[i] !== ST_HIT) return false
+  return eastKind(w, i, kind)
+}
+
+function eastKind(w: World, i: number, kind: number): boolean {
+  if (w.x[i] < MAP1_EAST_X0) return false
+  if (kind === 0) return isPerson(w.kind[i])
+  if (kind < 0) return isRoadVehicle(w.kind[i])
+  return w.kind[i] === kind
+}
+
+function liveNow(w: World): number {
+  let n = 0
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] === ST_LIVE || w.state[i] === ST_HIT) n++
+  }
+  return n
+}
+
+function dropWest(w: World): boolean {
+  for (const city of [false, true]) {
+    let pick = -1
+    let best = -1
+    const cx = w.camX + w.camW / 2
+    const cy = w.camY + w.camH / 2
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] !== ST_LIVE || w.x[i] >= MAP1_EAST_X0) continue
+      if (city ? w.kind[i] !== K_CITY : pinnedTarget(w.kind[i])) continue
+      const dx = w.x[i] - cx
+      const dy = w.y[i] - cy
+      const d = dx * dx + dy * dy
+      if (d > best) {
+        best = d
+        pick = i
+      }
+    }
+    if (pick >= 0) {
+      w.state[pick] = ST_IDLE
+      return true
+    }
+  }
+  return false
 }
 
 function inside(w: World, i: number, box: ViewBox, pad: number): boolean {

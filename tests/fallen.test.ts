@@ -5,7 +5,7 @@ import { applyCam } from '../src/game/camera'
 import { replenish } from '../src/game/replenish'
 import { damageAt } from '../src/game/combat'
 import { stepWorld } from '../src/game/step'
-import { MAX_FALLEN, isFallenKind, recordFallen } from '../src/game/fallen'
+import { MAX_FALLEN, dropOldestFallen, fallenSlot, isFallenKind, recordFallen } from '../src/game/fallen'
 import { MAX_ENT, ST_LIVE, minLive } from '../src/game/kinds'
 import { mapOf } from '../src/game/maps'
 
@@ -79,5 +79,21 @@ describe('fallen body pool', () => {
     resetWorld(w, 5)
     expect(mapOf(5)).not.toBe(mapOf(4))
     expect(w.fallenN).toBe(0)
+  })
+
+  it('drops the oldest fallen body and keeps the write head aligned', () => {
+    const w = boot(2)
+    recordFallen(w, 1, 410, 500, 1, 2)
+    recordFallen(w, 1, 430, 500, 1, 3)
+    recordFallen(w, 1, 450, 500, 1, 4)
+    dropOldestFallen(w)
+    expect(w.fallenN).toBe(2)
+    expect(w.fallenHead).toBe(2)
+    expect(w.fallenX[fallenSlot(w, 0)]).toBe(430)
+    expect(w.fallenX[fallenSlot(w, 1)]).toBe(450)
+    recordFallen(w, 1, 470, 500, 1, 5)
+    expect(w.fallenN).toBe(3)
+    expect(w.fallenHead).toBe(3)
+    expect(w.fallenX[fallenSlot(w, 2)]).toBe(470)
   })
 })

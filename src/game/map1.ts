@@ -1,4 +1,4 @@
-export const MAP1_W = 6400
+export const MAP1_W = 8200
 export const MAP1_H = 4000
 export const MAP1_OX = 2480
 export const MAP1_OY = 1550
@@ -17,7 +17,9 @@ export const MAP1_ROAD_UP = MAP1_OY + 488
 export const MAP1_ROAD_DN = MAP1_OY + 642
 export const MAP1_RIVER_X0 = 4120
 export const MAP1_RIVER_X1 = 4700
-export const MAP1_SEA_X0 = 5380
+export const MAP1_SEA_X0 = 7500
+export const MAP1_SAND_X0 = 7320
+export const MAP1_EAST_X0 = 4740
 
 export function map1X(x: number): number {
   return x + MAP1_OX
@@ -27,10 +29,52 @@ export function map1Y(y: number): number {
   return y + MAP1_OY
 }
 
+const PENINSULA = [4720, 1380, 4720, 260, 4980, 40, 5460, -70, 6040, -100, 6680, -130, 7260, -40, 7640, 90, 7880, 180, 8000, 320, 7920, 500, 7820, 760, 7640, 1080, 7460, 1280, 7380, 1360, 7300, 1380, 7160, 1380]
+
+export function map1Peninsula(x: number, y: number): boolean {
+  if (y < -140 || y > 1380 || x < 4720 || x > 8000) return false
+  let inside = false
+  for (let i = 0, j = PENINSULA.length - 2; i < PENINSULA.length; j = i, i += 2) {
+    const xi = PENINSULA[i]
+    const yi = PENINSULA[i + 1]
+    const xj = PENINSULA[j]
+    const yj = PENINSULA[j + 1]
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside
+  }
+  return inside
+}
+
+export function map1Marble(x: number, y: number): boolean {
+  return x >= 6560 && x <= 7100 && y >= 3220 && y <= 3800
+}
+
+export function map1Solid(x: number, y: number): boolean {
+  return map1Peninsula(x, y) || map1Marble(x, y)
+}
+
+export function map1Bay(x: number, y: number): boolean {
+  if (map1Peninsula(x, y)) return false
+  if (y < -6200 || y > 640) return false
+  if (x < 1760 || x > 8600) return false
+  if (x >= 4720) return y < 1380
+  const shore = x >= MAP1_RIVER_X0 ? 80 + (MAP1_RIVER_X1 - x) * 0.12 : 160 + ((MAP1_RIVER_X0 - x) / 1800) * 420
+  return y <= shore
+}
+
 export function map1River(x: number, y: number): boolean {
+  if (map1Peninsula(x, y)) return false
+  if (map1Bay(x, y)) return true
+  if (x >= 7460 && y < 1380) return true
+  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20 && y >= -6200 && y <= 3960) return true
   if (y < 40 || y > 3960) return false
-  if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return true
-  if (x >= MAP1_SEA_X0 && x <= MAP1_W - 20) return true
+  if (x >= MAP1_RIVER_X0 && x <= MAP1_RIVER_X1) return !map1Bridge(y)
+  return false
+}
+
+export function map1Bridge(y: number): boolean {
+  if (y >= 1938 && y <= 2000) return true
+  if (y >= 1410 && y <= 1500) return true
+  if (y >= 2510 && y <= 2600) return true
   return false
 }
 

@@ -5,7 +5,7 @@ import type { World } from './world'
 export const DISTRICT_TOP = 1455
 export const DISTRICT_BOT = 2555
 export const DISTRICT_LEFT = 1680
-export const DISTRICT_RIGHT = 4040
+export const DISTRICT_RIGHT = 7040
 export const RIVER_LANE = (MAP1_RIVER_X0 + MAP1_RIVER_X1) / 2
 
 export function onDistrictRoad(y: number): boolean {

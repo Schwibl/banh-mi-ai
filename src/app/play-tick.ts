@@ -3,7 +3,8 @@ import { persistWorld } from './flow'
 import { beginFrame, fitCanvas } from '../engine/canvas'
 import { clearParticles, drawParticles, stepParticles } from '../engine/particles'
 import { paintCover, paintDust, paintWorld } from '../engine/paint'
-import { applyCam, stepCam, swapReady, worldToScreen } from '../game/camera'
+import { paintSwap } from '../engine/paint-swap'
+import { applyCam, stepCam, swapReady, syncCam, worldToScreen } from '../game/camera'
 import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
@@ -32,7 +33,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     resetWorld(model.world, model.save.run.level)
     replenish(model.world, true)
     model.cam.swapped = true
-    applyCam(model.world, model.save.run.level, 0, fx.view.cssW, fx.view.cssH)
+    syncCam(model.cam, model.world, fx.view.cssW, fx.view.cssH)
   }
   if (finished) {
     if (model.cam.swap && !model.cam.swapped) {
@@ -60,7 +61,8 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     css.setTransform(dpr, 0, 0, dpr, 0, 0)
     paintWorld(css, model.world, fx.view.cssW, fx.view.cssH, model.save.reduced, model.save.lang)
-    paintCover(css, fx.view.cssW, fx.view.cssH, model.cam.cover, model.cam.swap)
+    paintSwap(css, model.cam, fx.view.cssW, fx.view.cssH)
+    if (!model.cam.swap) paintCover(css, fx.view.cssW, fx.view.cssH, model.cam.cover, false)
     paintDust(css, model.dustX, model.dustY, model.dustT)
     if (!model.save.reduced) drawParticles(css, fx.particles)
   }

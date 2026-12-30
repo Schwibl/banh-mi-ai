@@ -1,4 +1,5 @@
 import { mapUrl } from '../game/maps'
+import { warmMapRaster } from './map-cache'
 
 const images: (HTMLImageElement | null)[] = [null, null, null, null, null]
 const pending: boolean[] = [false, false, false, false, false]
@@ -14,6 +15,7 @@ export function loadMapImage(mapId: number): void {
   img.onload = () => {
     images[mapId] = img
     pending[mapId] = false
+    warmMapRaster(mapId, img)
   }
   img.onerror = () => {
     pending[mapId] = false

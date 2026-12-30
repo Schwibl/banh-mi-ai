@@ -1,4 +1,5 @@
 import { getMapImage, loadMapImage } from './maps'
+import { drawMapImage } from './map-cache'
 import { camScale, worldToScreen } from '../game/camera'
 import { isFood, isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
 import { isFallenKind } from '../game/fallen'
@@ -12,6 +13,7 @@ import { K_BOAT, K_CARRIER, K_DREAD, K_EARTH, K_FIGHTER, K_FLAG, K_FORT, K_JET, 
 import { paintAmbient } from './ambient'
 import { paintFallen } from './fallen-paint'
 import { paintLabels } from './labels'
+import { paintL8Bodies } from './planet-scale'
 import type { Lang } from '../i18n'
 import { ST_IDLE } from '../game/kinds'
 
@@ -24,6 +26,7 @@ export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   if (img) drawMap(ctx, img, w, s, ox, oy)
+  if (img) paintL8Bodies(ctx, img, w, cssW, cssH)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
   const order = sortIdx(w)
@@ -44,7 +47,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   if (p.x < -80 || p.y < -80 || p.x > cssW + 80 || p.y > cssH + 80) return
   const kind = w.kind[i]
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
-  const floor = dead ? 0.16 : w.level >= 4 ? 0.2 : 0.34
+  const floor = dead ? (w.level >= 6 ? 0.46 : w.level >= 4 ? 0.38 : 0.28) : w.level >= 4 ? 0.2 : 0.34
   const scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
   ctx.save()
   ctx.translate(p.x, p.y)
@@ -142,16 +145,9 @@ function drawPips(ctx: CanvasRenderingContext2D, hp: number, max: number): void 
 }
 
 function drawMap(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, s: number, ox: number, oy: number): void {
-  const iw = img.naturalWidth || img.width
-  const ih = img.naturalHeight || img.height
   const cssW = ox * 2 + w.camW * s
   const cssH = oy * 2 + w.camH * s
-  const x0 = Math.max(0, w.camX + (0 - ox) / s)
-  const y0 = Math.max(0, w.camY + (0 - oy) / s)
-  const x1 = Math.min(iw, w.camX + (cssW - ox) / s)
-  const y1 = Math.min(ih, w.camY + (cssH - oy) / s)
-  if (x1 <= x0 || y1 <= y0) return
-  ctx.drawImage(img, x0, y0, x1 - x0, y1 - y0, ox + (x0 - w.camX) * s, oy + (y0 - w.camY) * s, (x1 - x0) * s, (y1 - y0) * s)
+  drawMapImage(ctx, img, w.mapId, w.camX, w.camY, s, ox, oy, cssW, cssH)
 }
 
 export function paintCover(ctx: CanvasRenderingContext2D, cssW: number, cssH: number, cover: number, swap: boolean): void {
