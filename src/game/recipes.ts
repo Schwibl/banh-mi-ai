@@ -46,11 +46,13 @@ export function recipeActive(bits: number, level: number, index: number): boolea
   return recipeOwned(bits, index) && RECIPES[index].unlock <= level
 }
 
+export const RECIPE_KEEP = 0.92
+
 export function recipeCost(run: { recipes: number; perks: number; keptRecipes: number }, index: number): number {
   const base = RECIPES[index].cost
   if ((run.perks & 4) === 0) return base
   if (!recipeOwned(run.keptRecipes, index) || recipeOwned(run.recipes, index)) return base
-  return Math.ceil(base * 0.92)
+  return Math.ceil(base * RECIPE_KEEP)
 }
 
 export function grantRecipe(bits: number, index: number): number {

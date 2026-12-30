@@ -1,3 +1,7 @@
+import { WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE } from '../game/prestige'
+import { RECIPE_KEEP } from '../game/recipes'
+import { pctLabel } from './prestige-pct'
+
 export const ruPrestige = {
   reboot: 'Перезапуск модели',
   rebootAsk: 'Начать забег заново? Веса останутся.',
@@ -6,7 +10,7 @@ export const ruPrestige = {
   weights: 'Нейронные веса',
   weightsShop: 'Лавка весов',
   weightsHave: 'Свободные веса: {n}',
-  weightsBonus: 'Каждый из первых 10 весов даёт плюс 8,2 процента к выходу. Дальше каждый вес даёт плюс 1,5 процента.',
+  weightsBonus: 'Каждый из первых ' + WEIGHT_KNEE + ' весов даёт плюс ' + pctLabel(WEIGHT_STEP, true) + ' процента к выходу. Дальше каждый вес даёт плюс ' + pctLabel(WEIGHT_STEP_LATE, true) + ' процента.',
   weightsGain: 'Веса: +{n}',
   perkBuy: 'Купить за {n}',
   perkOwned: 'Куплено',
@@ -15,7 +19,7 @@ export const ruPrestige = {
   perkGolden: 'Тёплые печи',
   perkGoldens: 'Золотой Бан Ми появляется на 20 процентов чаще.',
   perkRecipes: 'Память рецептов',
-  perkRecipess: 'Уже выученные рецепты после перезапуска дешевеют на 20 процентов.',
+  perkRecipess: 'Уже выученные рецепты после перезапуска дешевеют на ' + pctLabel(1 - RECIPE_KEEP, true) + ' процентов.',
   perkAuto: 'Ночная смена',
   perkAutos: 'Автодоход растёт на 12 процентов.',
   perkHeadstart: 'Сразу на улицу',
