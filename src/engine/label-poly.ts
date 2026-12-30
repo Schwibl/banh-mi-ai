@@ -21,6 +21,24 @@ export function inCountry(name: string, x: number, y: number): boolean {
   return hit(name, x, y)
 }
 
+export function countryBox(name: string): number[] {
+  const key = name === 'china' ? 'china' : name
+  ringsOf(key)
+  const boxes = BOX.get(key) || []
+  let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9
+  for (const box of boxes) {
+    if (box[0] < minX) minX = box[0]
+    if (box[1] < minY) minY = box[1]
+    if (box[2] > maxX) maxX = box[2]
+    if (box[3] > maxY) maxY = box[3]
+  }
+  if (name === 'china') {
+    const west = countryBox('chinaWest')
+    return [Math.min(minX, west[0]), Math.min(minY, west[1]), Math.max(maxX, west[2]), Math.max(maxY, west[3])]
+  }
+  return [minX, minY, maxX, maxY]
+}
+
 export function countryOf(text: string): string {
   if (text === 'HANOI' || text === 'ХАНОЙ' || text === 'DA NANG' || text === 'ДАНАНГ' || text === 'HO CHI MINH CITY' || text === 'ХОШИМИН' || text === 'HO CHI MINH' || text.startsWith('HO CHI')) return 'vietnam'
   if (text === 'LAOS' || text === 'ЛАОС') return 'laos'

@@ -2,8 +2,7 @@ import { screenToWorld, worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import { map2Water } from '../game/water-mask'
 import { coversIsland, islandShapes } from './label-island'
-
-import { countryOf, inCountry } from './label-poly'
+import { countryBox, countryOf, inCountry } from './label-poly'
 import { labelHome } from './label-fit'
 
 export type SeatItem = { x: number; y: number; hw: number; hh: number; lines: string[]; scale: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number; top?: number; bot?: number }
@@ -70,32 +69,6 @@ export function shareOf(item: SeatItem, country: string, w: World, cssW: number,
   return hit / total
 }
 
-export function parkOffshore(item: SeatItem, cityX: number, cityY: number, east: boolean, w: World, cssW: number, cssH: number, placed: SeatItem[]): void {
-  const city = worldToScreen(w, cityX, cityY, cssW, cssH)
-  let best = 1e9
-  let bx = item.x
-  let by = item.y
-  for (let dy = -36; dy <= 56; dy += 4) {
-    for (let dx = 8; dx <= 92; dx += 4) {
-      item.x = city.x + (east ? dx : dx * 0.35)
-      item.y = city.y + (east ? dy : Math.abs(dy) + 10)
-      if (!inView(item, cssW, cssH)) continue
-      const mid = screenToWorld(w, item.x, item.y, cssW, cssH)
-      if (!map2Water(mid.x, mid.y) || inCountry('cambodia', mid.x, mid.y) || inCountry('philippines', mid.x, mid.y)) continue
-      if (placed.some((other) => other !== item && hits(item, other))) continue
-      if (coversIsland(item, islandShapes('Quần đảo'), w, cssW, cssH)) continue
-      const dist = Math.hypot(item.x - city.x, item.y - city.y) + (east ? Math.max(0, city.y + 8 - item.y) : 0)
-      if (dist < best) { best = dist; bx = item.x; by = item.y }
-    }
-  }
-  if (best < 1e9) {
-    item.x = bx
-    item.y = by
-    item.ax = city.x
-    item.ay = city.y
-  }
-}
-
 export function partLabels(placed: SeatItem[], w: World, cssW: number, cssH: number): void {
   for (let pass = 0; pass < 10; pass++) {
     let moved = false
@@ -113,19 +86,46 @@ export function inView(item: SeatItem, cssW: number, cssH: number): boolean {
   return item.x - item.hw >= 3 && item.x + item.hw <= cssW - 3 && item.y - item.hh >= 3 && item.y + item.hh <= cssH - 3
 }
 
+let danangCoast = 0
+let danangGap = 0
+
+export function nearDanang(x: number, y: number): boolean {
+  if (!danangCoast) {
+    danangCoast = 764
+    for (let cx = 748; cx < 900; cx += 1) if (!inCountry('vietnam', cx, 570) && map2Water(cx, 570)) { danangCoast = cx; break }
+    let phil = 924
+    for (let px = 860; px < 1100; px += 1) if (inCountry('philippines', px, 570)) { phil = px; break }
+    danangGap = Math.max(8, phil - danangCoast)
+  }
+  return Math.hypot(x - danangCoast, y - 570) <= danangGap * 0.15 + 1.5
+}
+
+export function hcmcOk(x: number, y: number): boolean {
+  if (x < 700 || y < 600 || y > 672) return false
+  if (inCountry('thailand', x, y) || inCountry('cambodia', x, y) || inCountry('philippines', x, y)) return false
+  return inCountry('vietnam', x, y) || (map2Water(x, y) && x >= 710)
+}
+
 export function hitsNotes(item: SeatItem, text: string, cssW: number, cssH: number): boolean {
+  void text
   if (cssW <= 599 || cssH < 2) return false
-  if (text !== 'MONGOLIA' && text !== 'МОНГОЛИЯ') return false
   const left = cssW / 2 - Math.min(280, cssW / 2 - 8)
   const right = cssW / 2 + Math.min(280, cssW / 2 - 8)
   return item.x + item.hw > left && item.x - item.hw < right && item.y - item.hh < 180
 }
 
 export function mostlyOff(country: string, w: World, cssW: number, cssH: number): boolean {
+  const box = countryBox(country)
+  const x0 = Math.max(20, box[0])
+  const y0 = Math.max(40, box[1])
+  const x1 = Math.min(1400, box[2])
+  const y1 = Math.min(860, box[3])
   let on = 0
   let all = 0
-  for (let y = 40; y <= 860; y += 8) {
-    for (let x = 20; x <= 1400; x += 8) {
+  for (let iy = 0; iy < 6; iy++) {
+    for (let ix = 0; ix < 8; ix++) {
+      const x = x0 + (x1 - x0) * (ix + 0.5) / 8
+      const y = y0 + (y1 - y0) * (iy + 0.5) / 6
       if (!inCountry(country, x, y)) continue
       all++
       const p = worldToScreen(w, x, y, cssW, cssH)
@@ -163,6 +163,8 @@ function spotOk(item: SeatItem, w: World, cssW: number, cssH: number): boolean {
   const text = item.lines.join(' ')
   if (hitsNotes(item, text, cssW, cssH)) return false
   const mid = screenToWorld(w, item.x, item.y, cssW, cssH)
+  if (text === 'DA NANG' || text === 'ДАНАНГ') return nearDanang(mid.x, mid.y) && (inCountry('vietnam', mid.x, mid.y) || map2Water(mid.x, mid.y))
+  if (text.startsWith('HO CHI') || text === 'ХОШИМИН') return hcmcOk(mid.x, mid.y)
   const country = countryOf(text)
   if (country) return inCountry(country, mid.x, mid.y)
   if (item.ax != null) return map2Water(mid.x, mid.y)

@@ -80,6 +80,12 @@ describe('L6 country and city labels', () => {
             expect(map2Water(mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' offshore').toBe(true)
             continue
           }
+          const korea = box.text === 'KOREA' || box.text === 'КОРЕЯ'
+          if (korea && cssW > 599 && !inCountry(country, mid.x, mid.y)) {
+            expect(box.y - box.hh, lang + ' ' + cssW + ' korea notes').toBeGreaterThanOrEqual(180)
+            expect(Math.abs(mid.x - 1020), lang + ' ' + cssW + ' korea x').toBeLessThan(36)
+            continue
+          }
           expect(inCountry(country, mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' anchor').toBe(true)
         }
         const need = lang === 'en' ? ['LAOS', 'DA NANG', 'HO CHI MINH CITY', 'MONGOLIA'] : ['ЛАОС', 'ДАНАНГ', 'ХОШИМИН', 'МОНГОЛИЯ']

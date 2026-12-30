@@ -1,11 +1,10 @@
 import { screenToWorld, worldToScreen } from '../game/camera'
-import { map2Water } from '../game/water-mask'
 import type { World } from '../game/world'
 import { countryOf, inCountry } from './label-poly'
-import { freeDanang, parkCities, parkHcmc, parkPhilippines } from './label-park'
-import { inView, islandClear, markOf, mostlyOff, nearCluster, parkOffshore, partLabels, seatItem } from './label-seat'
+import { clearNoteBand, freeDanang, parkCities, parkHcmc, parkPhilippines } from './label-park'
+import { inView, islandClear, markOf, mostlyOff, nearCluster, partLabels, seatItem } from './label-seat'
 
-type Item = { x: number; y: number; hw: number; hh: number; lines: string[]; bot: number; scale: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number; top?: number }
+type Item = { x: number; y: number; hw: number; hh: number; lines: string[]; bot: number; scale: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number; top?: number; wx?: number; wy?: number; awx?: number; awy?: number }
 type Mark = { x: number; y: number; en: string; ru: string }
 
 const ISLAND = new Set(['Quần đảo Hoàng Sa', 'Quần đảo Trường Sa'])
@@ -21,6 +20,7 @@ export function settleMap2(placed: Item[], anchors: Mark[], w: World, cssW: numb
   }
   for (const item of placed) pinItem(item, anchors, w, cssW, cssH)
   for (const item of placed) seatItem(item, anchors, w, cssW, cssH)
+  clearNoteBand(placed, w, cssW, cssH)
   for (const item of placed) {
     const text = item.lines.join(' ')
     if (ISLAND.has(text)) clearIsland(item, text, w, cssW, cssH)
@@ -44,18 +44,6 @@ export function settleMap2(placed: Item[], anchors: Mark[], w: World, cssW: numb
   }
   partLabels(placed, w, cssW, cssH)
   parkPhilippines(placed, w, cssW, cssH)
-  const danang = placed.find((row) => row.lines.join(' ') === 'DA NANG' || row.lines.join(' ') === 'ДАНАНГ')
-  const phil = placed.find((row) => row.lines.join(' ') === 'PHILIPPINES' || row.lines.join(' ') === 'ФИЛИППИНЫ')
-  const philBlocked = phil ? placed.some((other) => other !== phil && Math.abs(phil.x - other.x) < phil.hw + other.hw + 8 && Math.abs(phil.y - other.y) < phil.hh + other.hh + 6) : false
-  if (danang && phil && philBlocked) {
-    const city = worldToScreen(w, 748, 570, cssW, cssH)
-    danang.x = Math.min(cssW - danang.hw - 4, city.x + 42)
-    danang.y = Math.min(cssH - danang.hh - 4, city.y + 78)
-    const mid = screenToWorld(w, danang.x, danang.y, cssW, cssH)
-    if (!map2Water(mid.x, mid.y)) parkOffshore(danang, 748, 570, true, w, cssW, cssH, placed)
-    else { danang.ax = city.x; danang.ay = city.y }
-    parkPhilippines(placed, w, cssW, cssH)
-  }
   parkHcmc(placed, w, cssW, cssH)
   parkPhilippines(placed, w, cssW, cssH)
   splitHanoi(placed, w, cssW, cssH)
@@ -67,6 +55,7 @@ export function settleMap2(placed: Item[], anchors: Mark[], w: World, cssW: numb
   freeDanang(placed, w, cssW, cssH)
   parkHcmc(placed, w, cssW, cssH)
   parkPhilippines(placed, w, cssW, cssH)
+  clearNoteBand(placed, w, cssW, cssH)
 }
 
 export function labelHome(mark: Mark, cssW = 0): { x: number; y: number } {
@@ -166,6 +155,31 @@ function splitHanoi(placed: Item[], w: World, cssW: number, cssH: number): void 
   }
   hoang.x = ix
   hoang.y = iy
+}
+
+export function pinWorld(placed: Item[], w: World, cssW: number, cssH: number): void {
+  for (const item of placed) {
+    const mid = screenToWorld(w, item.x, item.y, cssW, cssH)
+    item.wx = mid.x
+    item.wy = mid.y
+    if (item.ax == null || item.ay == null) continue
+    const home = screenToWorld(w, item.ax, item.ay, cssW, cssH)
+    item.awx = home.x
+    item.awy = home.y
+  }
+}
+
+export function stickMap2(placed: Item[], w: World, cssW: number, cssH: number): void {
+  for (const item of placed) {
+    if (item.wx == null || item.wy == null) continue
+    const p = worldToScreen(w, item.wx, item.wy, cssW, cssH)
+    item.x = p.x
+    item.y = p.y
+    if (item.awx == null || item.awy == null) continue
+    const home = worldToScreen(w, item.awx, item.awy, cssW, cssH)
+    item.ax = home.x
+    item.ay = home.y
+  }
 }
 
 function clampItem(item: Item, cssW: number, cssH: number): void {
