@@ -75,6 +75,10 @@
   .shop-group { overflow: visible; }
   .up-name, .up-sub, .recipe-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
   .buy-toggle button { min-width: 44px; min-height: 44px; }
+  .progress-top { min-height: 85px; align-content: flex-start; }
+}
+@media (max-width: 390px) {
+  .progress-top { min-height: 104px; }
 }
 @media (max-width: 379px) {
   .app { padding: 6px 6px 12px; }
