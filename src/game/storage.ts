@@ -52,7 +52,7 @@ export function loadSave(reduced: boolean, now: number): LoadedSave {
     return { save, found: true, held: false }
   } catch {
     const save = emptySave(reduced)
-    takeBits(save)
+    try { takeBits(save) } catch { }
     return { save, found: false, held: saveIsHeld() }
   }
 }

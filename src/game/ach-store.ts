@@ -74,7 +74,8 @@ export function decodeAchExtra(text: string | null): AchExtra | null {
 }
 
 export function loadAchExtra(legacyLo: number): AchExtra {
-  const raw = store()?.getItem(ACH_KEY) ?? null
+  let raw: string | null = null
+  try { raw = store()?.getItem(ACH_KEY) ?? null } catch { raw = null }
   const parsed = decodeAchExtra(raw)
   extra = parsed ?? blankExtra()
   extra.bits = mergeBits(extra.bits, bitsFromLo(legacyLo))

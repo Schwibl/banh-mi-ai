@@ -95,4 +95,19 @@ describe('achievement bitset persistence', () => {
     expect(hasAch(again.bits, 'sea50')).toBe(true)
     expect(hasAch(again.bits, 'zero100')).toBe(true)
   })
+
+  it('starts when storage throws while reading extra bits', () => {
+    const prior = globalThis.localStorage
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem() { throw new Error('blocked') },
+        setItem() { throw new Error('blocked') }
+      }
+    })
+    const loaded = loadSave(true, 5)
+    expect(loaded.found).toBe(false)
+    expect(loaded.save.hasRun).toBe(false)
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prior })
+  })
 })
