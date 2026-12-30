@@ -78,13 +78,13 @@ export function spawnPopup(pool: PopupPool, text: string, x: number, y: number, 
   }
   const el = pool.nodes[slot]
   let useWrap = wrap
-  paintPopup(el, text, index, useWrap, pool, gold)
+  paintPopup(el, text, index, useWrap, pool, gold || crit)
   el.classList.toggle('popup--crit', crit)
-  if (crit) (gold ? pool.goldLayer : pool.layer).append(el)
+  if (crit) pool.goldLayer.append(el)
   el.hidden = false
   if (!useWrap && text.includes(' ') && el.offsetWidth * 1.15 > w - 16) {
     useWrap = true
-    paintPopup(el, text, index, true, pool, gold)
+    paintPopup(el, text, index, true, pool, gold || crit)
   }
   let live = 0
   for (let i = 0; i < MAX; i++) if (!pool.nodes[i].hidden) live++

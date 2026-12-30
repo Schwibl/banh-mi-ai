@@ -1,5 +1,5 @@
 .fx-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
-.popup-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 17; }
+.popup-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 21; }
 .meme {
   position: absolute;
   width: var(--size, 100px);

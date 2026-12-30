@@ -5,6 +5,7 @@ import { emptyRun, type SaveState, type Screen } from '../game/state'
 import { createWorld, type World } from '../game/world'
 import { createCam, type CamAnim } from '../game/camera'
 import { resetWorld } from '../game/spawn'
+import { createMapMech, type MapMech } from '../game/map-mech'
 import type { EnemyCue } from '../game/oppose'
 
 export type AppModel = {
@@ -23,6 +24,7 @@ export type AppModel = {
   dustX: number
   dustY: number
   autoAt: number
+  mech: MapMech
   levelPlayMs: number
   offlineGain: number
   offlineAway: number
@@ -58,6 +60,7 @@ export function createModel(): AppModel {
     dustX: 0,
     dustY: 0,
     autoAt: 0,
+    mech: createMapMech(),
     levelPlayMs: save.meta.levelPlayMs,
     offlineGain,
     offlineAway: offlineGain >= 1 ? away : 0,
