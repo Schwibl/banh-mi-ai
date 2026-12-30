@@ -9,10 +9,17 @@ const ISLAND = new Set(['Quần đảo Hoàng Sa', 'Quần đảo Trường Sa']
 const FLOOR = 0.84
 
 export function settleMap2(placed: Item[], anchors: { x: number; y: number; en: string; ru: string }[], w: World, cssW: number, cssH: number): void {
+  const islands: Item[] = []
+  for (const item of placed) {
+    const text = item.lines.join(' ')
+    if (!ISLAND.has(text)) continue
+    pinIsland(item, text, anchors, w, cssW, cssH)
+    islands.push(item)
+  }
   const pins: Item[] = []
   for (const item of placed) {
     const text = item.lines.join(' ')
-    if (ISLAND.has(text) || !PIN.has(text)) continue
+    if (!PIN.has(text)) continue
     const mark = anchors.find((row) => row.en === text || row.ru === text)
     if (!mark) continue
     const home = worldToScreen(w, mark.x, mark.y, cssW, cssH)
@@ -24,7 +31,7 @@ export function settleMap2(placed: Item[], anchors: { x: number; y: number; en: 
   }
   const order = ['HO CHI MINH CITY', 'ХОШИМИН', 'DA NANG', 'ДАНАНГ', 'HANOI', 'ХАНОЙ', 'CAMBODIA', 'КАМБОДЖА', 'THAILAND', 'ТАИЛАНД', 'LAOS', 'ЛАОС']
   pins.sort((a, b) => order.indexOf(a.lines.join(' ')) - order.indexOf(b.lines.join(' ')))
-  const locked: Item[] = []
+  const locked: Item[] = islands.slice()
   for (const item of pins) {
     placePin(item, item.lines.join(' '), w, cssW, cssH, locked)
     locked.push(item)
@@ -45,6 +52,33 @@ export function settleMap2(placed: Item[], anchors: { x: number; y: number; en: 
   for (const item of pins) {
     if (item.scale < FLOOR) setScale(item, FLOOR)
     keepLand(item, item.lines.join(' '), w, cssW, cssH)
+    clampItem(item, cssW, cssH)
+  }
+  for (const item of placed) {
+    const text = item.lines.join(' ')
+    if (ISLAND.has(text) || PIN.has(text)) continue
+    clearIslands(item, islands, cssW, cssH)
+  }
+  for (const item of islands) pinIsland(item, item.lines.join(' '), anchors, w, cssW, cssH)
+}
+
+function pinIsland(item: Item, text: string, anchors: { x: number; y: number; en: string; ru: string }[], w: World, cssW: number, cssH: number): void {
+  const mark = anchors.find((row) => row.en === text || row.ru === text)
+  if (!mark) return
+  const home = worldToScreen(w, mark.x, mark.y, cssW, cssH)
+  item.x = home.x
+  item.y = home.y
+  item.scale = 1
+  clampItem(item, cssW, cssH)
+}
+
+function clearIslands(item: Item, islands: Item[], cssW: number, cssH: number): void {
+  for (const island of islands) {
+    if (!overlaps(item, island)) continue
+    const dx = item.x - island.x
+    const dy = item.y - island.y
+    if (Math.abs(dx) >= Math.abs(dy)) item.x += dx < 0 ? -8 : 8
+    else item.y += dy < 0 ? -8 : 8
     clampItem(item, cssW, cssH)
   }
 }
@@ -99,20 +133,20 @@ function homeOk(text: string, x: number, y: number): boolean {
   if (wet(x, y)) return false
   if (text === 'HANOI' || text === 'ХАНОЙ') return y >= 484 && y <= 516 && x >= 700 && x <= 736
   if (text === 'HO CHI MINH CITY' || text === 'ХОШИМИН') return x >= 708 && x <= 748 && y >= 620 && y <= 652
-  if (text === 'THAILAND' || text === 'ТАИЛАНД') return x >= 568 && x <= 640 && y >= 538 && y <= 600
-  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return x >= 618 && x <= 700 && y >= 584 && y <= 624
+  if (text === 'THAILAND' || text === 'ТАИЛАНД') return x >= 624 && x <= 668 && y >= 548 && y <= 576
+  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return x >= 688 && x <= 724 && y >= 592 && y <= 616
   if (text === 'DA NANG' || text === 'ДАНАНГ') return x >= 728 && x <= 768 && y >= 548 && y <= 590
-  if (text === 'LAOS' || text === 'ЛАОС') return x >= 620 && x <= 680 && y >= 492 && y <= 530
+  if (text === 'LAOS' || text === 'ЛАОС') return x >= 592 && x <= 628 && y >= 480 && y <= 504
   return true
 }
 
 function landHome(text: string): { x: number; y: number } {
   if (text === 'HANOI' || text === 'ХАНОЙ') return { x: 716, y: 492 }
   if (text === 'HO CHI MINH CITY' || text === 'ХОШИМИН') return { x: 718, y: 640 }
-  if (text === 'THAILAND' || text === 'ТАИЛАНД') return { x: 578, y: 546 }
-  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return { x: 668, y: 604 }
+  if (text === 'THAILAND' || text === 'ТАИЛАНД') return { x: 644, y: 560 }
+  if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return { x: 704, y: 604 }
   if (text === 'DA NANG' || text === 'ДАНАНГ') return { x: 760, y: 580 }
-  if (text === 'LAOS' || text === 'ЛАОС') return { x: 640, y: 510 }
+  if (text === 'LAOS' || text === 'ЛАОС') return { x: 608, y: 492 }
   return { x: 700, y: 540 }
 }
 

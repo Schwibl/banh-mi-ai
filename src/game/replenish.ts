@@ -36,14 +36,15 @@ export function replenish(w: World, force: boolean): number {
   collectRemains(w)
   balanceLive(w)
   recycleIdle(w)
+  recount(w)
   const have = liveInside(w)
   const min = minLive(w.level, w.mobile)
-  const want = Math.min(wantLive(w.level, w.mobile), liveCap(w))
-  if (!force && have >= want) {
-    recount(w)
+  const cap = liveCap(w)
+  const want = Math.min(wantLive(w.level, w.mobile), cap)
+  if (w.live >= cap || (!force && have >= want)) {
     return 0
   }
-  const need = Math.max(0, (have < min ? min + 2 : want) - have)
+  const need = Math.min(Math.max(0, cap - w.live), Math.max(0, (have < min ? min + 2 : want) - have))
   let spawned = 0
   for (let n = 0; n < need; n++) {
     ensureRoom(w)

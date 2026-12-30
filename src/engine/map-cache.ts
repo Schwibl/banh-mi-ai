@@ -58,7 +58,8 @@ export function drawMapImage(ctx: CanvasRenderingContext2D, img: HTMLImageElemen
   const y1 = Math.min(ih - pad, camY + (cssH - oy) / s)
   if (x1 <= x0 || y1 <= y0) return
   const raster = rasters[mapId]
-  const sharp = !raster || s > raster.sx * 1.25
+  const phone = cssW <= 599
+  const sharp = !raster || (!phone && s > raster.sx * 1.25)
   const src = sharp ? img : raster.canvas
   const kx = sharp ? 1 : raster.sx
   const ky = sharp ? 1 : raster.sy

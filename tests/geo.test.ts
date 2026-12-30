@@ -47,7 +47,7 @@ describe('map geography', () => {
     expect(svg.includes('m2-truong-sa')).toBe(true)
     expect(MARKS.some((mark) => mark.map === 2 && mark.en === 'CẦU RỒNG')).toBe(false)
     expect(MARKS.find((mark) => mark.en === 'EAST SEA')?.ru).toBe('ВОСТОЧНОЕ МОРЕ')
-    expect(MARKS.find((mark) => mark.en === 'LAOS')?.y).toBe(510)
+    expect(MARKS.find((mark) => mark.en === 'LAOS')?.y).toBe(492)
     expect(MARKS.find((mark) => mark.en === 'THAILAND')?.ru).toBe('ТАИЛАНД')
     expect(MARKS.find((mark) => mark.en === 'CAMBODIA')?.ru).toBe('КАМБОДЖА')
   })

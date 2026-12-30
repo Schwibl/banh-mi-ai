@@ -12,11 +12,10 @@ type Sprite = { canvas: HTMLCanvasElement; sky: string }
 let earthSprite: Sprite | null = null
 let jupiterSprite: Sprite | null = null
 let spriteSrc: HTMLImageElement | null = null
-let saturnSky = ''
 
 export function paintL8Bodies(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
   if (w.mapId !== 3) return
-  if (w.level === 7 && cssW > 599) hideSaturn(ctx, img, w, cssW, cssH)
+  if (w.level === 7 && cssW > 599) hideSaturn(ctx, w, cssW, cssH)
   if (w.level !== 8) return
   ensureSprites(img)
   drawSprite(ctx, w, cssW, cssH, 820, 440, 224, L8_EARTH_SCALE, earthSprite, true)
@@ -35,7 +34,6 @@ function ensureSprites(img: HTMLImageElement): void {
   spriteSrc = img
   earthSprite = bakeSprite(img, 820, 440, 210)
   jupiterSprite = bakeSprite(img, L8_JUPITER_X, L8_JUPITER_Y, 54)
-  saturnSky = skyFrom(img, 1000 + mapPadX(3) + 110, 210 + mapPad(3))
 }
 
 function bakeSprite(img: HTMLImageElement, x: number, y: number, radius: number): Sprite | null {
@@ -83,8 +81,7 @@ function drawSprite(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH:
   ctx.drawImage(sprite.canvas, px - dst / 2, py - dst / 2, dst, dst)
 }
 
-function hideSaturn(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
-  ensureSprites(img)
+function hideSaturn(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number): void {
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
@@ -93,6 +90,6 @@ function hideSaturn(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: Wor
   if (px < -80 || py < -80 || px > cssW + 80 || py > cssH + 80) return
   ctx.beginPath()
   ctx.ellipse(px, py, 92 * s, 58 * s, 0, 0, Math.PI * 2)
-  ctx.fillStyle = saturnSky || '#F3E6F4'
+  ctx.fillStyle = '#FBEADD'
   ctx.fill()
 }
