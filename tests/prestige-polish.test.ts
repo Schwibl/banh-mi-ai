@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { applyOffline, offlineGain, OFFLINE_CAP_MS, OFFLINE_PERK_MS } from '../src/game/offline'
-import { pendingWeights, PERK_OFFLINE, PERK_RECIPES, rebootRun } from '../src/game/prestige'
+import { pendingWeights, PERK_OFFLINE, PERK_RECIPES, rebootRun, WEIGHT_STEP, WEIGHT_STEP_LATE } from '../src/game/prestige'
 import { quotaOf } from '../src/game/levels'
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { emptySave } from '../src/game/state'
 import { formatPlayTime } from '../src/game/math'
 import { enPrestige } from '../src/i18n/en-prestige'
 import { ruPrestige } from '../src/i18n/ru-prestige'
+import { pctLabel } from '../src/i18n/prestige-pct'
 import { META_BYTES_V8 } from '../src/game/save-meta'
 import { crc32 } from '../src/game/crc'
 import { fromBase64Url, toBase64Url } from '../src/game/codec-bytes'
@@ -148,12 +149,12 @@ describe('prestige polish', () => {
     expect(ruPrestige.offlineBodyCap.includes('{c}')).toBe(true)
     expect(ruPrestige.offlineHoursGen).toBe('{n} часов')
     expect(ruPrestige.offlineHourGen).toBe('{n} часа')
-    expect(enPrestige.weightsBonus.includes('7.4')).toBe(true)
-    expect(enPrestige.weightsBonus.includes('0.2')).toBe(true)
+    expect(enPrestige.weightsBonus.includes(pctLabel(WEIGHT_STEP, false))).toBe(true)
+    expect(enPrestige.weightsBonus.includes(pctLabel(WEIGHT_STEP_LATE, false))).toBe(true)
     expect(ruPrestige.rebootAsk).toBe('Начать забег заново? Веса останутся.')
     expect(ruPrestige.rebootGo).toBe('Да, заново')
-    expect(ruPrestige.weightsBonus.includes('7,4')).toBe(true)
-    expect(ruPrestige.weightsBonus.includes('0,2')).toBe(true)
+    expect(ruPrestige.weightsBonus.includes(pctLabel(WEIGHT_STEP, true))).toBe(true)
+    expect(ruPrestige.weightsBonus.includes(pctLabel(WEIGHT_STEP_LATE, true))).toBe(true)
     expect(ruPrestige.offlineMin).toBe('{n} минуту')
     expect(ruPrestige.offlineMinsFew).toBe('{n} минуты')
     expect(ruPrestige.offlineHoursFew).toBe('{n} часа')

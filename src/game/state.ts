@@ -1,3 +1,4 @@
+import { resetMilk } from './ach-milk'
 import { emptyMeta, type MetaState } from './meta'
 import { CLICK_CAP } from './math'
 import { UPGRADES } from './upgrades'
@@ -44,6 +45,7 @@ export type SaveState = {
   reduced: boolean
   name: string
   achievements: number
+  achHi: number
   hasRun: boolean
   run: RunState
   scores: ScoreRow[]
@@ -98,11 +100,13 @@ export function emptyRun(now: number): RunState {
 }
 
 export function emptySave(reduced: boolean): SaveState {
+  resetMilk()
   return {
     lang: 'en',
     reduced,
     name: '',
     achievements: 0,
+    achHi: 0,
     hasRun: false,
     run: emptyRun(0),
     scores: [],

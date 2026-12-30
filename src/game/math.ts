@@ -81,6 +81,10 @@ export function formatTime(ms: number): string {
   return mm + ':' + ss
 }
 
+export function formatPct(n: number, lang: string): string {
+  return new Intl.NumberFormat(lang === 'ru' ? 'ru' : 'en', { maximumFractionDigits: 3, minimumFractionDigits: 0 }).format(n)
+}
+
 export function formatPlayTime(ms: number): string {
   if (ms < 3600000) return formatTime(ms)
   const total = Math.max(0, Math.floor(ms / 1000))

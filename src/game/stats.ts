@@ -1,3 +1,4 @@
+import { prodBoost } from './ach-milk'
 import { rollingClicks } from './math'
 import { milestoneMult } from './milestones'
 import { hasPerk, PERK_AUTO, weightMult } from './prestige'
@@ -23,16 +24,16 @@ export function synergyPct(run: RunState): number {
 }
 
 export function clickPayoutBase(run: RunState): number {
-  return run.clickPower + run.autoBps * (synergyPct(run) / 100)
+  return (run.clickPower + run.autoBps * (synergyPct(run) / 100)) * prodBoost()
 }
 
 export function clickPayout(run: RunState): number {
   const extra = run.autoBps * (synergyPct(run) / 100) * prodMult(run)
-  return (run.clickPower * prodMult(run) + extra) * clickStormMult(run)
+  return (run.clickPower * prodMult(run) + extra) * clickStormMult(run) * prodBoost()
 }
 
 export function autoPayout(run: RunState): number {
-  return run.autoBps * prodMult(run)
+  return run.autoBps * prodMult(run) * prodBoost()
 }
 
 export function capBoostPay(run: RunState, boosted: number, base: number): number {
@@ -54,7 +55,7 @@ export function liveRate(run: RunState, now: number): number {
 }
 
 export function baseRate(run: RunState, now: number): number {
-  return run.autoBps + rollingClicks(run.clickTimes, now) * clickPayoutBase(run)
+  return (run.autoBps + rollingClicks(run.clickTimes, now) * (run.clickPower + run.autoBps * (synergyPct(run) / 100))) * prodBoost()
 }
 
 export function ownedTotal(run: RunState): number {
@@ -80,7 +81,7 @@ export function shownPower(run: RunState, index: number): number {
   let power = def.power * mul * unit * kindMul
   if (def.kind === 'auto' && yeast > 0) power *= 1 + (yeast / 100) * ownedTotal(run)
   if (def.kind === 'auto' && hasPerk(run.perks, PERK_AUTO)) power *= 1.12
-  return power * weightMult(run.weights)
+  return power * weightMult(run.weights) * prodBoost()
 }
 
 export function syncStats(run: RunState): void {

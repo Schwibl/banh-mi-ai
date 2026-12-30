@@ -1,6 +1,6 @@
-import { evaluateAchievements, type AchId } from './achievements'
+import { applyAchievements } from './ach-apply'
+import { type AchId } from './achievements'
 import { crossedMilestone } from './milestones'
-import { currentRate, latchDestruction } from './progression'
 import { grantRecipe, RECIPES, recipeCost, recipeOwned } from './recipes'
 import { syncStats } from './stats'
 import type { SaveState } from './state'
@@ -13,21 +13,7 @@ export type BuyReport = {
 }
 
 function achAfterBuy(save: SaveState, now: number, click: boolean, auto: boolean): AchId[] {
-  const run = save.run
-  const result = evaluateAchievements(save.achievements, {
-    clicks: run.clicks,
-    level: run.level,
-    clickPower: run.clickPower,
-    autoBps: run.autoBps,
-    rate: currentRate(run, now),
-    destruction: latchDestruction(run, now),
-    chaos: 0,
-    won: false,
-    boughtClick: click || run.upgrades.some((n, i) => n > 0 && UPGRADES[i].kind === 'click'),
-    boughtAuto: auto || run.upgrades.some((n, i) => n > 0 && UPGRADES[i].kind === 'auto')
-  })
-  save.achievements = result.bits
-  return result.unlocked
+  return applyAchievements(save, now, { boughtClick: click, boughtAuto: auto, chaos: 0, won: false })
 }
 
 export function buyUpgrade(save: SaveState, index: number, now: number, mode = save.run.buyMode): BuyReport | null {
