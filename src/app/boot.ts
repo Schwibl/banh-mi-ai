@@ -19,6 +19,7 @@ import { clearStickers, createStickers } from '../vfx/stickers'
 import { continueRun, persistWorld, showScreen, startNewRun, syncChrome } from './flow'
 import { createModel } from './model'
 import { bakeCenter, chaosBurst, clickAt, hoverAt, pointerCss, type PlayFx } from './play'
+import { bindJuice } from './play-juice'
 import { tapGolden } from './play-golden'
 import { changeBuyMode, purchase, purchaseRecipe } from './play-shop'
 import { installQa } from './qa'
@@ -59,6 +60,7 @@ export function boot(): void {
     popups: createPopups(layer, goldLayer)
   }
   bootWorld(model)
+  bindJuice(fx)
   if (model.save.migrated) model.save.migrated = false
   wire(model, fx)
   wirePrestige(model)

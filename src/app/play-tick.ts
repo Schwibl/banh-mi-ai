@@ -9,6 +9,7 @@ import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
 import { pickAutoTarget, replenish } from '../game/replenish'
+import { renderCombo } from '../ui/combo'
 import { renderHud } from '../ui/hud'
 import { refreshShop } from '../ui/shop'
 import { realizeActive, showToast } from '../ui/notify'
@@ -66,6 +67,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     paintDust(css, model.dustX, model.dustY, model.dustT)
     if (!model.save.reduced) drawParticles(css, fx.particles)
   }
+  renderCombo(model.save.lang, model.save.run, now, model.save.reduced)
   if (now - model.hudAt > 100) {
     model.hudAt = now
     renderHud(model.save.lang, model.save.run, now, Math.min(100, model.save.run.bakes * 1.2))

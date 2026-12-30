@@ -18,7 +18,9 @@
   .shop h2 { font-size: 19px; }
   .upgrade { grid-template-columns: 1fr; padding: 9px; gap: 5px; height: 100%; }
   .up-icon, .up-icon-img { display: block; width: 40px; height: 40px; }
-  .up-name { font-size: 14px; }
+  .up-name { font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+  .upgrade { min-height: 44px; }
+  .recipe { min-height: 44px; }
   .up-effect { font-size: 12px; }
   .up-buy { flex-wrap: wrap; font-size: 12px; }
 }
@@ -63,6 +65,16 @@
 @media (min-width: 600px) and (max-width: 999px) {
   .scene { aspect-ratio: 1200 / 720; }
   .cover-art { max-width: 460px; max-height: 380px; }
+}
+@media (max-width: 430px) {
+  .shop-toolbar {
+    position: sticky;
+    top: 8px;
+    z-index: 6;
+  }
+  .shop-group { overflow: visible; }
+  .up-name, .up-sub, .recipe-name { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+  .buy-toggle button { min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 379px) {
   .app { padding: 6px 6px 12px; }
