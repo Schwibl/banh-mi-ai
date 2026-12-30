@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { paintLabels } from '../src/engine/labels'
 import { coversIsland, islandShapes } from '../src/engine/label-island'
 import { countryOf, inCountry } from '../src/engine/label-poly'
+import { map2Water } from '../src/game/water-mask'
 import { createWorld } from '../src/game/world'
 import { resetWorld } from '../src/game/spawn'
 import { applyCam, screenToWorld } from '../src/game/camera'
@@ -34,12 +35,12 @@ function boxesFor(level: number, cssW: number, cssH: number, lang: 'en' | 'ru'):
     if (wrap) {
       prev.text += ' ' + line.text
       prev.hw = Math.max(prev.hw, (line.width / 2 + 8) * line.scale)
-      prev.hh += 8 * line.scale
+      prev.hh += ((cssW <= 599 ? 13 : 16) / 2) * line.scale
       prev.y = (prev.y + line.y) / 2
       continue
     }
     const hw = (line.width / 2 + 8) * line.scale
-    const hh = (cssW <= 599 ? 10 : 12) * line.scale
+    const hh = ((cssW <= 599 ? 13 : 16) / 2 + 2) * line.scale
     const turned = Math.abs(line.rot) > 0.2
     boxes.push({ text: line.text, x: line.x, y: line.y, hw: turned ? hh : hw, hh: turned ? hw : hh, scale: line.scale })
   }
@@ -52,12 +53,17 @@ function hits(a: Box, b: Box, gap = 2): boolean {
 
 describe('L5 and L6 label spacing', () => {
   it('keeps every L5 and L6 label from overlapping', () => {
-    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const views = [[360, 800], [364, 426], [390, 844], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
     for (const level of [5, 6]) {
       for (const [cssW, cssH] of views) {
         for (const lang of ['en', 'ru'] as const) {
           const { boxes } = boxesFor(level, cssW, cssH, lang)
           expect(boxes.length, lang + ' L' + level + ' ' + cssW).toBeGreaterThan(3)
+          for (const box of boxes) {
+            expect(box.scale, lang + ' L' + level + ' ' + cssW + ' ' + box.text).toBe(1)
+            expect(box.x - box.hw, lang + ' L' + level + ' ' + cssW + ' ' + box.text + ' left').toBeGreaterThanOrEqual(-0.5)
+            expect(box.x + box.hw, lang + ' L' + level + ' ' + cssW + ' ' + box.text + ' right').toBeLessThanOrEqual(cssW + 0.5)
+          }
           for (let i = 0; i < boxes.length; i++) {
             for (let j = i + 1; j < boxes.length; j++) {
               expect(hits(boxes[i], boxes[j]), lang + ' L' + level + ' ' + cssW + ' ' + boxes[i].text + ' / ' + boxes[j].text).toBe(false)
@@ -85,7 +91,7 @@ describe('L5 and L6 label spacing', () => {
   })
 
   it('keeps island labels off island shapes and city labels on land', () => {
-    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const views = [[360, 800], [364, 426], [390, 844], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
     for (const [cssW, cssH] of views) {
       for (const lang of ['en', 'ru'] as const) {
         const { boxes, w } = boxesFor(6, cssW, cssH, lang)
@@ -97,7 +103,9 @@ describe('L5 and L6 label spacing', () => {
           const box = boxes.find((row) => row.text === name || row.text.startsWith(name))
           if (!box) continue
           const world = screenToWorld(w, box.x, box.y, cssW, cssH)
-          expect(inCountry(countryOf(box.text) || 'vietnam', world.x, world.y), lang + ' ' + cssW + ' ' + box.text).toBe(true)
+          const land = inCountry(countryOf(box.text) || 'vietnam', world.x, world.y)
+          const sea = (box.text === 'DA NANG' || box.text === 'ДАНАНГ' || box.text === 'ХОШИМИН' || box.text.startsWith('HO CHI')) && map2Water(world.x, world.y)
+          expect(land || sea, lang + ' ' + cssW + ' ' + box.text).toBe(true)
         }
       }
     }

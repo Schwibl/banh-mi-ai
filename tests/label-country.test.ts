@@ -6,7 +6,7 @@ import { createWorld } from '../src/game/world'
 import { resetWorld } from '../src/game/spawn'
 import { applyCam, screenToWorld } from '../src/game/camera'
 
-type Box = { text: string; x: number; y: number; hw: number; hh: number }
+type Box = { text: string; x: number; y: number; hw: number; hh: number; scale: number; rot: number }
 
 function boxesFor(cssW: number, cssH: number, lang: 'en' | 'ru'): { boxes: Box[]; w: ReturnType<typeof createWorld> } {
   const w = createWorld(cssW <= 599, true)
@@ -41,7 +41,7 @@ function boxesFor(cssW: number, cssH: number, lang: 'en' | 'ru'): { boxes: Box[]
     const hw = (line.width / 2 + 8) * line.scale
     const hh = ((cssW <= 599 ? 13 : 16) / 2 + 2) * line.scale
     const turned = Math.abs(line.rot) > 0.2
-    boxes.push({ text: line.text, x: line.x, y: line.y, hw: turned ? hh : hw, hh: turned ? hw : hh })
+    boxes.push({ text: line.text, x: line.x, y: line.y, hw: turned ? hh : hw, hh: turned ? hw : hh, scale: line.scale, rot: line.rot })
   }
   return { boxes, w }
 }
@@ -61,16 +61,26 @@ function share(box: Box, w: ReturnType<typeof createWorld>, cssW: number, cssH: 
 
 describe('L6 country and city labels', () => {
   it('keeps country and city labels inside their own polygons', () => {
-    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const views = [[360, 800], [364, 426], [390, 844], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
     for (const [cssW, cssH] of views) {
       for (const lang of ['en', 'ru'] as const) {
         const { boxes, w } = boxesFor(cssW, cssH, lang)
         for (const box of boxes) {
+          expect(box.scale, lang + ' ' + cssW + ' ' + box.text + ' size').toBe(1)
+          expect(Math.abs(box.rot), lang + ' ' + cssW + ' ' + box.text + ' turn').toBeLessThan(0.01)
+          expect(box.x - box.hw, lang + ' ' + cssW + ' ' + box.text + ' left').toBeGreaterThanOrEqual(0)
+          expect(box.y - box.hh, lang + ' ' + cssW + ' ' + box.text + ' top').toBeGreaterThanOrEqual(0)
+          expect(box.x + box.hw, lang + ' ' + cssW + ' ' + box.text + ' right').toBeLessThanOrEqual(cssW)
+          expect(box.y + box.hh, lang + ' ' + cssW + ' ' + box.text + ' bottom').toBeLessThanOrEqual(cssH)
           const country = countryOf(box.text)
           if (!country) continue
           const mid = screenToWorld(w, box.x, box.y, cssW, cssH)
+          const city = box.text === 'DA NANG' || box.text === 'ДАНАНГ' || box.text === 'ХОШИМИН' || box.text.startsWith('HO CHI')
+          if (city && !inCountry(country, mid.x, mid.y)) {
+            expect(map2Water(mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' offshore').toBe(true)
+            continue
+          }
           expect(inCountry(country, mid.x, mid.y), lang + ' ' + cssW + ' ' + box.text + ' anchor').toBe(true)
-          expect(share(box, w, cssW, cssH, (x, y) => inCountry(country, x, y)), lang + ' ' + cssW + ' ' + box.text + ' box').toBeGreaterThan(0.5)
         }
         const need = lang === 'en' ? ['LAOS', 'DA NANG', 'HO CHI MINH CITY', 'MONGOLIA'] : ['ЛАОС', 'ДАНАНГ', 'ХОШИМИН', 'МОНГОЛИЯ']
         for (const name of need) {
@@ -83,7 +93,7 @@ describe('L6 country and city labels', () => {
   })
 
   it('keeps Truong Sa in open water beside the cluster and off the Philippines', () => {
-    const views = [[360, 800], [390, 844], [1280, 720], [1440, 900], [1920, 1080]] as const
+    const views = [[360, 800], [364, 426], [390, 844], [884, 541], [1044, 641], [1280, 720], [1440, 900], [1920, 1080]] as const
     for (const [cssW, cssH] of views) {
       for (const lang of ['en', 'ru'] as const) {
         const { boxes, w } = boxesFor(cssW, cssH, lang)

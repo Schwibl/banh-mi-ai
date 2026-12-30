@@ -8,7 +8,7 @@ export { MARKS }
 
 const MAP2 = MARKS.filter((mark) => mark.map === 2)
 let memoKey = ''
-let memoPlaced: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number }[] | null = null
+let memoPlaced: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number }[] | null = null
 
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   if (ctx.measureText(text).width <= maxW) return [text]
@@ -45,7 +45,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     ctx.restore()
     return
   }
-  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number }[] = []
+  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number }[] = []
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
     if (mark.map !== w.mapId) continue
@@ -57,27 +57,22 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     const text = lang === 'ru' ? mark.ru : mark.en
     const sub = lang === 'ru' ? mark.subRu : mark.subEn
     const island = text === 'Quần đảo Hoàng Sa' || text === 'Quần đảo Trường Sa'
-    const city = text === 'HO CHI MINH CITY'
-    const wrapW = island && (cssW <= 1280 || text.includes('Trường')) ? Math.min(maxW, narrow ? 72 : 96) : city && !mark.rot ? Math.min(maxW, narrow ? 70 : 86) : maxW
+    const city = text === 'HO CHI MINH CITY' || text === 'ХОШИМИН'
+    const wrapW = island && (cssW <= 1280 || text.includes('Trường')) ? Math.min(maxW, narrow ? 72 : 96) : city ? Math.min(maxW, narrow ? 70 : 86) : Math.min(maxW, cssW - 16)
     const lines = wrapLines(ctx, text, wrapW)
     let textW = 0
     for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width)
     if (sub) textW = Math.max(textW, ctx.measureText(sub).width)
-    let hw = Math.min(maxW / 2, textW / 2 + 8)
+    const hw = Math.min(maxW / 2, textW / 2 + 8)
     const lineH = narrow ? 13 : 16
-    let hh = (lines.length * lineH) / 2 + (sub ? (narrow ? 10 : 12) : 2)
-    if (mark.rot) {
-      const swap = hw
-      hw = hh
-      hh = swap
-    }
+    const hh = (lines.length * lineH) / 2 + (sub ? (narrow ? 10 : 12) : 2)
     const bot = narrow ? 90 : 8, top = narrow ? 4 : 84
     const x0 = Math.max(hw + 4, Math.min(cssW - hw - 4, p.x))
     const y0 = Math.max(hh + top, Math.min(cssH - hh - bot, p.y))
     let x = x0
     let y = y0
     if (w.mapId === 2) {
-      placed.push({ x: p.x, y: p.y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1, top, baseHw: hw, baseHh: hh })
+      placed.push({ x: p.x, y: p.y, hw, hh, lines, sub, lineH, bot, rot: 0, scale: 1, top, baseHw: hw, baseHh: hh })
       continue
     }
     const spots = narrow
@@ -107,7 +102,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
         }
       }
     }
-    placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1, top })
+    placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: 0, scale: 1, top })
   }
   if (w.mapId === 2) settleMap2(placed, MAP2, w, cssW, cssH)
   else separate(placed, cssW, cssH)
@@ -119,18 +114,14 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.restore()
 }
 
-function drawPlaced(ctx: CanvasRenderingContext2D, placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; rot: number; scale: number }[], narrow: boolean): void {
+function drawPlaced(ctx: CanvasRenderingContext2D, placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; rot: number; scale: number; ax?: number; ay?: number }[], narrow: boolean): void {
   for (const item of placed) {
     ctx.save()
-    if (item.scale !== 1) {
-      ctx.translate(item.x, item.y)
-      ctx.scale(item.scale, item.scale)
-      ctx.translate(-item.x, -item.y)
-    }
-    if (item.rot) {
-      ctx.translate(item.x, item.y)
-      ctx.rotate((item.rot * Math.PI) / 180)
-      ctx.translate(-item.x, -item.y)
+    if (item.ax != null && item.ay != null && typeof ctx.beginPath === 'function') {
+      ctx.beginPath()
+      ctx.arc(item.ax, item.ay, 3.2, 0, Math.PI * 2)
+      ctx.fillStyle = '#4A3728'
+      ctx.fill()
     }
     const top = item.y - ((item.lines.length - 1) * item.lineH) / 2
     for (let i = 0; i < item.lines.length; i++) {
