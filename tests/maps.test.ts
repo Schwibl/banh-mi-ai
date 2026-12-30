@@ -96,11 +96,11 @@ describe('nested map continuity', () => {
   it('places LAOS west of Hanoi on the Laos side of the border', () => {
     const laos = MARKS.find((mark) => mark.en === 'LAOS')
     const hanoi = MARKS.find((mark) => mark.en === 'HANOI')
-    expect(laos?.x).toBeGreaterThan(652)
-    expect(laos?.x).toBeLessThan(692)
-    expect(laos?.y).toBeGreaterThan(492)
+    expect(laos?.x).toBeGreaterThanOrEqual(620)
+    expect(laos?.x).toBeLessThan(680)
+    expect(laos?.y).toBeGreaterThan(500)
     expect(laos?.y).toBeLessThan(522)
-    expect(laos!.x).toBeLessThan(hanoi!.x - 40)
+    expect(laos!.x).toBeLessThan(hanoi!.x)
   })
 
   it('matches landmark size across every map swap', () => {

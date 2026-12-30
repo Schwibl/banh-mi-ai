@@ -20,6 +20,7 @@ export type World = {
   viewW: number
   viewH: number
   fit: number
+  l4Look: number
   id: Uint16Array
   kind: Uint8Array
   hp: Uint8Array
@@ -66,6 +67,7 @@ export function createWorld(mobile: boolean, reduced: boolean): World {
     viewW: 0,
     viewH: 0,
     fit: 0,
+    l4Look: 0,
     id: new Uint16Array(MAX_ENT),
     kind: new Uint8Array(MAX_ENT),
     hp: new Uint8Array(MAX_ENT),

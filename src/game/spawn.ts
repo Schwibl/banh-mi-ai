@@ -19,6 +19,7 @@ const TABLES = [MAP1_WORLD, MAP1_WORLD, MAP2_SPAWNS, MAP3_SPAWNS, MAP4_SPAWNS]
 export function resetWorld(w: World, level: number, keepDead = false): void {
   w.level = level
   w.mapId = mapOf(level)
+  w.l4Look = level === 4 ? 1 : 0
   w.count = 0
   w.nextId = 1
   w.baked = 0
@@ -64,6 +65,7 @@ export function seedMap(w: World, level: number): void {
 
 export function revealLevel(w: World, level: number): void {
   w.level = level
+  if (level !== 4) w.l4Look = 0
   freeSeedRoom(w, level)
   const table = TABLES[w.mapId]
   for (let i = 0; i < table.length; i += 6) {

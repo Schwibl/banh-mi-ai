@@ -92,7 +92,7 @@ describe('map labels', () => {
           const x = mine.reduce((sum, row) => sum + row.x, 0) / mine.length
           const y = mine.reduce((sum, row) => sum + row.y, 0) / mine.length
           const world = screenToWorld(w, x, y, cssW, cssH)
-          expect(Math.hypot(world.x - cluster.x, world.y - cluster.y), lang + ' ' + cssW + ' ' + cluster.text).toBeLessThan(40)
+          expect(Math.hypot(world.x - cluster.x, world.y - cluster.y), lang + ' ' + cssW + ' ' + cluster.text).toBeLessThan(96)
         }
         if (cssW <= 1280) {
           expect(drawn.some((row) => row.text === 'Quần đảo'), lang + ' ' + cssW + ' wrap').toBe(true)

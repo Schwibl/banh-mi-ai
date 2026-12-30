@@ -4,7 +4,7 @@ import { beginFrame, fitCanvas } from '../engine/canvas'
 import { clearParticles, drawParticles, stepParticles } from '../engine/particles'
 import { paintCover, paintDust, paintWorld } from '../engine/paint'
 import { paintSwap } from '../engine/paint-swap'
-import { applyCam, stepCam, swapReady, syncCam, worldToScreen } from '../game/camera'
+import { applyCam, camProgress, easeCam, stepCam, swapReady, syncCam, worldToScreen } from '../game/camera'
 import { damageAt } from '../game/combat'
 import { resetWorld, revealLevel } from '../game/spawn'
 import { stepWorld } from '../game/step'
@@ -52,6 +52,7 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     applyCam(model.world, model.save.run.level, 0, fx.view.cssW, fx.view.cssH)
   }
   if (!model.cam.active) applyCam(model.world, model.save.run.level, Math.min(0.03, model.save.run.levelBakes / 200), fx.view.cssW, fx.view.cssH)
+  syncLook(model)
   stepWorld(model.world, dt / 1000, model.cues)
   stepMapMech(model.mech, model.world, model.save.run.autoBps, model.save.run.levelEarned, dt / 1000)
   maybeAuto(model, now)
@@ -99,6 +100,19 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
     model.saveAt = now
     persistWorld(model)
   }
+}
+
+function syncLook(model: AppModel): void {
+  const w = model.world
+  if (w.level !== 4) {
+    w.l4Look = 0
+    return
+  }
+  if (model.cam.active && model.cam.fromLevel === 3 && model.cam.toLevel === 4) {
+    w.l4Look = easeCam(camProgress(model.cam))
+    return
+  }
+  w.l4Look = 1
 }
 
 function maybeAuto(model: AppModel, now: number): void {
