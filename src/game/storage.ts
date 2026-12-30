@@ -33,15 +33,17 @@ export function loadSave(reduced: boolean, now: number): LoadedSave {
     if (!raw) {
       releaseSave()
       noteSaveCopy(false)
-      loadAchExtra(0)
-      return { save: emptySave(reduced), found: false, held: false }
+      const save = emptySave(reduced)
+      takeBits(save)
+      return { save, found: false, held: false }
     }
     const save = decodeSaveV8(raw, reduced, now)
     if (!save) {
       noteSaveCopy(backupSave(raw))
       holdSave()
-      loadAchExtra(0)
-      return { save: emptySave(reduced), found: false, held: true }
+      const fresh = emptySave(reduced)
+      takeBits(fresh)
+      return { save: fresh, found: false, held: true }
     }
     releaseSave()
     noteSaveCopy(false)
@@ -49,7 +51,9 @@ export function loadSave(reduced: boolean, now: number): LoadedSave {
     takeBits(save)
     return { save, found: true, held: false }
   } catch {
-    return { save: emptySave(reduced), found: false, held: saveIsHeld() }
+    const save = emptySave(reduced)
+    takeBits(save)
+    return { save, found: false, held: saveIsHeld() }
   }
 }
 

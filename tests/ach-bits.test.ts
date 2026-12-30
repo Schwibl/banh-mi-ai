@@ -4,7 +4,7 @@ import { decodeAchExtra, encodeAchExtra, loadAchExtra, persistAchExtra, resetAch
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { emptySave } from '../src/game/state'
 import { grantAch, legacyMask } from '../src/game/achievements'
-import { persistSave } from '../src/game/storage'
+import { loadSave, persistSave } from '../src/game/storage'
 import { SAVE_KEY } from '../src/game/save-codec'
 
 function mockStore(): Map<string, string> {
@@ -76,5 +76,23 @@ describe('achievement bitset persistence', () => {
     expect(hasAch({ lo: loaded!.achievements, hi: 0 }, 'recipe1')).toBe(false)
     expect(save.achievements).toBe(bits.lo)
     expect(save.achHi).toBe(bits.hi)
+  })
+
+  it('restores extra bits when the version 8 save is missing', () => {
+    mockStore()
+    resetAchExtra()
+    let bits = emptyBits()
+    bits = grantAchBits(bits, 'sea50')
+    bits = grantAchBits(bits, 'zero100')
+    setAchBits(bits)
+    persistAchExtra()
+    const loaded = loadSave(true, 4)
+    expect(loaded.found).toBe(false)
+    expect(hasAch({ lo: loaded.save.achievements, hi: loaded.save.achHi }, 'sea50')).toBe(true)
+    expect(hasAch({ lo: loaded.save.achievements, hi: loaded.save.achHi }, 'zero100')).toBe(true)
+    persistSave(loaded.save)
+    const again = loadAchExtra(0)
+    expect(hasAch(again.bits, 'sea50')).toBe(true)
+    expect(hasAch(again.bits, 'zero100')).toBe(true)
   })
 })
