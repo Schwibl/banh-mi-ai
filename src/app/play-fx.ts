@@ -5,6 +5,7 @@ import { isMobile } from '../engine/motion'
 import { spawnPopup, type PopupPool } from '../vfx/popups'
 import { spawnStickers, type StickerPool } from '../vfx/stickers'
 import type { ViewMap } from '../engine/canvas'
+import { playBoop } from '../audio/sfx'
 
 export type PlayFx = {
   canvas: HTMLCanvasElement
@@ -31,6 +32,7 @@ export function fireBurst(
 ): void {
   const mobile = isMobile()
   const words = pops(lang)
+  if (baked) playBoop()
   if (!reduced) burstParticles(fx.particles, x, y, crit ? (mobile ? 18 : 28) : chaos ? (mobile ? 16 : 28) : baked ? (mobile ? 10 : 16) : 5, mobile)
   if ((baked && clicks % 2 === 0) || chaos) spawnStickers(fx.stickers, level, x, y, fx.view.cssW, fx.view.cssH, chaos, reduced)
   if (chaos) {

@@ -11,6 +11,7 @@ import { isMobile } from '../engine/motion'
 import { spawnPopup } from '../vfx/popups'
 import { spawnStickers } from '../vfx/stickers'
 import type { PlayFx } from './play-fx'
+import { playSparkle } from '../audio/sfx'
 import type { AppModel } from './model'
 
 const KEYS = ['frenzy', 'lucky', 'storm'] as const
@@ -27,6 +28,7 @@ export function tapGolden(model: AppModel, fx: PlayFx): void {
   const y = btn ? btn.offsetTop : fx.view.cssH * 0.4
   const hit = applyGolden(model.save, performance.now())
   if (!hit) return
+  playSparkle()
   const key = KEYS[hit.effect]
   spawnPopup(fx.popups, t(model.save.lang, key), x, y - 24, fx.view.cssW, fx.view.cssH, 0, 0, true, true)
   if (!model.save.reduced) burstParticles(fx.particles, x, y, isMobile() ? 18 : 28, isMobile())

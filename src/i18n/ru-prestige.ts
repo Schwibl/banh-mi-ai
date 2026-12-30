@@ -1,6 +1,6 @@
 import { WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE } from '../game/prestige'
 import { RECIPE_KEEP } from '../game/recipes'
-import { pctLabel } from './prestige-pct'
+import { pctLabel, pctNoun } from './prestige-pct'
 
 export const ruPrestige = {
   reboot: 'Перезапуск модели',
@@ -10,7 +10,7 @@ export const ruPrestige = {
   weights: 'Нейронные веса',
   weightsShop: 'Лавка весов',
   weightsHave: 'Свободные веса: {n}',
-  weightsBonus: 'Каждый из первых ' + WEIGHT_KNEE + ' весов даёт плюс ' + pctLabel(WEIGHT_STEP, true) + ' процента к выходу. Дальше каждый вес даёт плюс ' + pctLabel(WEIGHT_STEP_LATE, true) + ' процента.',
+  weightsBonus: 'Каждый из первых ' + WEIGHT_KNEE + ' весов даёт плюс ' + pctLabel(WEIGHT_STEP, true) + ' ' + pctNoun(WEIGHT_STEP, true) + ' к выходу. Дальше каждый вес даёт плюс ' + pctLabel(WEIGHT_STEP_LATE, true) + ' ' + pctNoun(WEIGHT_STEP_LATE, true) + '.',
   weightsGain: 'Веса: +{n}',
   perkBuy: 'Купить за {n}',
   perkOwned: 'Куплено',

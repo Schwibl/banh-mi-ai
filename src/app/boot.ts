@@ -9,7 +9,8 @@ import { buildIntro } from '../ui/intro'
 import { buildDialog, openAchievements, openScores, restoreDialogFocus } from '../ui/dialog'
 import { buildPlay } from '../ui/play'
 import { buildWin } from '../ui/win'
-import { clearNotes, refreshNotes } from '../ui/notify'
+import { clearNotes, refreshNotes, showLog } from '../ui/notify'
+import { refreshFinale } from '../ui/finale'
 import { renderShop } from '../ui/shop'
 import { recipeTap } from '../ui/shop-head'
 import { renderHud } from '../ui/hud'
@@ -26,6 +27,7 @@ import { installQa } from './qa'
 import { bootWorld, resetFx, tickPlay } from './play-tick'
 import { wirePrestige } from './wire-prestige'
 import { wireSaveNote } from '../ui/save-note'
+import { wireSound } from './wire-sound'
 
 export function boot(): void {
   const root = document.getElementById('app')
@@ -64,6 +66,8 @@ export function boot(): void {
   if (model.save.migrated) model.save.migrated = false
   wire(model, fx)
   wirePrestige(model)
+  wireSaveNote(model)
+  wireSound(model)
   installQa(model, fx)
   showScreen(model, 'title')
   const loop = (now: number) => {
@@ -81,8 +85,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
     continueRun(model)
     renderShop(model.save.lang, model.save.run)
   })
-  wireSaveNote(model)
-  document.getElementById('achievementsBtn')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements))
+  document.getElementById('achievementsBtn')?.addEventListener('click', () => openAchievements(model.save.lang, { lo: model.save.achievements, hi: model.save.achHi }))
   document.getElementById('highscoresBtn')?.addEventListener('click', () => openScores(model.save.lang, model.save.scores, model.save.name))
   document.getElementById('startForm')?.addEventListener('submit', (e) => {
     e.preventDefault()
@@ -94,6 +97,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   document.getElementById('introStartBtn')?.addEventListener('click', () => {
     showScreen(model, 'play')
     renderShop(model.save.lang, model.save.run)
+    showLog(model.save.lang, model.save.run.level)
   })
   document.getElementById('nameInput')?.addEventListener('input', (e) => {
     const input = e.target as HTMLInputElement
@@ -101,7 +105,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
   })
   document.getElementById('again')?.addEventListener('click', () => showScreen(model, 'name'))
   document.getElementById('winMenu')?.addEventListener('click', () => showScreen(model, 'menu'))
-  document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, model.save.achievements, 'winAch'))
+  document.getElementById('winAch')?.addEventListener('click', () => openAchievements(model.save.lang, { lo: model.save.achievements, hi: model.save.achHi }, 'winAch'))
   document.getElementById('menuBtn')?.addEventListener('click', () => {
     persistWorld(model)
     showScreen(model, 'menu')
@@ -114,6 +118,7 @@ function wire(model: ReturnType<typeof createModel>, fx: PlayFx): void {
       persistSave(model.save)
       syncChrome(model)
       refreshNotes(model.save.lang)
+      refreshFinale(model.save.lang)
       if (model.screen === 'play') {
         renderShop(model.save.lang, model.save.run)
         renderHud(model.save.lang, model.save.run, performance.now(), Math.min(100, model.save.run.bakes * 1.2))

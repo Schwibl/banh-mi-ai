@@ -13,6 +13,9 @@ import { mapRasterBytes } from '../engine/map-cache'
 import { worldToScreen } from '../game/camera'
 import { syncMapMech } from '../game/map-mech-seed'
 import type { PlayFx } from './play-fx'
+import { completeWin } from './flow'
+import { grantAchBits } from '../game/achievements'
+import { writeBits, saveBits } from '../game/ach-apply'
 import type { AppModel } from './model'
 
 export function installQa(model: AppModel, fx: PlayFx): void {
@@ -33,6 +36,8 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       fillStats: () => void
       seedOffline: (awayMs?: number) => void
       forceCrit: () => void
+      finale: () => void
+      grantAch: (id: string) => void
       mech: () => { kind: number; x: number; y: number; dyson: number }[]
     }
   }
@@ -100,6 +105,11 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       syncStats(model.save.run)
       model.save.meta.lastSeen = Date.now() - awayMs
       try { localStorage.setItem(SAVE_KEY, encodeSaveV8(model.save)) } catch { }
+    },
+    finale: () => completeWin(model),
+    grantAch: (id: string) => {
+      writeBits(model.save, grantAchBits(saveBits(model.save), id as never))
+      persistSave(model.save)
     }
   }
 }

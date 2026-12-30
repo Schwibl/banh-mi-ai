@@ -5,6 +5,7 @@ import { canAdvance, isOneWay, lockLevel, tryAdvance } from '../src/game/progres
 import { combinedRate, recordClick, rollingClicks } from '../src/game/math'
 import { LEVEL_COUNT, quotaOf, targetOf } from '../src/game/levels'
 import { UPGRADES, upgradeCost } from '../src/game/upgrades'
+import { BASE_PROD_SCALE } from '../src/game/ach-milk'
 
 describe('progression math', () => {
   it('combines auto rate and rolling clicks', () => {
@@ -38,7 +39,7 @@ describe('one way level locking', () => {
     const run = emptyRun(0)
     expect(canAdvance(run, 0)).toBe(false)
     expect(tryAdvance(run, 0)).toBe('stay')
-    run.autoBps = targetOf(1)
+    run.autoBps = targetOf(1) / BASE_PROD_SCALE
     expect(tryAdvance(run, 0)).toBe('stay')
     run.levelEarned = quotaOf(1)
     expect(tryAdvance(run, 0)).toBe('next')
@@ -60,7 +61,7 @@ describe('one way level locking', () => {
     save.hasRun = true
     save.run.level = 10
     save.run.levelEarned = quotaOf(10)
-    save.run.autoBps = targetOf(10)
+    save.run.autoBps = targetOf(10) / BASE_PROD_SCALE
     const result = applyTick(save, 0, 16, 0)
     expect(result.advanced).toBe('win')
   })
@@ -70,8 +71,8 @@ describe('one way level locking', () => {
     save.hasRun = true
     applyClick(save, 100, 0, 1, true, () => 1)
     expect(save.run.clicks).toBe(1)
-    expect(save.run.total).toBe(1)
+    expect(save.run.total).toBeCloseTo(BASE_PROD_SCALE)
     expect(save.run.bakes).toBe(1)
-    expect(save.run.levelEarned).toBe(1)
+    expect(save.run.levelEarned).toBeCloseTo(BASE_PROD_SCALE)
   })
 })

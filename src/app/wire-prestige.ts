@@ -6,8 +6,10 @@ import { queueOffline } from '../ui/dialog'
 import { openOffline } from '../ui/offline'
 import { jokeLine, openRebootAsk, openWeights, syncPrestigeButtons } from '../ui/prestige'
 import { openStats } from '../ui/stats'
-import { clearNotes, showMono } from '../ui/notify'
+import { clearNotes, showMono, showToast } from '../ui/notify'
 import { persistWorld, startReboot } from './flow'
+import { noteReturn } from '../game/ach-store'
+import { applyAchievements } from '../game/ach-apply'
 import type { AppModel } from './model'
 
 export function wirePrestige(model: AppModel): void {
@@ -63,6 +65,8 @@ export function wirePrestige(model: AppModel): void {
       return
     }
     showAway(gain, away)
+    noteReturn()
+    for (const id of applyAchievements(model.save, now)) showToast(model.save.lang, id)
     persistSave(model.save)
     if (model.screen === 'play') renderShop(model.save.lang, model.save.run)
   }

@@ -6,6 +6,7 @@ import { RECIPES } from '../src/game/recipes'
 import { crossedMilestone, milestoneMult, nextMilestone } from '../src/game/milestones'
 import { recipeOwned } from '../src/game/recipes'
 import { emptySave } from '../src/game/state'
+import { BASE_PROD_SCALE } from '../src/game/ach-milk'
 import { clickPayout, syncStats, synergyPct } from '../src/game/stats'
 import { bulkCost, COST_GROWTH, maxAffordable, UPGRADES, upgradeCost } from '../src/game/upgrades'
 
@@ -74,7 +75,7 @@ describe('recipe upgrades', () => {
     syncStats(save.run)
     save.run.autoBps = 100
     expect(synergyPct(save.run)).toBe(1)
-    expect(clickPayout(save.run)).toBeCloseTo(save.run.clickPower + 1)
+    expect(clickPayout(save.run)).toBeCloseTo((save.run.clickPower + 1) * BASE_PROD_SCALE)
     const before = save.run.total
     applyClick(save, 10, 0, 1, true, () => 1)
     expect(save.run.total).toBeGreaterThan(before + save.run.clickPower)
@@ -129,6 +130,6 @@ describe('tick production', () => {
     save.hasRun = true
     save.run.autoBps = 10
     applyTick(save, 1000, 1000, 0)
-    expect(save.run.total).toBeCloseTo(10)
+    expect(save.run.total).toBeCloseTo(10 * BASE_PROD_SCALE)
   })
 })

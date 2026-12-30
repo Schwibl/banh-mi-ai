@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { applyOffline, offlineGain } from '../src/game/offline'
-import { applyRunPrestige, canReboot, pendingWeights, PERK_HEADSTART, PERK_RECIPES, rebootRun, snapshotPrestige, weightMult } from '../src/game/prestige'
+import { applyRunPrestige, canReboot, pendingWeights, PERK_HEADSTART, PERK_RECIPES, rebootRun, snapshotPrestige, WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE, weightMult } from '../src/game/prestige'
 import { quotaOf } from '../src/game/levels'
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { encodeSave } from '../src/game/save-codec'
@@ -68,10 +68,10 @@ describe('prestige audit fixes', () => {
   })
 
   it('tapers the weight bonus after 10 weights', () => {
-    expect(weightMult(10)).toBeCloseTo(1.74)
-    expect(weightMult(15)).toBeCloseTo(1.74 + 0.002 * 5)
-    expect(weightMult(25)).toBeCloseTo(1.74 + 0.002 * 15)
-    expect(weightMult(25)).toBeLessThan(1 + 0.074 * 25)
+    expect(weightMult(WEIGHT_KNEE)).toBeCloseTo(1 + WEIGHT_STEP * WEIGHT_KNEE)
+    expect(weightMult(15)).toBeCloseTo(1 + WEIGHT_STEP * WEIGHT_KNEE + WEIGHT_STEP_LATE * 5)
+    expect(weightMult(25)).toBeCloseTo(1 + WEIGHT_STEP * WEIGHT_KNEE + WEIGHT_STEP_LATE * 15)
+    expect(weightMult(25)).toBeLessThan(1 + WEIGHT_STEP * 25)
   })
 
   it('starts the headstart perk with level 1 cash', () => {

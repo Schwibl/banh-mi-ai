@@ -9,7 +9,7 @@ import { resetWorld, revealLevel } from '../game/spawn'
 import { replenish } from '../game/replenish'
 import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
-import { showMono, showRealize, showToast } from '../ui/notify'
+import { showLog, showMono, showRealize, showToast } from '../ui/notify'
 import { clickPayout } from '../game/stats'
 import { clickMapMech, grantMapBonus, hitMapMech, mechBonus } from '../game/map-mech'
 import { syncMapMech } from '../game/map-mech-seed'
@@ -17,11 +17,16 @@ import { formatInt } from '../game/math'
 import { spawnPopup } from '../vfx/popups'
 import { fireBurst, type PlayFx } from './play-fx'
 import { pulseJuice } from './play-juice'
+import { playCrunch, playWhoosh } from '../audio/sfx'
+import { isSea } from '../game/sea'
+import { noteFast, noteSea } from '../game/ach-store'
+import { applyAchievements } from '../game/ach-apply'
 import type { AppModel } from './model'
 
 export type { PlayFx }
 
 export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
+  if (model.ending) return
   syncMapMech(model.mech, model.world.level, model.save.run.autoBps)
   const payHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true, 1)
   if (payHit >= 0) {
@@ -42,6 +47,12 @@ export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void
   model.dustT = 0
   model.dustX = x
   model.dustY = y
+  const wpos = screenToWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
+  if (isSea(model.world.mapId, wpos.x, wpos.y)) {
+    noteSea()
+    const unlocked = applyAchievements(model.save, performance.now())
+    afterAction(model, 'stay', unlocked)
+  }
 }
 
 function clickWorld(model: AppModel, fx: PlayFx, x: number, y: number, idx: number): void {
@@ -49,6 +60,7 @@ function clickWorld(model: AppModel, fx: PlayFx, x: number, y: number, idx: numb
   const pay = clickPayout(model.save.run)
   const resultHit = damageAt(model.world, idx, pay)
   if (!resultHit.hit) return
+  playCrunch()
   const result = applyClick(model.save, performance.now(), model.chaosCount, resultHit.points, resultHit.baked)
   fireBurst(model.save.lang, model.save.reduced, model.save.run.clicks, pay * result.payMul, model.save.run.level, fx, x, y, false, resultHit.baked, resultHit.enemy, kind, result.crit)
   if (result.crit) window.dispatchEvent(new CustomEvent('bm-juice', { detail: 'crit' }))
@@ -64,6 +76,7 @@ export function bakeCenter(model: AppModel, fx: PlayFx): void {
   const pay = clickPayout(model.save.run)
   const hit = damageAt(model.world, idx, pay)
   if (!hit.hit) return
+  playCrunch()
   if (model.world.state[idx] > 1) model.world.hover = -1
   const p = worldToScreen(model.world, hit.x, hit.y, fx.view.cssW, fx.view.cssH)
   const result = applyClick(model.save, performance.now(), model.chaosCount, hit.points, hit.baked)
@@ -89,6 +102,7 @@ export function afterAction(model: AppModel, advanced: 'stay' | 'next' | 'win', 
   for (const id of unlocked) showToast(model.save.lang, id)
   if (advanced === 'next' || advanced === 'win') {
     noteLevel(model.save, model.levelPlayMs)
+    noteFast(model.levelPlayMs)
     model.levelPlayMs = 0
     model.save.meta.levelPlayMs = 0
     pulseJuice(model.save.reduced, advanced === 'win' ? 'win' : 'level')
@@ -109,8 +123,10 @@ export function beginAdvance(model: AppModel): void {
   startCam(model.cam, from, to, model.save.reduced)
   if (mapOf(from) === mapOf(to)) revealLevel(model.world, to)
   model.lastMonoLevel = 0
+  playWhoosh()
   syncChrome(model)
   renderShop(model.save.lang, model.save.run)
+  showLog(model.save.lang, to)
   showRealize(model.save.lang, to, () => speak(model, 0))
 }
 

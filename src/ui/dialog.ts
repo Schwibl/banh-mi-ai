@@ -1,8 +1,12 @@
-import { ACHIEVEMENTS, hasAch } from '../game/achievements'
+import { ACHIEVEMENTS, countAch, hasAch, type AchBits } from '../game/achievements'
+import { milkBonusPct, MILK_STEP } from '../game/ach-milk'
+import { formatPct } from '../game/math'
 import type { ScoreRow } from '../game/state'
-import { t, type Lang } from '../i18n'
+import { pctWord, t, type Lang } from '../i18n'
 import { el } from './dom'
 import { fillScores } from './win'
+
+const SECRET = new Set(['sea50', 'zero100'])
 
 let openerId = ''
 let queuedOffline: (() => void) | null = null
@@ -46,23 +50,35 @@ export function buildDialog(root: HTMLElement): void {
   root.append(dialog)
 }
 
-export function openAchievements(lang: Lang, bits: number, opener = 'achievementsBtn'): void {
+export function openAchievements(lang: Lang, bits: AchBits | number, opener = 'achievementsBtn'): void {
   const dialog = document.getElementById('dialog') as HTMLDialogElement
   const title = document.getElementById('dialogTitle')
   const content = document.getElementById('dialogContent')
   const close = document.getElementById('closeDialog')
   if (title) title.textContent = t(lang, 'achievements')
   if (close) close.textContent = t(lang, 'close')
+  const n = countAch(bits)
+  const step = MILK_STEP * 100
+  const bonus = document.createElement('p')
+  bonus.className = 'ach-bonus'
+  bonus.id = 'achBonus'
+  bonus.textContent = t(lang, 'statMilk') + ': ' + t(lang, 'statMilkVal').split('{n}').join(formatPct(milkBonusPct(n), lang))
+    + ' · ' + t(lang, 'achHave').split('{n}').join(String(n)).split('{m}').join(String(ACHIEVEMENTS.length))
+    + ' · ' + t(lang, 'achMilk').split('{n}').join(formatPct(step, lang)).split('{p}').join(pctWord(lang, step))
   const list = document.createElement('ul')
   list.className = 'achievement-list'
   for (const id of ACHIEVEMENTS) {
     const li = document.createElement('li')
     const on = hasAch(bits, id)
     li.className = on ? '' : 'locked'
-    li.textContent = t(lang, id) + ' ' + (on ? t(lang, 'done') : t(lang, 'locked'))
+    const name = document.createElement('strong')
+    name.textContent = t(lang, id) + ' ' + (on ? t(lang, 'done') : t(lang, 'locked'))
+    const how = document.createElement('small')
+    how.textContent = SECRET.has(id) && !on ? t(lang, 'achSecret') : t(lang, id + 'How')
+    li.append(name, how)
     list.append(li)
   }
-  content?.replaceChildren(list)
+  content?.replaceChildren(bonus, list)
   dialog.showModal()
   rememberOpener(opener)
 }
