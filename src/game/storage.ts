@@ -1,5 +1,5 @@
 import { loadAchExtra, persistAchExtra, setAchBits } from './ach-store'
-import { legacyMask } from './achievements'
+import { legacyMask, maskBits } from './achievements'
 import { SAVE_KEY } from './save-codec'
 import { decodeSaveV8, encodeSaveV8 } from './save-v8'
 import { backupSave, holdSave, noteSaveCopy, readExtra, releaseSave, saveIsHeld, saveReadable, writeExtra } from './save-extra'
@@ -59,7 +59,7 @@ export function loadSave(reduced: boolean, now: number): LoadedSave {
 
 export function persistSave(save: SaveState, force = false): string {
   stampSeen(save, Date.now())
-  const bits = { lo: save.achievements >>> 0, hi: (save.achHi ?? 0) >>> 0 }
+  const bits = maskBits({ lo: save.achievements >>> 0, hi: (save.achHi ?? 0) >>> 0 })
   setAchBits(bits)
   persistAchExtra()
   save.achievements = legacyMask(bits)

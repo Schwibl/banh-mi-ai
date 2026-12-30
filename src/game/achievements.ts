@@ -111,8 +111,14 @@ export function countAch(bits: AchBits | number): number {
   return n
 }
 
+export const ACH_HI_MASK = ACHIEVEMENTS.length > 32 ? ((1 << (ACHIEVEMENTS.length - 32)) - 1) >>> 0 : 0
+
+export function maskBits(bits: AchBits): AchBits {
+  return { lo: bits.lo >>> 0, hi: (bits.hi >>> 0) & ACH_HI_MASK }
+}
+
 export function mergeBits(a: AchBits, b: AchBits): AchBits {
-  return { lo: (a.lo | b.lo) >>> 0, hi: (a.hi | b.hi) >>> 0 }
+  return maskBits({ lo: (a.lo | b.lo) >>> 0, hi: (a.hi | b.hi) >>> 0 })
 }
 
 export function bitsEqual(a: AchBits, b: AchBits): boolean {

@@ -37,6 +37,7 @@ export function achContext(save: SaveState, now: number, extra: Partial<AchConte
   const bits = saveBits(save)
   return {
     clicks: run.clicks,
+    lifeClicks: save.meta.clicks,
     level: run.level,
     clickPower: run.clickPower,
     autoBps: run.autoBps,
@@ -65,7 +66,8 @@ function stampOf(save: SaveState, extra: Partial<AchContext>): number {
   const fastMs = bag.fast || save.meta.fastestLevelMs
   const dest = extra.destruction ?? run.peakDest
   const rate = extra.rate ?? 0
-  let s = run.clicks | 0
+  let s = save.meta.clicks | 0
+  s = Math.imul(s, 33) + (run.clicks | 0)
   s = Math.imul(s, 33) + run.level
   s = Math.imul(s, 33) + (run.clickPower >= 20 ? 1 : 0)
   s = Math.imul(s, 33) + (rate >= 400 ? 1 : 0)

@@ -34,14 +34,33 @@ function makeCtx(): AudioContext | null {
   return new Ctor()
 }
 
-export function unlockAudio(): boolean {
-  unlocked = true
-  if (ctx) {
-    if (ctx.state === 'suspended') void ctx.resume()
+function markReady(): boolean {
+  if (!ctx) {
+    unlocked = true
     return true
   }
-  ctx = makeCtx()
-  if (!ctx) return true
+  if (ctx.state === 'running') {
+    unlocked = true
+    return true
+  }
+  if (ctx.state === 'suspended') {
+    void ctx.resume().then(() => {
+      if (ctx && ctx.state === 'running') unlocked = true
+    })
+  }
+  return unlocked
+}
+
+export function unlockAudio(): boolean {
+  if (unlocked && (!ctx || ctx.state === 'running')) return true
+  if (ctx) return markReady()
+  try {
+    ctx = makeCtx()
+  } catch {
+    ctx = null
+    return false
+  }
+  if (!ctx) return markReady()
   master = ctx.createGain()
   master.gain.value = 0.22
   master.connect(ctx.destination)
@@ -54,8 +73,7 @@ export function unlockAudio(): boolean {
     gain.connect(master)
     voices.push({ gain, osc: null, until: 0 })
   }
-  if (ctx.state === 'suspended') void ctx.resume()
-  return true
+  return markReady()
 }
 
 export function audioContext(): AudioContext | null {

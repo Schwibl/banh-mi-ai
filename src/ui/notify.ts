@@ -4,6 +4,8 @@ import { playUnlock } from '../audio/sfx'
 
 let toastTimer = 0
 let toastKey = ''
+let toastLang: Lang = 'en'
+const toastQ: string[] = []
 let monoLevel = 0
 let monoSlot: 0 | 1 | 2 | -1 = -1
 let monoTimer = 0
@@ -14,13 +16,27 @@ let logLevel = 0
 let logTimer = 0
 
 export function showToast(lang: Lang, key: string): void {
+  toastLang = lang
+  if (toastKey) {
+    toastQ.push(key)
+    return
+  }
+  beginToast(lang, key)
+}
+
+function beginToast(lang: Lang, key: string): void {
   toastKey = key
   playUnlock()
   paintToast(lang)
   window.clearTimeout(toastTimer)
   toastTimer = window.setTimeout(() => {
-    toastKey = ''
-    hideToast()
+    const next = toastQ.shift()
+    if (!next) {
+      toastKey = ''
+      hideToast()
+      return
+    }
+    beginToast(toastLang, next)
   }, 4000)
 }
 
@@ -67,6 +83,7 @@ export function realizeActive(): boolean {
 }
 
 export function refreshNotes(lang: Lang): void {
+  toastLang = lang
   if (toastKey) paintToast(lang)
   if (logLevel >= 1) paintLog(lang)
   if (realizeLevel >= 2) paintRealize(lang)
@@ -75,6 +92,7 @@ export function refreshNotes(lang: Lang): void {
 
 export function clearNotes(): void {
   toastKey = ''
+  toastQ.length = 0
   monoSlot = -1
   logLevel = 0
   window.clearTimeout(toastTimer)

@@ -2,7 +2,6 @@ import { scheduleGolden } from '../game/golden'
 import { emptyRun } from '../game/state'
 import { currentSaveReadable, persistSave } from '../game/storage'
 import { releaseSave, saveIsHeld, saveWasCopied } from '../game/save-extra'
-import { finishWin } from '../game/actions'
 import { applyRunPrestige, pendingWeights, rebootRun } from '../game/prestige'
 import { LEVEL_KEYS } from '../game/levels'
 import { hintFor, levelTitle } from '../i18n'
@@ -15,10 +14,13 @@ import { renderWin } from '../ui/win'
 import { syncPrestigeButtons } from '../ui/prestige'
 import { resetWorld } from '../game/spawn'
 import { replenish } from '../game/replenish'
-import { clearNotes, showLog } from '../ui/notify'
+import { clearNotes, showLog, showToast } from '../ui/notify'
 import { syncSoundButtons } from '../ui/sound'
 import { startFinale, stopFinale } from '../ui/finale'
 import { applyAchievements } from '../game/ach-apply'
+import { finishWin } from '../game/actions'
+import { syncMusic } from '../audio/music'
+import { mapOf } from '../game/maps'
 import type { AppModel } from './model'
 
 export function showScreen(model: AppModel, screen: AppModel['screen']): void {
@@ -44,6 +46,12 @@ export function syncChrome(model: AppModel): void {
   if (model.screen === 'win') renderWin(lang, model.save.name, model.save.scores)
   syncPrestigeButtons(model.save)
   syncSoundButtons(lang)
+  const hidden = typeof document !== 'undefined' && document.hidden
+  syncMusic(model.screen === 'play' && !model.ending && !hidden, mapOf(model.save.run.level))
+  if (model.screen === 'play' && model.pendingAch.length) {
+    for (const id of model.pendingAch) showToast(lang, id)
+    model.pendingAch = []
+  }
   const hint = hintFor(lang, key)
   const canvas = document.getElementById('world')
   if (canvas) canvas.setAttribute('aria-label', hint)
@@ -115,11 +123,11 @@ export function persistWorld(model: AppModel): void {
 export function completeWin(model: AppModel): void {
   if (model.ending) return
   model.ending = true
+  finishWin(model.save, Date.now())
+  persistWorld(model)
   startFinale(model.save.lang, () => {
     model.ending = false
     stopFinale()
-    finishWin(model.save, Date.now())
-    persistWorld(model)
     showScreen(model, 'win')
   })
 }

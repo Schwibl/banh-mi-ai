@@ -1,4 +1,4 @@
-import { bitsFromLo, cloneBits, emptyBits, mergeBits, type AchBits } from './achievements'
+import { bitsFromLo, cloneBits, emptyBits, maskBits, mergeBits, type AchBits } from './achievements'
 import { setMilkFromBits } from './ach-milk'
 
 export const ACH_KEY = 'bmAch'
@@ -13,6 +13,7 @@ export type AchExtra = {
 
 let extra: AchExtra = blankExtra()
 let gen = 1
+let holdFuture = false
 
 function blankExtra(): AchExtra {
   return { bits: emptyBits(), sea: 0, zero: 0, returns: 0, fast: 0 }
@@ -29,6 +30,7 @@ export function achGen(): number {
 export function resetAchExtra(): void {
   extra = blankExtra()
   gen++
+  holdFuture = false
   setMilkFromBits(extra.bits)
 }
 
@@ -65,7 +67,7 @@ export function decodeAchExtra(text: string | null): AchExtra | null {
   const fast = parseInt(p[6], 36)
   if (![lo, hi, sea, zero, returns, fast].every((n) => Number.isFinite(n) && n >= 0)) return null
   return {
-    bits: { lo: lo >>> 0, hi: hi >>> 0 },
+    bits: maskBits({ lo: lo >>> 0, hi: hi >>> 0 }),
     sea: sea | 0,
     zero: zero | 0,
     returns: returns | 0,
@@ -73,23 +75,30 @@ export function decodeAchExtra(text: string | null): AchExtra | null {
   }
 }
 
+export function achKeyHeld(): boolean {
+  return holdFuture
+}
+
 export function loadAchExtra(legacyLo: number): AchExtra {
   let raw: string | null = null
   try { raw = store()?.getItem(ACH_KEY) ?? null } catch { raw = null }
   const parsed = decodeAchExtra(raw)
+  holdFuture = !!raw && !parsed && raw.split('.')[0] !== '1'
   extra = parsed ?? blankExtra()
-  extra.bits = mergeBits(extra.bits, bitsFromLo(legacyLo))
+  extra.bits = mergeBits(maskBits(extra.bits), bitsFromLo(legacyLo))
   gen++
   setMilkFromBits(extra.bits)
   return extra
 }
 
 export function persistAchExtra(): void {
+  if (holdFuture) return
+  extra.bits = maskBits(extra.bits)
   try { store()?.setItem(ACH_KEY, encodeAchExtra(extra)) } catch { }
 }
 
 export function setAchBits(bits: AchBits): void {
-  extra.bits = cloneBits(bits)
+  extra.bits = maskBits(cloneBits(bits))
   setMilkFromBits(extra.bits)
 }
 

@@ -12,6 +12,7 @@ export type AchContext = {
   boughtClick: boolean
   boughtAuto: boolean
   lifetime?: number
+  lifeClicks?: number
   owned?: number
   goldens?: number
   recipes?: number
@@ -49,7 +50,7 @@ export function evaluateAchievements(bits: AchBits | number, ctx: AchContext): {
   tryGrant('win', ctx.won)
   tryGrant('crumb', ctx.chaos >= 8)
   tryGrant('clicks2k', ctx.clicks >= 2000)
-  tryGrant('clicks10k', ctx.clicks >= 10000)
+  tryGrant('clicks10k', (ctx.lifeClicks ?? ctx.clicks) >= 10000)
   tryGrant('earn1k', (ctx.lifetime ?? 0) >= 1000)
   tryGrant('earn1m', (ctx.lifetime ?? 0) >= 1e6)
   tryGrant('earn1b', (ctx.lifetime ?? 0) >= 1e9)

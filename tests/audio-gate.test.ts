@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { audioStarted, audioUnlocked, playTone, resetAudioGate, unlockAudio } from '../src/audio/engine'
 import { playCrunch, playChime, playWhoosh, playSparkle, playBoop } from '../src/audio/sfx'
 import { musicRunning, startMusic } from '../src/audio/music'
+import { loadSoundPrefs, SOUND_KEY } from '../src/audio/prefs'
 
 describe('audio gesture gate', () => {
   it('plays no audio before the first user gesture', () => {
@@ -22,5 +23,19 @@ describe('audio gesture gate', () => {
     resetAudioGate()
     expect(unlockAudio()).toBe(true)
     expect(audioUnlocked()).toBe(true)
+  })
+
+  it('loads sound prefs when storage throws', () => {
+    const prior = globalThis.localStorage
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: {
+        getItem() { throw new Error('blocked') },
+        setItem() { throw new Error('blocked') }
+      }
+    })
+    expect(loadSoundPrefs()).toEqual({ sound: true, music: true })
+    expect(SOUND_KEY).toBe('bmSnd')
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: prior })
   })
 })

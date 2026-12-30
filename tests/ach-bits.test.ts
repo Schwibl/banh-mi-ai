@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ACHIEVEMENTS, grantAchBits, emptyBits, hasAch } from '../src/game/achievements'
-import { decodeAchExtra, encodeAchExtra, loadAchExtra, persistAchExtra, resetAchExtra, setAchBits, ACH_KEY } from '../src/game/ach-store'
+import { ACHIEVEMENTS, grantAchBits, emptyBits, hasAch, maskBits } from '../src/game/achievements'
+import { achKeyHeld, decodeAchExtra, encodeAchExtra, loadAchExtra, persistAchExtra, resetAchExtra, setAchBits, ACH_KEY } from '../src/game/ach-store'
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { emptySave } from '../src/game/state'
 import { grantAch, legacyMask } from '../src/game/achievements'
@@ -94,6 +94,20 @@ describe('achievement bitset persistence', () => {
     const again = loadAchExtra(0)
     expect(hasAch(again.bits, 'sea50')).toBe(true)
     expect(hasAch(again.bits, 'zero100')).toBe(true)
+  })
+
+  it('masks unknown achievement bits and keeps a future extra key', () => {
+    mockStore()
+    resetAchExtra()
+    const masked = maskBits({ lo: 1, hi: 0xFFFF })
+    expect(masked.hi).toBe(0xFF)
+    localStorage.setItem(ACH_KEY, '2.zz.zz.0.0.0.0')
+    const loaded = loadAchExtra(0)
+    expect(achKeyHeld()).toBe(true)
+    persistAchExtra()
+    persistSave(emptySave(true))
+    expect(localStorage.getItem(ACH_KEY)).toBe('2.zz.zz.0.0.0.0')
+    expect(loaded.bits.lo).toBe(0)
   })
 
   it('starts when storage throws while reading extra bits', () => {

@@ -56,6 +56,19 @@ export function levelLabel(lang: Lang, level: number): string {
   return t(lang, 'levelOf').split('{n}').join(String(level))
 }
 
+export function ruPlural(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10
+  const mod100 = n % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}
+
+export function pctWord(lang: Lang, n: number): string {
+  if (lang !== 'ru') return t(lang, n === 1 ? 'achPctOne' : 'achPctMany')
+  return ruPlural(n, t(lang, 'achPctOne'), t(lang, 'achPctFew'), t(lang, 'achPctMany'))
+}
+
 export function logLine(lang: Lang, level: number): string {
   return t(lang, 'log' + Math.max(1, Math.min(10, level)))
 }

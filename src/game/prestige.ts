@@ -2,6 +2,7 @@ import { emptyRun, type SaveState } from './state'
 import { syncStats } from './stats'
 import { scheduleGolden } from './golden'
 import { quotaOf } from './levels'
+import { WEIGHT_EARLY_CAP, WEIGHT_EARLY_STEP, WEIGHT_LATE_STEP } from './prod-tune'
 
 export const PERK_STARTER = 1
 export const PERK_GOLDEN = 2

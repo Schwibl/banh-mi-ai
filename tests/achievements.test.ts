@@ -77,6 +77,17 @@ describe('achievements', () => {
     }
   })
 
+  it('unlocks ten thousand clicks from lifetime clicks', () => {
+    resetAchExtra()
+    const save = emptySave(false)
+    save.hasRun = true
+    save.run.clicks = 12
+    save.meta.clicks = 10000
+    const unlocked = applyAchievements(save, 0)
+    expect(unlocked).toContain('clicks10k')
+    expect(unlocked).not.toContain('clicks2k')
+  })
+
   it('unlocks sea and zero damage secrets from counters', () => {
     resetAchExtra()
     const save = emptySave(false)

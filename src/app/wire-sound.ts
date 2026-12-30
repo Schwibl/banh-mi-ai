@@ -14,12 +14,13 @@ export function wireSound(model: AppModel): void {
   })
   document.getElementById('musicBtn')?.addEventListener('click', () => {
     toggleMusic()
-    syncMusic(model.screen === 'play', mapOf(model.save.run.level))
     syncChrome(model)
   })
+  document.addEventListener('visibilitychange', () => syncAudioChrome(model))
 }
 
 export function syncAudioChrome(model: AppModel): void {
   syncSoundButtons(model.save.lang)
-  syncMusic(model.screen === 'play' && !model.ending, mapOf(model.save.run.level))
+  const hidden = typeof document !== 'undefined' && document.hidden
+  syncMusic(model.screen === 'play' && !model.ending && !hidden, mapOf(model.save.run.level))
 }

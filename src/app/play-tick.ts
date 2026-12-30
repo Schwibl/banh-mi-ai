@@ -26,7 +26,7 @@ import type { AppModel } from './model'
 
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
-  syncMusic(!model.ending, mapOf(model.save.run.level))
+  syncMusic(!model.ending && !document.hidden, mapOf(model.save.run.level))
   if (model.ending) return
   model.levelPlayMs += dt
   model.save.meta.levelPlayMs = model.levelPlayMs

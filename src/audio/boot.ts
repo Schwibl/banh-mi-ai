@@ -1,4 +1,4 @@
-import { unlockAudio } from './engine'
+import { audioUnlocked, unlockAudio } from './engine'
 import { loadSoundPrefs } from './prefs'
 
 let hooked = false
@@ -8,7 +8,8 @@ export function armAudio(): void {
   if (hooked || typeof window === 'undefined') return
   hooked = true
   const go = () => {
-    unlockAudio()
+    if (!unlockAudio()) return
+    if (!audioUnlocked()) return
     window.removeEventListener('pointerdown', go)
     window.removeEventListener('keydown', go)
   }

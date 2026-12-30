@@ -20,7 +20,8 @@ export function soundPrefs(): SoundPrefs {
 }
 
 export function loadSoundPrefs(): SoundPrefs {
-  const raw = store()?.getItem(SOUND_KEY) ?? ''
+  let raw = ''
+  try { raw = store()?.getItem(SOUND_KEY) ?? '' } catch { raw = '' }
   if (raw === '0,0') prefs = { sound: false, music: false }
   else if (raw === '0,1') prefs = { sound: false, music: true }
   else if (raw === '1,0') prefs = { sound: true, music: false }

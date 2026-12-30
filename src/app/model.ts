@@ -30,6 +30,7 @@ export type AppModel = {
   offlineAway: number
   saveWait: boolean
   ending: boolean
+  pendingAch: string[]
 }
 
 export function createModel(): AppModel {
@@ -45,6 +46,7 @@ export function createModel(): AppModel {
     noteReturn()
     applyAchievements(save, wall)
   }
+  const pendingAch = applyAchievements(save, wall)
   if (loaded.found) persistSave(save)
   const world = createWorld(window.innerWidth < 600, save.reduced)
   world.deadIds.set(save.run.deadIds)
@@ -69,6 +71,7 @@ export function createModel(): AppModel {
     offlineGain,
     offlineAway: offlineGain >= 1 ? away : 0,
     saveWait: false,
-    ending: false
+    ending: false,
+    pendingAch
   }
 }

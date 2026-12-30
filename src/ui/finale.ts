@@ -50,7 +50,7 @@ function paintFinale(lang: Lang, slot: 1 | 2 | 3): void {
     host = document.createElement('div')
     host.id = 'finale'
     host.className = 'finale'
-    document.getElementById('play')?.append(host)
+    document.body.append(host)
   }
   host.dataset.slot = String(slot)
   host.replaceChildren()
