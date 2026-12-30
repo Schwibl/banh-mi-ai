@@ -2,15 +2,25 @@ import { camScale } from '../game/camera'
 import { mapPad, mapPadX } from '../game/maps'
 import type { World } from '../game/world'
 
-export const L8_EARTH_SCALE = 0.64
-export const L8_JUPITER_SCALE = 2.8
-export const L8_JUPITER_X = 640
+export const L8_EARTH_SCALE = 0.42
+export const L8_JUPITER_SCALE = 2.1
+export const L8_JUPITER_X = 960
 export const L8_JUPITER_Y = 700
 
+type Sprite = { canvas: HTMLCanvasElement; sky: string }
+
+let earthSprite: Sprite | null = null
+let jupiterSprite: Sprite | null = null
+let spriteSrc: HTMLImageElement | null = null
+let saturnSky = ''
+
 export function paintL8Bodies(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
-  if (w.level !== 8 || w.mapId !== 3) return
-  drawSprite(ctx, img, w, cssW, cssH, 820, 440, 224, L8_EARTH_SCALE, true)
-  drawSprite(ctx, img, w, cssW, cssH, L8_JUPITER_X, L8_JUPITER_Y, 56, L8_JUPITER_SCALE, false)
+  if (w.mapId !== 3) return
+  if (w.level === 7 && cssW > 599) hideSaturn(ctx, img, w, cssW, cssH)
+  if (w.level !== 8) return
+  ensureSprites(img)
+  drawSprite(ctx, w, cssW, cssH, 820, 440, 224, L8_EARTH_SCALE, earthSprite, true)
+  drawSprite(ctx, w, cssW, cssH, L8_JUPITER_X, L8_JUPITER_Y, 56, L8_JUPITER_SCALE, jupiterSprite, false)
 }
 
 export function bodyScale(level: number, kind: number, x: number, y: number): number {
@@ -20,38 +30,69 @@ export function bodyScale(level: number, kind: number, x: number, y: number): nu
   return 1
 }
 
-function drawSprite(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number, x: number, y: number, radius: number, scale: number, cover: boolean): void {
+function ensureSprites(img: HTMLImageElement): void {
+  if (spriteSrc === img && earthSprite && jupiterSprite) return
+  spriteSrc = img
+  earthSprite = bakeSprite(img, 820, 440, 210)
+  jupiterSprite = bakeSprite(img, L8_JUPITER_X, L8_JUPITER_Y, 54)
+  saturnSky = skyFrom(img, 1000 + mapPadX(3) + 110, 210 + mapPad(3))
+}
+
+function bakeSprite(img: HTMLImageElement, x: number, y: number, radius: number): Sprite | null {
+  if (typeof document === 'undefined') return null
+  const pad = mapPad(3)
+  const padX = mapPadX(3)
+  const size = Math.ceil(radius * 2)
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const g = canvas.getContext('2d')
+  if (!g) return null
+  g.beginPath()
+  g.arc(radius, radius, radius - 1, 0, Math.PI * 2)
+  g.clip()
+  g.drawImage(img, x + padX - radius, y + pad - radius, size, size, 0, 0, size, size)
+  return { canvas, sky: skyFrom(img, x + padX + radius + 18, y + pad) }
+}
+
+function skyFrom(img: HTMLImageElement, sx: number, sy: number): string {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const g = canvas.getContext('2d', { willReadFrequently: true })
+  if (!g) return '#F3E6F4'
+  g.drawImage(img, sx, sy, 1, 1, 0, 0, 1, 1)
+  const d = g.getImageData(0, 0, 1, 1).data
+  return 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'
+}
+
+function drawSprite(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, x: number, y: number, radius: number, scale: number, sprite: Sprite | null, cover: boolean): void {
+  if (!sprite) return
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   const px = ox + (x - w.camX) * s
   const py = oy + (y - w.camY) * s
-  const pad = mapPad(w.mapId)
-  const padX = mapPadX(w.mapId)
   if (cover) {
     ctx.beginPath()
     ctx.arc(px, py, radius * s, 0, Math.PI * 2)
-    ctx.fillStyle = skyAt(ctx, px, py, radius * s)
+    ctx.fillStyle = sprite.sky
     ctx.fill()
   }
-  const src = radius * 2
-  const dst = src * scale * s
-  ctx.save()
-  ctx.beginPath()
-  ctx.arc(px, py, (radius - 3) * scale * s, 0, Math.PI * 2)
-  ctx.clip()
-  ctx.drawImage(img, x + padX - radius, y + pad - radius, src, src, px - dst / 2, py - dst / 2, dst, dst)
-  ctx.restore()
+  const dst = radius * 2 * scale * s
+  ctx.drawImage(sprite.canvas, px - dst / 2, py - dst / 2, dst, dst)
 }
 
-function skyAt(ctx: CanvasRenderingContext2D, px: number, py: number, radius: number): string {
-  const dpr = ctx.getTransform().a || 1
-  const x = Math.max(0, Math.min(ctx.canvas.width - 1, Math.round((px + radius + 10) * dpr)))
-  const y = Math.max(0, Math.min(ctx.canvas.height - 1, Math.round(py * dpr)))
-  try {
-    const d = ctx.getImageData(x, y, 1, 1).data
-    return 'rgb(' + d[0] + ',' + d[1] + ',' + d[2] + ')'
-  } catch {
-    return '#F3E6F4'
-  }
+function hideSaturn(ctx: CanvasRenderingContext2D, img: HTMLImageElement, w: World, cssW: number, cssH: number): void {
+  ensureSprites(img)
+  const s = camScale(w, cssW, cssH)
+  const ox = (cssW - w.camW * s) / 2
+  const oy = (cssH - w.camH * s) / 2
+  const px = ox + (1000 - w.camX) * s
+  const py = oy + (210 - w.camY) * s
+  if (px < -80 || py < -80 || px > cssW + 80 || py > cssH + 80) return
+  ctx.beginPath()
+  ctx.ellipse(px, py, 92 * s, 58 * s, 0, 0, Math.PI * 2)
+  ctx.fillStyle = saturnSky || '#F3E6F4'
+  ctx.fill()
 }

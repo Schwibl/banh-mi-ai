@@ -38,7 +38,10 @@ export function wrapMap1(w: World, i: number): boolean {
   if (!isRoadVehicle(w.kind[i])) return false
   holdLane(w, i)
   if (!onDistrictRoad(w.y[i])) return false
-  if (w.face[i] < 0 && w.x[i] < DISTRICT_LEFT) w.x[i] = DISTRICT_RIGHT
-  if (w.face[i] > 0 && w.x[i] > DISTRICT_RIGHT) w.x[i] = DISTRICT_LEFT
+  const east = w.level === 4 && w.homeX[i] >= 4740
+  const left = w.level === 4 ? (east ? 4780 : DISTRICT_LEFT) : DISTRICT_LEFT
+  const right = w.level === 4 ? (east ? 7080 : 4080) : DISTRICT_RIGHT
+  if (w.face[i] < 0 && w.x[i] < left) w.x[i] = right
+  if (w.face[i] > 0 && w.x[i] > right) w.x[i] = left
   return true
 }

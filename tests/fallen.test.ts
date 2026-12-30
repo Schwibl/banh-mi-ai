@@ -96,4 +96,18 @@ describe('fallen body pool', () => {
     expect(w.fallenHead).toBe(3)
     expect(w.fallenX[fallenSlot(w, 2)]).toBe(470)
   })
+
+  it('packs the fallen ring after dropping from a full pool', () => {
+    const w = boot(2)
+    for (let n = 0; n < MAX_FALLEN; n++) recordFallen(w, 1, 400 + n, 500, 1, n + 2)
+    expect(w.fallenN).toBe(MAX_FALLEN)
+    const kept = w.fallenX[fallenSlot(w, 1)]
+    dropOldestFallen(w)
+    expect(w.fallenN).toBe(MAX_FALLEN - 1)
+    expect(w.fallenHead).toBe(MAX_FALLEN - 1)
+    expect(w.fallenX[fallenSlot(w, 0)]).toBe(kept)
+    recordFallen(w, 1, 900, 500, 1, 9)
+    expect(w.fallenN).toBe(MAX_FALLEN)
+    expect(w.fallenX[fallenSlot(w, MAX_FALLEN - 1)]).toBe(900)
+  })
 })

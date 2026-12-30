@@ -1,4 +1,4 @@
-import { addEnt, recount, seedKey, type World } from './world'
+import { addEnt, compactGone, recount, seedKey, type World } from './world'
 import { camOf, mapOf } from './maps'
 
 import { MAP1_SPAWNS } from './spawn-m1'
@@ -7,7 +7,7 @@ import { MAP2_SPAWNS } from './spawn-m2'
 import { MAP3_SPAWNS } from './spawn-m3'
 import { MAP4_SPAWNS } from './spawn-m4'
 import { clampLand, onWater } from './land'
-import { K_STAND, ST_DEAD, ST_IDLE, ST_POP, isCivilian, isEnemy, isRoadVehicle, minLive } from './kinds'
+import { K_STAND, MAX_ENT, ST_DEAD, ST_GONE, ST_IDLE, ST_POP, isCivilian, isEnemy, isMinorRemain, isRoadVehicle, minLive } from './kinds'
 import { DISTRICT_BOT, DISTRICT_LEFT, DISTRICT_RIGHT, DISTRICT_TOP, onDistrictRoad } from './lanes'
 import { clearFallen } from './fallen'
 import { MAP1_LANE_BOT, MAP1_LANE_TOP, shiftMap1 } from './map1'
@@ -64,6 +64,7 @@ export function seedMap(w: World, level: number): void {
 
 export function revealLevel(w: World, level: number): void {
   w.level = level
+  freeSeedRoom(w, level)
   const table = TABLES[w.mapId]
   for (let i = 0; i < table.length; i += 6) {
     const born = table[i + 4]
@@ -123,6 +124,44 @@ export function restoreSeed(w: World): void {
     if (seen.has(key) || seen.has(raw) || w.seedGone.has(key) || w.seedGone.has(raw)) continue
     addEnt(w, kind, p.x, p.y, table[i + 3], table[i + 5], born)
     seen.add(key)
+  }
+}
+
+function freeSeedRoom(w: World, level: number): void {
+  const table = TABLES[w.mapId]
+  let need = 0
+  for (let i = 0; i < table.length; i += 6) {
+    if (table[i + 4] !== level) continue
+    need++
+  }
+  compactGone(w)
+  while (w.count + need > MAX_ENT) {
+    let pick = -1
+    for (let i = 0; i < w.count; i++) {
+      if (w.state[i] === ST_DEAD && isMinorRemain(w.kind[i])) {
+        pick = i
+        break
+      }
+    }
+    if (pick < 0) {
+      for (let i = 0; i < w.count; i++) {
+        if (w.state[i] === ST_IDLE) {
+          pick = i
+          break
+        }
+      }
+    }
+    if (pick < 0) {
+      for (let i = 0; i < w.count; i++) {
+        if (w.state[i] === ST_DEAD) {
+          pick = i
+          break
+        }
+      }
+    }
+    if (pick < 0) break
+    w.state[pick] = ST_GONE
+    compactGone(w)
   }
 }
 

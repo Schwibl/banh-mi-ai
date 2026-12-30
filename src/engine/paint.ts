@@ -1,5 +1,6 @@
 import { getMapImage, loadMapImage } from './maps'
-import { drawMapImage } from './map-cache'
+import { drawMapImage, retainMapRasters } from './map-cache'
+import { mapOf } from '../game/maps'
 import { camScale, worldToScreen } from '../game/camera'
 import { isFood, isPerson, isVehicle, svgBacked, ST_DEAD, ST_GONE, ST_HIT, ST_POP, K_CAFE } from '../game/kinds'
 import { isFallenKind } from '../game/fallen'
@@ -14,18 +15,24 @@ import { paintAmbient } from './ambient'
 import { paintFallen } from './fallen-paint'
 import { paintLabels } from './labels'
 import { paintL8Bodies } from './planet-scale'
+import { liveBob, liveScale, mutePlayMap, paintLiveMark } from './live-pop'
+import { K_CITY, K_HOUSE } from '../game/kinds'
 import type { Lang } from '../i18n'
 import { ST_IDLE } from '../game/kinds'
 
 export function paintWorld(ctx: CanvasRenderingContext2D, w: World, cssW: number, cssH: number, reduced: boolean, lang: Lang = 'en'): void {
   ctx.fillStyle = w.mapId === 2 ? '#C7EAF4' : w.mapId >= 3 ? '#EDE3FA' : '#E5F3D9'
   ctx.fillRect(0, 0, cssW, cssH)
+  const nextMap = mapOf(Math.min(10, w.level + 1))
+  retainMapRasters(w.mapId, nextMap)
   loadMapImage(w.mapId)
+  loadMapImage(nextMap)
   const img = getMapImage(w.mapId)
   const s = camScale(w, cssW, cssH)
   const ox = (cssW - w.camW * s) / 2
   const oy = (cssH - w.camH * s) / 2
   if (img) drawMap(ctx, img, w, s, ox, oy)
+  if (img && w.level === 4) mutePlayMap(ctx, cssW, cssH)
   if (img) paintL8Bodies(ctx, img, w, cssW, cssH)
   paintAmbient(ctx, w, cssW, cssH, reduced)
   paintFallen(ctx, w, cssW, cssH)
@@ -48,9 +55,10 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
   const kind = w.kind[i]
   const dead = w.state[i] === ST_DEAD || w.state[i] === ST_POP
   const floor = dead ? (w.level >= 6 ? 0.46 : w.level >= 4 ? 0.38 : 0.28) : w.level >= 4 ? 0.2 : 0.34
-  const scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
+  let scale = Math.max(floor, Math.min(1.55, p.s * (w.level <= 1 ? 1.15 : w.mapId === 1 ? 0.85 : w.mapId >= 3 ? 1.05 : 0.78)))
+  if (!dead && w.level === 4) scale = liveScale(scale, kind, p.s, w.mobile)
   ctx.save()
-  ctx.translate(p.x, p.y)
+  ctx.translate(p.x, p.y + (!dead && w.level === 4 ? liveBob(w.time, w.id[i], reduced) : 0))
   let scx = scale
   let scy = scale
   if (!reduced && w.state[i] === ST_HIT) {
@@ -69,6 +77,7 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     scy *= pop
   }
   ctx.scale(scx, scy)
+  if (!dead && w.level === 4) paintLiveMark(ctx, kind === K_HOUSE || kind === K_CITY)
   if (w.hover === i && !dead) {
     ctx.beginPath()
     ctx.ellipse(0, 0, 26, 22, 0, 0, Math.PI * 2)
@@ -79,13 +88,15 @@ function drawEnt(ctx: CanvasRenderingContext2D, w: World, i: number, cssW: numbe
     ctx.lineWidth = 2
     ctx.stroke()
   }
-  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10
+  const scenic = svgBacked(kind) && kind !== K_CAFE && kind !== 10 && !(w.level === 4 && (kind === K_HOUSE || kind === K_CITY))
   if (dead) {
     if (!(w.level >= 2 && isFallenKind(kind))) {
-      if (scenic) coverScenic(ctx, kind)
+      if (scenic || kind === K_HOUSE || kind === K_CITY) coverScenic(ctx, kind)
       drawDead(ctx, kind)
     }
-  } else if (!scenic) drawLive(ctx, w, i, reduced)
+  } else if (!scenic) {
+    drawLive(ctx, w, i, reduced)
+  }
   if (!dead && isFood(kind) && w.cool[i] > 0 && !reduced) drawFoodPop(ctx, w.cool[i])
   if (!dead && w.maxHp[i] > 1 && (w.hover === i || w.hp[i] < w.maxHp[i])) drawPips(ctx, w.hp[i], w.maxHp[i])
   ctx.restore()

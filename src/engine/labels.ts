@@ -19,13 +19,13 @@ export const MARKS: Mark[] = [
   { map: 2, x: 1000, y: 620, en: 'PHILIPPINES', ru: 'ФИЛИППИНЫ' },
   { map: 2, x: 180, y: 835, en: 'INDIAN OCEAN', ru: 'ИНДИЙСКИЙ ОКЕАН' },
   { map: 2, x: 1320, y: 365, en: 'PACIFIC OCEAN', ru: 'ТИХИЙ ОКЕАН' },
-  { map: 2, x: 670, y: 510, en: 'LAOS', ru: 'ЛАОС' },
+  { map: 2, x: 640, y: 510, en: 'LAOS', ru: 'ЛАОС' },
   { map: 2, x: 860, y: 335, en: 'CHINA', ru: 'КИТАЙ' },
-  { map: 2, x: 560, y: 540, en: 'THAILAND', ru: 'ТАИЛАНД' },
-  { map: 2, x: 680, y: 610, en: 'CAMBODIA', ru: 'КАМБОДЖА' },
-  { map: 2, x: 718, y: 498, en: 'HANOI', ru: 'ХАНОЙ' },
-  { map: 2, x: 748, y: 568, en: 'DA NANG', ru: 'ДАНАНГ' },
-  { map: 2, x: 724, y: 616, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
+  { map: 2, x: 578, y: 546, en: 'THAILAND', ru: 'ТАИЛАНД' },
+  { map: 2, x: 668, y: 604, en: 'CAMBODIA', ru: 'КАМБОДЖА' },
+  { map: 2, x: 716, y: 492, en: 'HANOI', ru: 'ХАНОЙ' },
+  { map: 2, x: 760, y: 580, en: 'DA NANG', ru: 'ДАНАНГ' },
+  { map: 2, x: 718, y: 640, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
   { map: 2, x: 868, y: 492, en: 'EAST SEA', ru: 'ВОСТОЧНОЕ МОРЕ' },
   { map: 2, x: 830, y: 538, en: 'Quần đảo Hoàng Sa', ru: 'Quần đảo Hoàng Sa' },
   { map: 2, x: 863, y: 656, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
@@ -33,7 +33,7 @@ export const MARKS: Mark[] = [
   { map: 3, x: 390, y: 350, en: 'MERCURY', ru: 'МЕРКУРИЙ' },
   { map: 3, x: 385, y: 716, en: 'VENUS', ru: 'ВЕНЕРА' },
   { map: 3, x: 425, y: 201, en: 'MARS', ru: 'МАРС' },
-  { map: 3, x: 810, y: 700, en: 'JUPITER', ru: 'ЮПИТЕР' },
+  { map: 3, x: 960, y: 700, en: 'JUPITER', ru: 'ЮПИТЕР' },
   { map: 3, x: 1000, y: 168, en: 'SATURN', ru: 'САТУРН' },
   { map: 3, x: 1330, y: 530, en: 'URANUS', ru: 'УРАН' },
   { map: 3, x: 1325, y: 703, en: 'NEPTUNE', ru: 'НЕПТУН' },
@@ -73,16 +73,17 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.lineWidth = 4
   ctx.strokeStyle = '#FFF8EC'
   ctx.fillStyle = '#4A3728'
-  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number }[] = []
+  const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number }[] = []
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
     if (mark.map !== w.mapId) continue
     if (w.level === 7 && mark.en === 'JUPITER') continue
+    if (w.level === 7 && cssW > 599 && mark.en === 'SATURN') continue
     const p = worldToScreen(w, mark.x, mark.y, cssW, cssH)
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     const text = lang === 'ru' ? mark.ru : mark.en
     const sub = lang === 'ru' ? mark.subRu : mark.subEn
-    const lines = wrapLines(ctx, text, maxW)
+    const lines = wrapLines(ctx, text, narrow && text.length > 13 ? Math.min(maxW, 84) : maxW)
     let textW = 0
     for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width)
     if (sub) textW = Math.max(textW, ctx.measureText(sub).width)
@@ -126,12 +127,17 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
         }
       }
     }
-    placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0 })
+    placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1 })
   }
   separate(placed, cssW, cssH)
   if (w.mapId === 2) settleMap2(placed, MARKS.filter((mark) => mark.map === 2), w, cssW, cssH)
   for (const item of placed) {
     ctx.save()
+    if (item.scale !== 1) {
+      ctx.translate(item.x, item.y)
+      ctx.scale(item.scale, item.scale)
+      ctx.translate(-item.x, -item.y)
+    }
     if (item.rot) {
       ctx.translate(item.x, item.y)
       ctx.rotate((item.rot * Math.PI) / 180)

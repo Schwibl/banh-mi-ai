@@ -1,9 +1,10 @@
 import { dropOldestFallen, remainCap } from './fallen'
 import { addEnt, compactGone, recount, type World } from './world'
 import { liveInside, seedHome } from './spawn'
-import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_COP, K_UFO, ST_DEAD, ST_GONE, ST_LIVE, isMinorRemain, isFood, MAX_ENT } from './kinds'
+import { minLive, wantLive, K_PERSON, K_SCOOTER, K_SAT, K_FIGHTER, K_SOLDIER, K_CAR, K_COP, K_UFO, ST_DEAD, ST_GONE, ST_HIT, ST_LIVE, isMinorRemain, isFood, MAX_ENT } from './kinds'
 import { foodKind } from './food'
 import { balanceLive, inVisible, liveCap, recycleIdle } from './view'
+import { MAP1_EAST_X0, MAP1_SAND_X0 } from './map1'
 import { placeSpot } from './spawn-spot'
 
 export function collectRemains(w: World): void {
@@ -62,8 +63,10 @@ function ensureRoom(w: World): void {
   if (w.count < MAX_ENT) return
   let pick = -1
   let best = -1
+  const freeSeed = w.level === 4 && eastShort(w)
   for (let i = 0; i < w.count; i++) {
-    if (w.state[i] !== ST_DEAD || seedHome(w, w.kind[i], w.homeX[i], w.homeY[i])) continue
+    if (w.state[i] !== ST_DEAD) continue
+    if (!freeSeed && seedHome(w, w.kind[i], w.homeX[i], w.homeY[i])) continue
     if (w.hitT[i] >= best) { best = w.hitT[i]; pick = i }
   }
   if (pick < 0) {
@@ -74,6 +77,15 @@ function ensureRoom(w: World): void {
     }
   }
   if (pick >= 0) { w.state[pick] = ST_GONE; compactGone(w) }
+}
+
+function eastShort(w: World): boolean {
+  let east = 0
+  for (let i = 0; i < w.count; i++) {
+    if (w.state[i] !== ST_LIVE && w.state[i] !== ST_HIT) continue
+    if (w.x[i] >= MAP1_EAST_X0 && w.x[i] < MAP1_SAND_X0) east++
+  }
+  return east < Math.max(w.mobile ? 7 : 10, Math.round(liveCap(w) * 0.5))
 }
 
 function spawnOne(w: World, n: number): boolean {
