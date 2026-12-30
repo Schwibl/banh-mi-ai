@@ -18,7 +18,7 @@ export function stepOppose(w: World, dt: number, cues: EnemyCue[]): void {
     w.cool[i] = 2.4 + (i % 5) * 0.2
     if (cueWait > 0 || shown >= 1) continue
     shown++
-    cueWait = 0.55
+    cueWait = 3.2
     cues.push({ x: w.x[i], y: w.y[i], word: i % 3 })
     if (!w.reduced && w.kind[i] !== 36) {
       const mid = w.mapId === 1 ? MAP1_STAND_X : 720

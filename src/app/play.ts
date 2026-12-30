@@ -23,19 +23,28 @@ export type { PlayFx }
 
 export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   syncMapMech(model.mech, model.world.level, model.save.run.autoBps)
-  const mechHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true)
-  if (mechHit >= 0) {
-    tapMech(model, fx, mechHit)
+  const payHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true, 1)
+  if (payHit >= 0) {
+    tapMech(model, fx, payHit)
     return
   }
   const idx = hitWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
-  if (idx === -2) return
-  if (idx < 0) {
-    model.dustT = 0
-    model.dustX = x
-    model.dustY = y
+  if (idx >= 0) {
+    clickWorld(model, fx, x, y, idx)
     return
   }
+  const oppHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true, 2)
+  if (oppHit >= 0) {
+    tapMech(model, fx, oppHit)
+    return
+  }
+  if (idx === -2) return
+  model.dustT = 0
+  model.dustX = x
+  model.dustY = y
+}
+
+function clickWorld(model: AppModel, fx: PlayFx, x: number, y: number, idx: number): void {
   const kind = model.world.kind[idx]
   const pay = clickPayout(model.save.run)
   const resultHit = damageAt(model.world, idx, pay)
@@ -116,8 +125,23 @@ export function pointerCss(fx: PlayFx, ev: PointerEvent): { x: number; y: number
 
 export function hoverAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   const i = hoverWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
-  const mech = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH)
+  const mech = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true)
   fx.canvas.style.cursor = i >= 0 || mech >= 0 ? 'pointer' : 'default'
+}
+
+export function mechPopupLive(model: AppModel, fx: PlayFx): boolean {
+  for (let cue = 1; cue <= 5; cue++) {
+    const word = mechWord(model, cue)
+    for (const el of fx.popups.nodes) if (!el.hidden && el.textContent === word) return true
+  }
+  return false
+}
+
+export function hideEnemyPops(model: AppModel, fx: PlayFx): void {
+  for (let word = 0; word < 3; word++) {
+    const text = enemyWord(model, word)
+    for (const el of fx.popups.nodes) if (!el.hidden && el.textContent === text) el.hidden = true
+  }
 }
 
 export function enemyWord(model: AppModel, word: number): string {
@@ -136,6 +160,7 @@ export function mechWord(model: AppModel, cue: number): string {
 function tapMech(model: AppModel, fx: PlayFx, index: number): void {
   const gained = clickMapMech(model.mech, index)
   const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
+  hideEnemyPops(model, fx)
   spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 46, fx.view.cssW, fx.view.cssH, 1, 0, false, false, false, true)
   if (!gained) return
   const bonus = mechBonus(model.save.run.clickPower)
