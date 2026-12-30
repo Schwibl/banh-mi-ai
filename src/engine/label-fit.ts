@@ -1,8 +1,8 @@
 import { screenToWorld, worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import { countryOf, inCountry } from './label-poly'
-import { clearNoteBand, freeDanang, parkCities, parkHcmc, parkPhilippines } from './label-park'
-import { hitsNotes, inView, islandClear, markOf, mostlyOff, nearCluster, partLabels, seatItem } from './label-seat'
+import { clearNoteBand, freeDanang, hideCovered, parkCities, parkHcmc, parkPhilippines } from './label-park'
+import { inView, islandClear, markOf, mostlyOff, nearCluster, partLabels, seatItem } from './label-seat'
 
 type Item = { x: number; y: number; hw: number; hh: number; lines: string[]; bot: number; scale: number; baseHw?: number; baseHh?: number; ax?: number; ay?: number; top?: number; wx?: number; wy?: number; awx?: number; awy?: number }
 type Mark = { x: number; y: number; en: string; ru: string }
@@ -56,7 +56,7 @@ export function settleMap2(placed: Item[], anchors: Mark[], w: World, cssW: numb
   parkHcmc(placed, w, cssW, cssH)
   parkPhilippines(placed, w, cssW, cssH)
   clearNoteBand(placed, w, cssW, cssH)
-  hideMongolia(placed, w, cssW, cssH)
+  hideCovered(placed, w, cssW, cssH)
 }
 
 export function labelHome(mark: Mark, cssW = 0): { x: number; y: number } {
@@ -180,16 +180,6 @@ export function stickMap2(placed: Item[], w: World, cssW: number, cssH: number):
     const home = worldToScreen(w, item.awx, item.awy, cssW, cssH)
     item.ax = home.x
     item.ay = home.y
-  }
-}
-
-function hideMongolia(placed: Item[], w: World, cssW: number, cssH: number): void {
-  if (cssW <= 599) return
-  for (let i = placed.length - 1; i >= 0; i--) {
-    const text = placed[i].lines.join(' ')
-    if (text !== 'MONGOLIA' && text !== 'МОНГОЛИЯ') continue
-    const mid = screenToWorld(w, placed[i].x, placed[i].y, cssW, cssH)
-    if (!inCountry('mongolia', mid.x, mid.y) || hitsNotes(placed[i], text, cssW, cssH)) placed.splice(i, 1)
   }
 }
 

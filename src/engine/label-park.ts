@@ -181,3 +181,20 @@ export function parkPhilippines(placed: ParkItem[], w: World, cssW: number, cssH
 function hits(a: ParkItem, b: ParkItem): boolean {
   return Math.abs(a.x - b.x) < a.hw + b.hw + 8 && Math.abs(a.y - b.y) < a.hh + b.hh + 6
 }
+
+export function notesUp(): string {
+  if (typeof document === 'undefined') return '0'
+  return ['realizeNote', 'monoNote', 'aiLog'].map((id) => document.getElementById(id)?.hidden === false ? '1' : '0').join('')
+}
+
+export function hideCovered(placed: ParkItem[], w: World, cssW: number, cssH: number): void {
+  if (cssW <= 599) return
+  const notes = notesUp().includes('1')
+  for (let i = placed.length - 1; i >= 0; i--) {
+    const text = placed[i].lines.join(' ')
+    if ((text === 'KOREA' || text === 'КОРЕЯ') && notes && hitsNotes(placed[i], text, cssW, cssH)) { placed.splice(i, 1); continue }
+    if (text !== 'MONGOLIA' && text !== 'МОНГОЛИЯ') continue
+    const mid = screenToWorld(w, placed[i].x, placed[i].y, cssW, cssH)
+    if (!inCountry('mongolia', mid.x, mid.y) || hitsNotes(placed[i], text, cssW, cssH)) placed.splice(i, 1)
+  }
+}

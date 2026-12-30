@@ -2,6 +2,7 @@ import { worldToScreen } from '../game/camera'
 import type { World } from '../game/world'
 import type { Lang } from '../i18n'
 import { labelHome, pinWorld, settleMap2, stickMap2 } from './label-fit'
+import { notesUp } from './label-park'
 import { MARKS } from './marks'
 
 export { MARKS }
@@ -38,7 +39,7 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.lineWidth = 4
   ctx.strokeStyle = '#FFF8EC'
   ctx.fillStyle = '#4A3728'
-  const hold = w.mapId + ',' + w.level + ',' + lang + ',' + cssW + ',' + cssH
+  const hold = w.mapId + ',' + w.level + ',' + lang + ',' + cssW + ',' + cssH + ',' + notesUp()
   const key = hold + ',' + w.camX + ',' + w.camY + ',' + w.camW + ',' + w.camH + ',' + w.fit
   const fontsReady = typeof document === 'undefined' || !document.fonts || document.fonts.check(ctx.font)
   if (w.mapId === 2 && fontsReady && memoPlaced && memoHold === hold) {
