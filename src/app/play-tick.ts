@@ -19,10 +19,16 @@ import { stepStickers } from '../vfx/stickers'
 import { afterAction, enemyWord, mechWord, speak } from './play'
 import { tickGolden } from './play-golden'
 import type { PlayFx } from './play-fx'
+import { noteZero } from '../game/ach-store'
+import { applyAchievements } from '../game/ach-apply'
+import { syncMusic } from '../audio/music'
+import { mapOf } from '../game/maps'
 import type { AppModel } from './model'
 
 export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): void {
   if (model.screen !== 'play') return
+  syncMusic(!model.ending && !document.hidden, mapOf(model.save.run.level))
+  if (model.ending) return
   model.levelPlayMs += dt
   model.save.meta.levelPlayMs = model.levelPlayMs
   tickGolden(model, dt)
@@ -52,6 +58,11 @@ export function tickPlay(model: AppModel, fx: PlayFx, now: number, dt: number): 
   for (const cue of model.cues) {
     const p = worldToScreen(model.world, cue.x, cue.y, fx.view.cssW, fx.view.cssH)
     spawnPopup(fx.popups, enemyWord(model, cue.word), p.x, p.y - 28, fx.view.cssW, fx.view.cssH, 1, 0)
+    if (cue.word === 0) {
+      noteZero()
+      const unlocked = applyAchievements(model.save, now)
+      for (const id of unlocked) showToast(model.save.lang, id)
+    }
   }
   if (model.mech.cue) {
     const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)

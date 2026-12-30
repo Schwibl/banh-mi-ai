@@ -3,24 +3,35 @@ import { applyCam, worldToScreen } from '../src/game/camera'
 import { damageAt } from '../src/game/combat'
 import { scheduleGolden, stepGolden } from '../src/game/golden'
 import { hitWorld, nearestLive } from '../src/game/hit'
-import { ST_HIT, ST_LIVE, ST_POP } from '../src/game/kinds'
-import { mapOf } from '../src/game/maps'
+import { ST_HIT, ST_LIVE } from '../src/game/kinds'
 import { canAdvance } from '../src/game/progression'
 import { pickAutoTarget, replenish } from '../src/game/replenish'
-import { resetWorld, revealLevel } from '../src/game/spawn'
+import { resetWorld } from '../src/game/spawn'
 import { applyOffline } from '../src/game/offline'
 import { applyRunPrestige } from '../src/game/prestige'
 import { emptySave } from '../src/game/state'
 import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
+import { noteFast, noteReturn, resetAchExtra } from '../src/game/ach-store'
+import { setMilkFromBits } from '../src/game/ach-milk'
 import { resetBuyWait, shopTick, type BuyStyle } from './pacing-buy'
+import { mulberry, pickAim, syncWorld } from './pacing-world'
 
 export type PaceMap = { mobile: boolean; cssW: number; cssH: number }
 
 export const DESK_MAP: PaceMap = { mobile: false, cssW: 1200, cssH: 720 }
 export const PHONE_MAP: PaceMap = { mobile: true, cssW: 364, cssH: 426 }
 
-export type PaceResult = { times: number[]; total: number; stalled: boolean; level: number; lifetime: number; recipes: number }
+export type PaceResult = {
+  times: number[]
+  total: number
+  stalled: boolean
+  level: number
+  lifetime: number
+  recipes: number
+  achLo: number
+  achHi: number
+}
 
 export type PaceOpts = {
   naive?: boolean
@@ -33,41 +44,9 @@ export type PaceOpts = {
   perks?: number
   recipes?: number
   offlineMs?: number
-}
-
-function mulberry(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a = (a + 0x6D2B79F5) >>> 0
-    let t = a
-    t = Math.imul(t ^ (t >>> 15), t | 1)
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
-}
-
-function pickAim(w: ReturnType<typeof createWorld>, preferPop: boolean): number {
-  let live = -1
-  let pop = -1
-  for (let i = 0; i < w.count; i++) {
-    const st = w.state[i]
-    if (st === ST_POP && pop < 0) pop = i
-    if ((st === ST_LIVE || st === ST_HIT) && live < 0) live = i
-  }
-  if (preferPop && pop >= 0) return pop
-  return live >= 0 ? live : pop
-}
-
-function syncWorld(w: ReturnType<typeof createWorld>, level: number, cssW: number, cssH: number): void {
-  if (mapOf(level) !== w.mapId) {
-    resetWorld(w, level)
-    applyCam(w, level, 0, cssW, cssH)
-    replenish(w, true)
-    return
-  }
-  revealLevel(w, level)
-  applyCam(w, level, 0, cssW, cssH)
-  replenish(w, true)
+  achLo?: number
+  achHi?: number
+  reboots?: number
 }
 
 export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, sameSpot = false, naive = false, opts: PaceOpts = {}): PaceResult {
@@ -76,18 +55,24 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   const cssW = map.cssW
   const cssH = map.cssH
   resetBuyWait()
+  resetAchExtra()
   const seed = opts.seed ?? 1
   const rand = mulberry(seed)
   const critRand = mulberry(seed ^ 0x51ed)
   const save = emptySave(true)
   save.hasRun = true
+  save.achievements = opts.achLo ?? 0
+  save.achHi = opts.achHi ?? 0
+  setMilkFromBits({ lo: save.achievements, hi: save.achHi })
   save.meta.weightsTotal = opts.weights ?? 0
   save.meta.weights = opts.weights ?? 0
   save.meta.perks = opts.perks ?? 0
+  save.meta.reboots = opts.reboots ?? 0
   applyRunPrestige(save, opts.recipes ?? 0)
   if (opts.offlineMs && opts.offlineMs > 0) {
     save.meta.lastSeen = 1
     applyOffline(save, 1 + opts.offlineMs)
+    noteReturn()
   }
   const w = createWorld(map.mobile, true)
   resetWorld(w, save.run.level)
@@ -172,17 +157,30 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       }
     }
     if (save.run.level !== lastLevel) {
-      times.push((now - levelStart) / 1000)
+      const spent = now - levelStart
+      times.push(spent / 1000)
+      noteFast(spent)
       levelStart = now
       lastLevel = save.run.level
       syncWorld(w, lastLevel, cssW, cssH)
     }
     if (save.run.level === 10 && canAdvance(save.run, now)) {
-      times.push((now - levelStart) / 1000)
+      const spent = now - levelStart
+      times.push(spent / 1000)
+      noteFast(spent)
       finished = true
       break
     }
   }
   const total = times.reduce((a, b) => a + b, 0)
-  return { times, total, stalled: !finished, level: save.run.level, lifetime: save.meta.lifetime, recipes: save.run.recipes }
+  return {
+    times,
+    total,
+    stalled: !finished,
+    level: save.run.level,
+    lifetime: save.meta.lifetime,
+    recipes: save.run.recipes,
+    achLo: save.achievements,
+    achHi: save.achHi
+  }
 }

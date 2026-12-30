@@ -4,10 +4,11 @@ import { crc32 } from '../src/game/crc'
 import { toBase64Url, Writer } from '../src/game/codec-bytes'
 import { GOLDEN_WAIT_MIN, nextGoldenWait } from '../src/game/golden'
 import { applyOffline, offlineGain } from '../src/game/offline'
-import { buyPerk, canReboot, pendingWeights, PERK_AUTO, PERK_GOLDEN, PERK_HEADSTART, PERK_OFFLINE, PERK_RECIPES, PERK_STARTER, rebootRun, weightMult, weightsFromLifetime } from '../src/game/prestige'
+import { buyPerk, canReboot, pendingWeights, PERK_AUTO, PERK_GOLDEN, PERK_HEADSTART, PERK_OFFLINE, PERK_RECIPES, PERK_STARTER, rebootRun, WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE, weightMult, weightsFromLifetime } from '../src/game/prestige'
 import { decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
 import { encodeSave } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
+import { BASE_PROD_SCALE } from '../src/game/ach-milk'
 import { canAdvance } from '../src/game/progression'
 import { quotaOf, targetOf } from '../src/game/levels'
 
@@ -30,8 +31,8 @@ describe('prestige and offline', () => {
     expect(weightsFromLifetime(500e6)).toBe(26)
     expect(weightsFromLifetime(72e6)).toBeGreaterThanOrEqual(10)
     expect(weightsFromLifetime(72e6)).toBeLessThanOrEqual(30)
-    expect(weightMult(10)).toBeCloseTo(1.74)
-    expect(weightMult(20)).toBeCloseTo(1.74 + 0.002 * 10)
+    expect(weightMult(WEIGHT_KNEE)).toBeCloseTo(1 + WEIGHT_STEP * WEIGHT_KNEE)
+    expect(weightMult(20)).toBeCloseTo(1 + WEIGHT_STEP * WEIGHT_KNEE + WEIGHT_STEP_LATE * 10)
   })
 
   it('unlocks reboot after a win or from level 6', () => {
@@ -140,7 +141,7 @@ describe('prestige and offline', () => {
     save.hasRun = true
     save.run.autoBps = 10
     applyTick(save, 1000, 1000, 0)
-    expect(save.meta.lifetime).toBeCloseTo(10)
+    expect(save.meta.lifetime).toBeCloseTo(10 * BASE_PROD_SCALE)
     expect(save.meta.playMs).toBe(1000)
   })
 
