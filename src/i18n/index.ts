@@ -6,6 +6,7 @@ import { enRealize } from './en-realize'
 import { enRecipes } from './en-recipes'
 import { enShop } from './en-shop'
 import { enStory } from './en-story'
+import { enMech } from './en-mech'
 import { enUi } from './en-ui'
 import { ruAch } from './ru-ach'
 import { ruLevels } from './ru-levels'
@@ -15,12 +16,13 @@ import { ruRealize } from './ru-realize'
 import { ruRecipes } from './ru-recipes'
 import { ruShop } from './ru-shop'
 import { ruStory } from './ru-story'
+import { ruMech } from './ru-mech'
 import { ruUi } from './ru-ui'
 
 export type Lang = 'en' | 'ru'
 
-const EN = { ...enUi, ...enLevels, ...enShop, ...enRecipes, ...enMono, ...enRealize, ...enPrestige, ...enAch, ...enStory }
-const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruRecipes, ...ruMono, ...ruRealize, ...ruPrestige, ...ruAch, ...ruStory }
+const EN = { ...enUi, ...enLevels, ...enShop, ...enRecipes, ...enMono, ...enRealize, ...enPrestige, ...enAch, ...enStory, ...enMech }
+const RU = { ...ruUi, ...ruLevels, ...ruShop, ...ruRecipes, ...ruMono, ...ruRealize, ...ruPrestige, ...ruAch, ...ruStory, ...ruMech }
 
 export type CopyKey = keyof typeof EN
 

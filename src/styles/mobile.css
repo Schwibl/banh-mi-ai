@@ -21,6 +21,24 @@
   .up-name { font-size: 14px; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   .upgrade { min-height: 44px; }
   .recipe { min-height: 44px; }
+  .recipe-panel { position: relative; }
+  .recipe-row {
+    padding-right: 36px;
+    scroll-snap-type: x mandatory;
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 44px), transparent 100%);
+  }
+  .recipe-panel::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    top: 34px;
+    right: 10px;
+    width: 44px;
+    height: 76px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff 82%);
+  }
+  .recipe { flex: 0 0 calc(100% - 52px); max-width: none; min-width: 0; }
   .up-effect { font-size: 12px; }
   .up-buy { flex-wrap: wrap; font-size: 12px; }
 }
@@ -80,6 +98,10 @@
 }
 @media (max-width: 390px) {
   .progress-top { min-height: 104px; }
+}
+@media (max-width: 360px) {
+  .quota-row { min-height: 28px; align-items: flex-start; }
+  .quota-row .mono { white-space: nowrap; }
 }
 @media (max-width: 379px) {
   .app { padding: 6px 6px 12px; }

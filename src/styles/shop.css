@@ -12,12 +12,15 @@
   overflow-x: auto;
   padding-bottom: 4px;
   min-width: 0;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 8px;
 }
 .recipe {
   flex: none;
   min-width: 148px;
   min-height: 72px;
   max-width: 210px;
+  scroll-snap-align: start;
   padding: 6px 10px;
   text-align: left;
   display: flex;

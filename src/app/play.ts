@@ -11,6 +11,10 @@ import { mapOf } from '../game/maps'
 import { refreshShop, renderShop } from '../ui/shop'
 import { showLog, showMono, showRealize, showToast } from '../ui/notify'
 import { clickPayout } from '../game/stats'
+import { clickMapMech, grantMapBonus, hitMapMech, mechBonus } from '../game/map-mech'
+import { syncMapMech } from '../game/map-mech-seed'
+import { formatInt } from '../game/math'
+import { spawnPopup } from '../vfx/popups'
 import { fireBurst, type PlayFx } from './play-fx'
 import { pulseJuice } from './play-juice'
 import { playCrunch, playWhoosh } from '../audio/sfx'
@@ -23,6 +27,12 @@ export type { PlayFx }
 
 export function clickAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   if (model.ending) return
+  syncMapMech(model.mech, model.world.level, model.save.run.autoBps)
+  const mechHit = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH, true)
+  if (mechHit >= 0) {
+    tapMech(model, fx, mechHit)
+    return
+  }
   const idx = hitWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
   if (idx === -2) return
   if (idx < 0) {
@@ -122,9 +132,30 @@ export function pointerCss(fx: PlayFx, ev: PointerEvent): { x: number; y: number
 
 export function hoverAt(model: AppModel, fx: PlayFx, x: number, y: number): void {
   const i = hoverWorld(model.world, x, y, fx.view.cssW, fx.view.cssH)
-  fx.canvas.style.cursor = i >= 0 ? 'pointer' : 'default'
+  const mech = hitMapMech(model.mech, model.world, x, y, fx.view.cssW, fx.view.cssH)
+  fx.canvas.style.cursor = i >= 0 || mech >= 0 ? 'pointer' : 'default'
 }
 
 export function enemyWord(model: AppModel, word: number): string {
   return t(model.save.lang, word === 0 ? 'popZero' : word === 1 ? 'popBonk' : 'popUseless')
+}
+
+export function mechWord(model: AppModel, cue: number): string {
+  if (cue === 1) return t(model.save.lang, 'popZero')
+  if (cue === 2) return t(model.save.lang, 'popTreaty')
+  if (cue === 3) return t(model.save.lang, 'popSurrender')
+  if (cue === 4) return t(model.save.lang, 'popDelivery')
+  if (cue === 5) return t(model.save.lang, 'popFactory')
+  return t(model.save.lang, 'popZero')
+}
+
+function tapMech(model: AppModel, fx: PlayFx, index: number): void {
+  const gained = clickMapMech(model.mech, index)
+  const p = worldToScreen(model.world, model.mech.cueX, model.mech.cueY, fx.view.cssW, fx.view.cssH)
+  spawnPopup(fx.popups, mechWord(model, model.mech.cue), p.x, p.y - 46, fx.view.cssW, fx.view.cssH, 1, 0, false, false, false, true)
+  if (!gained) return
+  const bonus = mechBonus(model.save.run.clickPower)
+  const advanced = grantMapBonus(model.save, bonus, performance.now())
+  spawnPopup(fx.popups, '+' + formatInt(bonus, model.save.lang) + (model.save.lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), p.x, p.y + 28, fx.view.cssW, fx.view.cssH, 2, 0.08, false, false, false, true)
+  afterAction(model, advanced, [])
 }

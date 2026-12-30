@@ -10,6 +10,8 @@ import { syncStats } from '../game/stats'
 import { clearPopups, spawnPopup } from '../vfx/popups'
 import { t } from '../i18n'
 import { mapRasterBytes } from '../engine/map-cache'
+import { worldToScreen } from '../game/camera'
+import { syncMapMech } from '../game/map-mech-seed'
 import type { PlayFx } from './play-fx'
 import { completeWin } from './flow'
 import { grantAchBits } from '../game/achievements'
@@ -36,6 +38,7 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       forceCrit: () => void
       finale: () => void
       grantAch: (id: string) => void
+      mech: () => { kind: number; x: number; y: number; dyson: number }[]
     }
   }
   host.__bmQa = {
@@ -87,6 +90,15 @@ export function installQa(model: AppModel, fx: PlayFx): void {
       persistSave(model.save)
     },
     forceCrit: () => armCrit(),
+    mech: () => {
+      syncMapMech(model.mech, model.world.level, model.save.run.autoBps)
+      const out = []
+      for (let i = 0; i < model.mech.n; i++) {
+        const p = worldToScreen(model.world, model.mech.x[i], model.mech.y[i], fx.view.cssW, fx.view.cssH)
+        out.push({ kind: model.mech.kind[i], x: p.x, y: p.y, dyson: model.mech.dyson })
+      }
+      return out
+    },
     seedOffline: (awayMs = 60 * 60 * 1000) => {
       model.save.hasRun = true
       model.save.run.upgrades[1] = Math.max(model.save.run.upgrades[1], 8)
