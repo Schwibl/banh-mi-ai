@@ -66,6 +66,7 @@ export function ruPlural(n: number, one: string, few: string, many: string): str
 
 export function pctWord(lang: Lang, n: number): string {
   if (lang !== 'ru') return t(lang, n === 1 ? 'achPctOne' : 'achPctMany')
+  if (!Number.isInteger(n)) return t(lang, 'achPctFew')
   return ruPlural(n, t(lang, 'achPctOne'), t(lang, 'achPctFew'), t(lang, 'achPctMany'))
 }
 

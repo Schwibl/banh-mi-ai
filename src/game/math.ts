@@ -82,7 +82,7 @@ export function formatTime(ms: number): string {
 }
 
 export function formatPct(n: number, lang: string): string {
-  return new Intl.NumberFormat(lang === 'ru' ? 'ru' : 'en', { maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(n)
+  return new Intl.NumberFormat(lang === 'ru' ? 'ru' : 'en', { maximumFractionDigits: 3, minimumFractionDigits: 0 }).format(n)
 }
 
 export function formatPlayTime(ms: number): string {

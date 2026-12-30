@@ -86,11 +86,11 @@ describe('level pacing curve', () => {
     }
   }, 60000)
 
-  it('keeps every 3 cps buying style at or under 180 s per level', () => {
+  it('keeps every 3 cps buying style at or under 165 s per level', () => {
     for (const style of ALL) {
       const run = simulatePace(3, true, 50 * 60 * 1000, false, false, { style })
       expect(run.stalled, style).toBe(false)
-      expectBand(run.times, style + ' 3cps', 0, 180)
+      expectBand(run.times, style + ' 3cps', 0, 165)
     }
   }, 60000)
 
@@ -102,7 +102,7 @@ describe('level pacing curve', () => {
         expectBand(fast.times, entry.name + ' ' + style + ' 6cps', style === 'saver' || style === 'saver20' ? 12 : 20, 120)
         const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style, map: entry.map })
         expect(slow.stalled, entry.name + ' ' + style).toBe(false)
-        expectBand(slow.times, entry.name + ' ' + style + ' 3cps', 0, 180)
+        expectBand(slow.times, entry.name + ' ' + style + ' 3cps', 0, 165)
       }
       for (const aim of ['bake', 'tap'] as const) {
         for (const style of ALL) {
@@ -111,7 +111,7 @@ describe('level pacing curve', () => {
           expectBand(fast.times, entry.name + ' ' + aim + ' ' + style + ' 6cps', style === 'saver' || style === 'saver20' ? 12 : 20, 120)
           const slow = simulatePace(3, true, 50 * 60 * 1000, false, false, { style, map: entry.map, aim })
           expect(slow.stalled, entry.name + ' ' + aim + ' ' + style).toBe(false)
-          expectBand(slow.times, entry.name + ' ' + aim + ' ' + style + ' 3cps', 0, 180)
+          expectBand(slow.times, entry.name + ' ' + aim + ' ' + style + ' 3cps', 0, 165)
         }
       }
     }

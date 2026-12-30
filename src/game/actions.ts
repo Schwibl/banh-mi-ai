@@ -1,5 +1,5 @@
 import { applyAchievements } from './ach-apply'
-import { prodBoost, setMilkFromBits } from './ach-milk'
+import { milkMult, setMilkFromBits } from './ach-milk'
 import { type AchId } from './achievements'
 import { buyRecipe, buyUpgrade, type BuyReport } from './buy'
 import { clickGolden, type GoldenEffect } from './golden'
@@ -66,7 +66,7 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   run.elapsedMs += dt
   decayCombo(run, now)
   notePlay(save, dt)
-  grant(save, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * prodBoost() * (dt / 1000)))
+  grant(save, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * milkMult() * (dt / 1000)))
   const rate = currentRate(run, now)
   if (rate > run.peakBps) run.peakBps = rate
   const peak = latchDestruction(run, now)

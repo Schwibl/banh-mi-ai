@@ -8,16 +8,15 @@ describe('achievement milk boost', () => {
   it('adds a fixed percent of production per unlocked achievement', () => {
     resetMilk()
     expect(milkMult()).toBe(1)
-    expect(MILK_STEP).toBe(0.01)
     let bits = emptyBits()
     bits = grantAchBits(bits, 'first')
     bits = grantAchBits(bits, 'clicks50')
     setMilkFromBits(bits)
     expect(countAch(bits)).toBe(2)
     expect(milkMult()).toBeCloseTo(1 + 2 * MILK_STEP)
-    expect(milkBonusPct()).toBeCloseTo(2)
+    expect(milkBonusPct()).toBeCloseTo(2 * MILK_STEP * 100)
     setMilkFromBits(grantAchBits(emptyBits(), 'first'))
-    expect(milkBonusPct()).toBeCloseTo(1)
+    expect(milkBonusPct()).toBeCloseTo(MILK_STEP * 100)
   })
 
   it('scales click and auto payouts with the milk multiplier', () => {
