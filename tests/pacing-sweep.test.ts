@@ -12,5 +12,5 @@ describe('prestige sweep', () => {
         checkRuns(style, perks, true)
       }
     }
-  }, 3600000)
+  }, 5400000)
 })

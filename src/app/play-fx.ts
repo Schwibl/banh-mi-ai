@@ -26,19 +26,22 @@ export function fireBurst(
   chaos: boolean,
   baked: boolean,
   enemy: boolean,
-  kind: number
+  kind: number,
+  crit = false
 ): void {
   const mobile = isMobile()
   const words = pops(lang)
-  if (!reduced) burstParticles(fx.particles, x, y, chaos ? (mobile ? 16 : 28) : baked ? (mobile ? 10 : 16) : 5, mobile)
+  if (!reduced) burstParticles(fx.particles, x, y, crit ? (mobile ? 18 : 28) : chaos ? (mobile ? 16 : 28) : baked ? (mobile ? 10 : 16) : 5, mobile)
   if ((baked && clicks % 2 === 0) || chaos) spawnStickers(fx.stickers, level, x, y, fx.view.cssW, fx.view.cssH, chaos, reduced)
   if (chaos) {
     words.slice(0, 6).forEach((word, i) => spawnPopup(fx.popups, word, fx.view.cssW * (0.2 + (i % 3) * 0.3), fx.view.cssH * (0.3 + Math.floor(i / 3) * 0.35), fx.view.cssW, fx.view.cssH, i, i * 0.035))
     return
   }
-  const word = baked
-    ? (enemy ? t(lang, 'popTaste') : words[clicks % words.length])
-    : t(lang, kind === 23 ? 'popBonk' : 'popCrunch')
-  spawnPopup(fx.popups, word, x, y - 36, fx.view.cssW, fx.view.cssH, 0, 0)
-  spawnPopup(fx.popups, '+' + formatInt(Math.floor(clickPower), lang) + (lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), x, y - 8, fx.view.cssW, fx.view.cssH, 2, 0.04)
+  const word = crit
+    ? t(lang, 'popCrit')
+    : baked
+      ? (enemy ? t(lang, 'popTaste') : words[clicks % words.length])
+      : t(lang, kind === 23 ? 'popBonk' : 'popCrunch')
+  spawnPopup(fx.popups, word, x, y - (crit ? 88 : 36), fx.view.cssW, fx.view.cssH, 0, 0, false, false, crit)
+  spawnPopup(fx.popups, '+' + formatInt(Math.floor(clickPower), lang) + (lang === 'ru' ? ' Бан Ми' : ' Banh Mi'), x, y + (crit ? 28 : -8), fx.view.cssW, fx.view.cssH, 2, 0.04)
 }

@@ -80,6 +80,8 @@ export const enUi = {
   popStar: 'star toast!',
   popBonk: 'bonk!',
   popCrunch: 'crunch!',
+  popCrit: 'CRUNCH!',
+  combo: 'Combo',
   popZero: '0 dmg!',
   popUseless: 'useless!',
   scrollHint: 'More upgrades below',

@@ -6,7 +6,7 @@ import { hitWorld, nearestLive } from '../src/game/hit'
 import { ST_HIT, ST_LIVE, ST_POP } from '../src/game/kinds'
 import { mapOf } from '../src/game/maps'
 import { canAdvance } from '../src/game/progression'
-import { replenish } from '../src/game/replenish'
+import { pickAutoTarget, replenish } from '../src/game/replenish'
 import { resetWorld, revealLevel } from '../src/game/spawn'
 import { applyOffline } from '../src/game/offline'
 import { applyRunPrestige } from '../src/game/prestige'
@@ -15,23 +15,12 @@ import { stepWorld } from '../src/game/step'
 import { createWorld } from '../src/game/world'
 import { resetBuyWait, shopTick, type BuyStyle } from './pacing-buy'
 
-export type PaceMap = {
-  mobile: boolean
-  cssW: number
-  cssH: number
-}
+export type PaceMap = { mobile: boolean; cssW: number; cssH: number }
 
 export const DESK_MAP: PaceMap = { mobile: false, cssW: 1200, cssH: 720 }
 export const PHONE_MAP: PaceMap = { mobile: true, cssW: 364, cssH: 426 }
 
-export type PaceResult = {
-  times: number[]
-  total: number
-  stalled: boolean
-  level: number
-  lifetime: number
-  recipes: number
-}
+export type PaceResult = { times: number[]; total: number; stalled: boolean; level: number; lifetime: number; recipes: number }
 
 export type PaceOpts = {
   naive?: boolean
@@ -87,7 +76,9 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   const cssW = map.cssW
   const cssH = map.cssH
   resetBuyWait()
-  const rand = mulberry(opts.seed ?? 1)
+  const seed = opts.seed ?? 1
+  const rand = mulberry(seed)
+  const critRand = mulberry(seed ^ 0x51ed)
   const save = emptySave(true)
   save.hasRun = true
   save.meta.weightsTotal = opts.weights ?? 0
@@ -106,6 +97,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
   let now = 0
   let clickAcc = 0
   let buyAcc = 0
+  let autoAt = 0
   const times: number[] = []
   let levelStart = 0
   let lastLevel = save.run.level
@@ -122,6 +114,10 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
     }
     applyCam(w, save.run.level, Math.min(0.03, save.run.levelBakes / 200), cssW, cssH)
     stepWorld(w, 0.05, cues)
+    if (save.run.autoBps > 0 && now - autoAt >= 700) {
+      const autoIdx = pickAutoTarget(w)
+      if (autoIdx >= 0) { autoAt = now; damageAt(w, autoIdx, 1) }
+    }
     clickAcc += 50
     while (clickAcc >= 1000 / cps) {
       clickAcc -= 1000 / cps
@@ -133,7 +129,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
           continue
         }
         const hit = damageAt(w, idx, save.run.clickPower)
-        if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+        if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked, critRand)
         replenish(w, true)
         continue
       }
@@ -165,7 +161,7 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
       const hitIdx = hitWorld(w, aimX, aimY, cssW, cssH)
       if (hitIdx < 0) continue
       const hit = damageAt(w, hitIdx, save.run.clickPower)
-      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked)
+      if (hit.hit) applyClick(save, now, 0, hit.points, hit.baked, critRand)
       replenish(w, true)
     }
     if (buy) {
@@ -188,12 +184,5 @@ export function simulatePace(cps: number, buy: boolean, maxMs = 40 * 60 * 1000, 
     }
   }
   const total = times.reduce((a, b) => a + b, 0)
-  return {
-    times,
-    total,
-    stalled: !finished,
-    level: save.run.level,
-    lifetime: save.meta.lifetime,
-    recipes: save.run.recipes
-  }
+  return { times, total, stalled: !finished, level: save.run.level, lifetime: save.meta.lifetime, recipes: save.run.recipes }
 }

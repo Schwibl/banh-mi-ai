@@ -1,3 +1,7 @@
+import { WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE } from '../game/prestige'
+import { RECIPE_KEEP } from '../game/recipes'
+import { pctLabel } from './prestige-pct'
+
 export const enPrestige = {
   reboot: 'Reboot the model',
   rebootAsk: 'Reboot and reset this run? You keep the Neural Weights.',
@@ -6,7 +10,7 @@ export const enPrestige = {
   weights: 'Neural Weights',
   weightsShop: 'Weights shop',
   weightsHave: 'Unspent weights: {n}',
-  weightsBonus: 'Each of the first 10 weights adds 8.2 percent output. Each later weight adds 1.5 percent.',
+  weightsBonus: 'Each of the first ' + WEIGHT_KNEE + ' weights adds ' + pctLabel(WEIGHT_STEP, false) + ' percent output. Each later weight adds ' + pctLabel(WEIGHT_STEP_LATE, false) + ' percent.',
   weightsGain: 'Weights: +{n}',
   perkBuy: 'Buy for {n}',
   perkOwned: 'Owned',
@@ -15,7 +19,7 @@ export const enPrestige = {
   perkGolden: 'Warm ovens',
   perkGoldens: 'Golden Banh Mi appears 20 percent more often.',
   perkRecipes: 'Recipe memory',
-  perkRecipess: 'Recipes you already learned cost 20 percent less after a reboot.',
+  perkRecipess: 'Recipes you already learned cost ' + pctLabel(1 - RECIPE_KEEP, false) + ' percent less after a reboot.',
   perkAuto: 'Night shift',
   perkAutos: 'Auto income rises by 12 percent.',
   perkHeadstart: 'Skip the stall',

@@ -7,7 +7,7 @@ import { encodeSave } from '../src/game/save-codec'
 import { emptySave } from '../src/game/state'
 import { syncStats } from '../src/game/stats'
 import { buyRecipe } from '../src/game/buy'
-import { recipeCost } from '../src/game/recipes'
+import { RECIPE_KEEP, recipeCost } from '../src/game/recipes'
 import { loadSave } from '../src/game/storage'
 import { finishWin } from '../src/game/actions'
 
@@ -25,7 +25,7 @@ describe('prestige audit fixes', () => {
     expect(save.run.autoBps).toBeGreaterThan(early)
   })
 
-  it('charges 20 percent less for a kept recipe after a reboot', () => {
+  it('charges the kept recipe discount after a reboot', () => {
     const save = emptySave(true)
     save.hasRun = true
     save.meta.perks = PERK_RECIPES
@@ -34,8 +34,9 @@ describe('prestige audit fixes', () => {
     rebootRun(save, 1)
     expect(save.run.recipes).toBe(0)
     expect(save.run.keptRecipes).toBe(1)
-    expect(recipeCost(save.run, 0)).toBe(72)
-    save.run.total = 72
+    const kept = Math.ceil(90 * RECIPE_KEEP)
+    expect(recipeCost(save.run, 0)).toBe(kept)
+    save.run.total = kept
     expect(buyRecipe(save, 0, 2)).not.toBeNull()
     expect(save.run.recipes).toBe(1)
   })
@@ -67,10 +68,10 @@ describe('prestige audit fixes', () => {
   })
 
   it('tapers the weight bonus after 10 weights', () => {
-    expect(weightMult(10)).toBeCloseTo(1.82)
-    expect(weightMult(15)).toBeCloseTo(1.82 + 0.015 * 5)
-    expect(weightMult(25)).toBeCloseTo(1.82 + 0.015 * 15)
-    expect(weightMult(25)).toBeLessThan(1 + 0.082 * 25)
+    expect(weightMult(10)).toBeCloseTo(1.74)
+    expect(weightMult(15)).toBeCloseTo(1.74 + 0.002 * 5)
+    expect(weightMult(25)).toBeCloseTo(1.74 + 0.002 * 15)
+    expect(weightMult(25)).toBeLessThan(1 + 0.074 * 25)
   })
 
   it('starts the headstart perk with level 1 cash', () => {

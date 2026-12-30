@@ -33,7 +33,17 @@ export function buildPlay(main: HTMLElement): void {
   const boost = el('span', 'boost-chip')
   boost.id = 'boostChip'
   boost.hidden = true
-  top.append(levelLab, rate, target, baked, boost)
+  const combo = el('span', 'combo-badge')
+  combo.id = 'comboBadge'
+  combo.classList.add('combo-badge--idle')
+  combo.setAttribute('role', 'status')
+  combo.setAttribute('aria-hidden', 'true')
+  const comboCount = el('strong')
+  comboCount.id = 'comboCount'
+  const comboMul = el('span')
+  comboMul.id = 'comboMul'
+  combo.append(comboCount, comboMul)
+  top.append(levelLab, rate, target, baked, boost, combo)
   const bar = el('div', 'progress')
   bar.id = 'progress'
   bar.setAttribute('role', 'progressbar')

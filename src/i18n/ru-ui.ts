@@ -80,6 +80,8 @@ export const ruUi = {
   popStar: 'звёздный тост!',
   popBonk: 'тук!',
   popCrunch: 'хрусть!',
+  popCrit: 'ХРУСЬ!',
+  combo: 'Комбо',
   popZero: '0 урона!',
   popUseless: 'бесполезно!',
   scrollHint: 'Ниже ещё улучшения',

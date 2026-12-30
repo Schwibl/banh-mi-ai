@@ -5,6 +5,8 @@ import { noteClick, noteGain, noteGolden, notePlay, noteWin } from './ledger'
 import { snapshotPrestige } from './prestige'
 import { recordClick } from './math'
 import { currentRate, latchDestruction, tryAdvance } from './progression'
+import { decayCombo, noteComboHit } from './combo'
+import { CRIT_MUL, rollCrit } from './crit'
 import { autoPayout, capBoostPay, clickPayout, clickPayoutBase, syncStats } from './stats'
 import { UPGRADES } from './upgrades'
 import type { SaveState, ScoreRow } from './state'
@@ -12,6 +14,8 @@ import type { SaveState, ScoreRow } from './state'
 export type ActionResult = {
   advanced: 'stay' | 'next' | 'win'
   unlocked: AchId[]
+  crit: boolean
+  payMul: number
 }
 
 export { buyRecipe, buyUpgrade }
@@ -45,10 +49,13 @@ function grant(save: SaveState, gained: number): void {
   noteGain(save, gained)
 }
 
-export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean): ActionResult {
+export function applyClick(save: SaveState, now: number, chaosCount: number, points: number, baked: boolean, rand: () => number = Math.random): ActionResult {
   const run = save.run
   const n = Math.max(1, points)
-  grant(save, capBoostPay(run, n * clickPayout(run), n * clickPayoutBase(run)))
+  const comboMul = noteComboHit(run, now)
+  const crit = rollCrit(rand)
+  const payMul = comboMul * (crit ? CRIT_MUL : 1)
+  grant(save, capBoostPay(run, n * clickPayout(run) * payMul, n * clickPayoutBase(run) * payMul))
   run.clicks++
   noteClick(save)
   if (baked) {
@@ -62,12 +69,13 @@ export function applyClick(save: SaveState, now: number, chaosCount: number, poi
   const advanced = tryAdvance(run, now)
   if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
-  return { advanced, unlocked }
+  return { advanced, unlocked, crit, payMul }
 }
 
 export function applyTick(save: SaveState, now: number, dt: number, chaosCount: number): ActionResult {
   const run = save.run
   run.elapsedMs += dt
+  decayCombo(run, now)
   notePlay(save, dt)
   grant(save, capBoostPay(run, autoPayout(run) * (dt / 1000), run.autoBps * (dt / 1000)))
   const rate = currentRate(run, now)
@@ -76,7 +84,7 @@ export function applyTick(save: SaveState, now: number, dt: number, chaosCount: 
   const advanced = tryAdvance(run, now)
   if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
-  return { advanced, unlocked }
+  return { advanced, unlocked, crit: false, payMul: 1 }
 }
 
 export function applyGolden(save: SaveState, now: number, rand = Math.random): { effect: GoldenEffect; result: ActionResult } | null {
@@ -91,7 +99,7 @@ export function applyGolden(save: SaveState, now: number, rand = Math.random): {
   const advanced = tryAdvance(save.run, now)
   if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { destruction: peak, won: advanced === 'win' })
-  return { effect, result: { advanced, unlocked } }
+  return { effect, result: { advanced, unlocked, crit: false, payMul: 1 } }
 }
 
 export function applyChaos(save: SaveState, now: number, chaosCount: number, hits: number, baked: number): ActionResult | null {
@@ -111,7 +119,7 @@ export function applyChaos(save: SaveState, now: number, chaosCount: number, hit
   const advanced = tryAdvance(save.run, now)
   if (advanced === 'next') save.meta.offlinePaid = 0
   const unlocked = applyAch(save, now, { chaos: chaosCount, destruction: peak, won: advanced === 'win' })
-  return { advanced, unlocked }
+  return { advanced, unlocked, crit: false, payMul: 1 }
 }
 
 export function finishWin(save: SaveState, now: number): ScoreRow {

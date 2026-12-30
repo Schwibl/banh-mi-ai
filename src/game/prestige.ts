@@ -48,10 +48,14 @@ export function canReboot(save: SaveState): boolean {
   return save.hasRun && save.run.level >= 6
 }
 
+export const WEIGHT_KNEE = 10
+export const WEIGHT_STEP = 0.074
+export const WEIGHT_STEP_LATE = 0.002
+
 export function weightMult(weights: number): number {
   const n = Math.max(0, weights)
-  if (n <= 10) return 1 + 0.082 * n
-  return 1.82 + 0.015 * (n - 10)
+  if (n <= WEIGHT_KNEE) return 1 + WEIGHT_STEP * n
+  return 1 + WEIGHT_STEP * WEIGHT_KNEE + WEIGHT_STEP_LATE * (n - WEIGHT_KNEE)
 }
 
 export function buyPerk(save: SaveState, bit: number): boolean {

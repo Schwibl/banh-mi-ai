@@ -1,0 +1,36 @@
+.combo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 84px;
+  min-height: 28px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #FFEAF0;
+  border: 2px solid #4A3728;
+  font-weight: 900;
+  font-size: 13px;
+}
+.combo-badge--idle { visibility: hidden; }
+.combo-badge--up { animation: comboWobble 180ms ease; }
+.combo-badge--gone { opacity: 0; transform: scale(0.6); transition: opacity 160ms ease, transform 160ms ease; }
+.combo-badge--calm.combo-badge--up { animation: none; }
+.combo-badge--calm.combo-badge--gone { transition: none; }
+@keyframes comboWobble {
+  0% { transform: rotate(0deg) scale(1); }
+  40% { transform: rotate(-6deg) scale(1.08); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+.scene--juice { animation: sceneJuice 160ms ease; }
+body.reduced .scene--juice { animation: none; }
+@keyframes sceneJuice {
+  0% { transform: scale(1, 1); }
+  40% { transform: scale(1.03, 0.96); }
+  100% { transform: scale(1, 1); }
+}
+.upgrade:not([aria-disabled="true"]) {
+  box-shadow: 0 0 0 2px #BDE5A8, 0 3px 0 var(--color-border-default);
+}
+.upgrade:not([aria-disabled="true"]):hover {
+  box-shadow: 0 0 0 2px #BDE5A8, 0 5px 0 var(--color-border-default);
+}

@@ -5,6 +5,7 @@ import { t } from '../i18n'
 import { syncGolden } from '../ui/golden'
 import { syncSlowHint } from '../ui/hud'
 import { afterAction } from './play'
+import { pulseJuice } from './play-juice'
 import { burstParticles } from '../engine/particles'
 import { isMobile } from '../engine/motion'
 import { spawnPopup } from '../vfx/popups'
@@ -31,6 +32,7 @@ export function tapGolden(model: AppModel, fx: PlayFx): void {
   if (!model.save.reduced) burstParticles(fx.particles, x, y, isMobile() ? 18 : 28, isMobile())
   spawnStickers(fx.stickers, model.save.run.level, x, y, fx.view.cssW, fx.view.cssH, true, model.save.reduced)
   syncGolden(model.save.lang, model.save.run, model.save.reduced)
+  if (model.save.meta.goldens === 1) pulseJuice(model.save.reduced, 'golden')
   afterAction(model, hit.result.advanced, hit.result.unlocked)
   persistWorld(model)
 }
