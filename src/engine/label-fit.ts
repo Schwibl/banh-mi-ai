@@ -112,14 +112,27 @@ function clearIsland(item: Item, text: string, w: World, cssW: number, cssH: num
 
 function fitBox(item: Item, text: string, w: World, cssW: number, cssH: number): void {
   if (!countryOf(text)) return
-  for (let n = 0; n < 16 && !boxOk(item, text, w, cssW, cssH); n++) {
-    if (item.scale <= 0.46) break
-    const next = Math.max(0.46, item.scale - 0.04)
-    const k = next / item.scale
-    item.scale = next
-    item.hw *= k
-    item.hh *= k
+  if (boxOk(item, text, w, cssW, cssH)) return
+  let lo = 0.46
+  let hi = item.scale
+  let best = 0.46
+  for (let n = 0; n < 7; n++) {
+    const mid = (lo + hi) / 2
+    setScale(item, mid)
+    if (boxOk(item, text, w, cssW, cssH)) {
+      best = mid
+      lo = mid
+    } else hi = mid
   }
+  setScale(item, best)
+}
+
+function setScale(item: Item, scale: number): void {
+  const baseHw = item.baseHw || item.hw
+  const baseHh = item.baseHh || item.hh
+  item.scale = scale
+  item.hw = baseHw * scale
+  item.hh = baseHh * scale
 }
 
 function holdItem(item: Item, text: string, w: World, cssW: number, cssH: number): void {

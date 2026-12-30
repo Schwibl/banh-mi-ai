@@ -6,6 +6,10 @@ import { MARKS } from './marks'
 
 export { MARKS }
 
+const MAP2 = MARKS.filter((mark) => mark.map === 2)
+let memoKey = ''
+let memoPlaced: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number }[] | null = null
+
 function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   if (ctx.measureText(text).width <= maxW) return [text]
   const words = text.split(' ')
@@ -34,6 +38,13 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
   ctx.lineWidth = 4
   ctx.strokeStyle = '#FFF8EC'
   ctx.fillStyle = '#4A3728'
+  const key = w.mapId + ',' + w.level + ',' + lang + ',' + cssW + ',' + cssH + ',' + w.camX + ',' + w.camY + ',' + w.camW + ',' + w.camH + ',' + w.fit
+  const fontsReady = typeof document === 'undefined' || !document.fonts || document.fonts.check(ctx.font)
+  if (w.mapId === 2 && fontsReady && memoPlaced && memoKey === key) {
+    drawPlaced(ctx, memoPlaced, narrow)
+    ctx.restore()
+    return
+  }
   const placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; bot: number; rot: number; scale: number; top: number; baseHw?: number; baseHh?: number }[] = []
   const maxW = Math.max(40, cssW - 16)
   for (const mark of MARKS) {
@@ -98,8 +109,17 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     }
     placed.push({ x, y, hw, hh, lines, sub, lineH, bot, rot: mark.rot ?? 0, scale: 1, top })
   }
-  if (w.mapId === 2) settleMap2(placed, MARKS.filter((mark) => mark.map === 2), w, cssW, cssH)
+  if (w.mapId === 2) settleMap2(placed, MAP2, w, cssW, cssH)
   else separate(placed, cssW, cssH)
+  if (w.mapId === 2 && fontsReady) {
+    memoKey = key
+    memoPlaced = placed
+  }
+  drawPlaced(ctx, placed, narrow)
+  ctx.restore()
+}
+
+function drawPlaced(ctx: CanvasRenderingContext2D, placed: { x: number; y: number; hw: number; hh: number; lines: string[]; sub?: string; lineH: number; rot: number; scale: number }[], narrow: boolean): void {
   for (const item of placed) {
     ctx.save()
     if (item.scale !== 1) {
@@ -125,7 +145,6 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     }
     ctx.restore()
   }
-  ctx.restore()
 }
 
 function separate(placed: { x: number; y: number; hw: number; hh: number; bot: number; top: number }[], cssW: number, cssH: number): void {
