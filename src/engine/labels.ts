@@ -19,7 +19,7 @@ export const MARKS: Mark[] = [
   { map: 2, x: 1000, y: 620, en: 'PHILIPPINES', ru: 'ФИЛИППИНЫ' },
   { map: 2, x: 180, y: 835, en: 'INDIAN OCEAN', ru: 'ИНДИЙСКИЙ ОКЕАН' },
   { map: 2, x: 1320, y: 365, en: 'PACIFIC OCEAN', ru: 'ТИХИЙ ОКЕАН' },
-  { map: 2, x: 608, y: 492, en: 'LAOS', ru: 'ЛАОС' },
+  { map: 2, x: 670, y: 508, en: 'LAOS', ru: 'ЛАОС' },
   { map: 2, x: 860, y: 335, en: 'CHINA', ru: 'КИТАЙ' },
   { map: 2, x: 644, y: 560, en: 'THAILAND', ru: 'ТАИЛАНД' },
   { map: 2, x: 704, y: 604, en: 'CAMBODIA', ru: 'КАМБОДЖА' },
@@ -27,8 +27,8 @@ export const MARKS: Mark[] = [
   { map: 2, x: 760, y: 580, en: 'DA NANG', ru: 'ДАНАНГ' },
   { map: 2, x: 718, y: 640, en: 'HO CHI MINH CITY', ru: 'ХОШИМИН' },
   { map: 2, x: 868, y: 492, en: 'EAST SEA', ru: 'ВОСТОЧНОЕ МОРЕ' },
-  { map: 2, x: 836, y: 546, en: 'Quần đảo Hoàng Sa', ru: 'Quần đảo Hoàng Sa' },
-  { map: 2, x: 863, y: 658, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
+  { map: 2, x: 848, y: 538, en: 'Quần đảo Hoàng Sa', ru: 'Quần đảo Hoàng Sa' },
+  { map: 2, x: 876, y: 672, en: 'Quần đảo Trường Sa', ru: 'Quần đảo Trường Sa' },
   { map: 3, x: 190, y: 655, en: 'SUN', ru: 'СОЛНЦЕ' },
   { map: 3, x: 390, y: 350, en: 'MERCURY', ru: 'МЕРКУРИЙ' },
   { map: 3, x: 385, y: 716, en: 'VENUS', ru: 'ВЕНЕРА' },
@@ -83,7 +83,8 @@ export function paintLabels(ctx: CanvasRenderingContext2D, w: World, cssW: numbe
     if (p.x < -40 || p.y < -40 || p.x > cssW + 40 || p.y > cssH + 40) continue
     const text = lang === 'ru' ? mark.ru : mark.en
     const sub = lang === 'ru' ? mark.subRu : mark.subEn
-    const lines = wrapLines(ctx, text, narrow && text.length > 13 ? Math.min(maxW, 84) : maxW)
+    const island = text === 'Quần đảo Hoàng Sa' || text === 'Quần đảo Trường Sa'
+    const lines = wrapLines(ctx, text, island && cssW <= 1280 ? Math.min(maxW, narrow ? 72 : 96) : narrow && text.length > 13 ? Math.min(maxW, 84) : maxW)
     let textW = 0
     for (const line of lines) textW = Math.max(textW, ctx.measureText(line).width)
     if (sub) textW = Math.max(textW, ctx.measureText(sub).width)

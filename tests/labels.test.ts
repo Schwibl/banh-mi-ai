@@ -86,12 +86,18 @@ describe('map labels', () => {
         paintLabels(ctx, w, cssW, cssH, lang)
         for (const cluster of clusters) {
           const key = cluster.text.includes('Hoàng') ? 'Hoàng' : 'Trường'
-          const mine = drawn.filter((row) => row.text === cluster.text || row.text.includes(key))
+          const named = drawn.filter((row) => row.text === cluster.text || row.text.includes(key))
+          const mine = drawn.filter((row) => named.includes(row) || (row.text === 'Quần đảo' && named.some((other) => Math.abs(other.x - row.x) < 2 && Math.abs(other.y - row.y) < 24)))
           expect(mine.length, lang + ' ' + cssW + ' ' + cluster.text).toBeGreaterThan(0)
           const x = mine.reduce((sum, row) => sum + row.x, 0) / mine.length
           const y = mine.reduce((sum, row) => sum + row.y, 0) / mine.length
           const world = screenToWorld(w, x, y, cssW, cssH)
           expect(Math.hypot(world.x - cluster.x, world.y - cluster.y), lang + ' ' + cssW + ' ' + cluster.text).toBeLessThan(40)
+        }
+        if (cssW <= 1280) {
+          expect(drawn.some((row) => row.text === 'Quần đảo'), lang + ' ' + cssW + ' wrap').toBe(true)
+          expect(drawn.some((row) => row.text === 'Hoàng Sa'), lang + ' ' + cssW + ' hoang').toBe(true)
+          expect(drawn.some((row) => row.text === 'Trường Sa'), lang + ' ' + cssW + ' truong').toBe(true)
         }
       }
     }

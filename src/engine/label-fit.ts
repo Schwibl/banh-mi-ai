@@ -60,6 +60,7 @@ export function settleMap2(placed: Item[], anchors: { x: number; y: number; en: 
     clearIslands(item, islands, cssW, cssH)
   }
   for (const item of islands) pinIsland(item, item.lines.join(' '), anchors, w, cssW, cssH)
+  for (const item of islands) clearPins(item, pins, cssW, cssH)
 }
 
 function pinIsland(item: Item, text: string, anchors: { x: number; y: number; en: string; ru: string }[], w: World, cssW: number, cssH: number): void {
@@ -70,6 +71,17 @@ function pinIsland(item: Item, text: string, anchors: { x: number; y: number; en
   item.y = home.y
   item.scale = 1
   clampItem(item, cssW, cssH)
+}
+
+function clearPins(item: Item, pins: Item[], cssW: number, cssH: number): void {
+  for (const pin of pins) {
+    if (!overlaps(item, pin)) continue
+    const dx = item.x - pin.x
+    const dy = item.y - pin.y
+    if (Math.abs(dx) >= Math.abs(dy)) item.x += dx < 0 ? -6 : 6
+    else item.y += dy < 0 ? -6 : 6
+    clampItem(item, cssW, cssH)
+  }
 }
 
 function clearIslands(item: Item, islands: Item[], cssW: number, cssH: number): void {
@@ -136,7 +148,7 @@ function homeOk(text: string, x: number, y: number): boolean {
   if (text === 'THAILAND' || text === 'ТАИЛАНД') return x >= 624 && x <= 668 && y >= 548 && y <= 576
   if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return x >= 688 && x <= 724 && y >= 592 && y <= 616
   if (text === 'DA NANG' || text === 'ДАНАНГ') return x >= 728 && x <= 768 && y >= 548 && y <= 590
-  if (text === 'LAOS' || text === 'ЛАОС') return x >= 592 && x <= 628 && y >= 480 && y <= 504
+  if (text === 'LAOS' || text === 'ЛАОС') return x >= 652 && x <= 692 && y >= 492 && y <= 522
   return true
 }
 
@@ -146,7 +158,7 @@ function landHome(text: string): { x: number; y: number } {
   if (text === 'THAILAND' || text === 'ТАИЛАНД') return { x: 644, y: 560 }
   if (text === 'CAMBODIA' || text === 'КАМБОДЖА') return { x: 704, y: 604 }
   if (text === 'DA NANG' || text === 'ДАНАНГ') return { x: 760, y: 580 }
-  if (text === 'LAOS' || text === 'ЛАОС') return { x: 608, y: 492 }
+  if (text === 'LAOS' || text === 'ЛАОС') return { x: 670, y: 508 }
   return { x: 700, y: 540 }
 }
 

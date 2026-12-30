@@ -93,6 +93,7 @@ function spawnOne(w: World, n: number): boolean {
   const kind = pickKind(w, n)
   const spot = placeSpot(w, n, kind)
   if (!spot) return false
+  if (w.level === 4 && eastShort(w) && (spot.x < MAP1_EAST_X0 || spot.x >= MAP1_SAND_X0)) return false
   const i = addEnt(w, kind, spot.x, spot.y, 0, spot.face, w.level)
   if (i < 0) return false
   if (isFood(kind)) w.cool[i] = 0.42
