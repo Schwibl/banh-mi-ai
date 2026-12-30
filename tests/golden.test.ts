@@ -4,7 +4,7 @@ import { clickGolden, forceGolden, FRENZY_MS, GOLDEN_LIFE_MS, luckyGain, STORM_M
 import { quotaOf, targetOf } from '../src/game/levels'
 import { canAdvance, tryAdvance } from '../src/game/progression'
 import { emptySave } from '../src/game/state'
-import { milkMult } from '../src/game/ach-milk'
+import { BASE_PROD_SCALE, milkMult } from '../src/game/ach-milk'
 import { autoPayout, clickPayout, clickPayoutBase } from '../src/game/stats'
 
 describe('golden banh mi', () => {
@@ -28,9 +28,9 @@ describe('golden banh mi', () => {
     forceGolden(frenzy.run, 0)
     expect(clickGolden(frenzy.run, 0, () => 0)).toBe(0)
     expect(frenzy.run.frenzyLeft).toBe(FRENZY_MS)
-    expect(autoPayout(frenzy.run)).toBe(30)
+    expect(autoPayout(frenzy.run)).toBeCloseTo(30 * BASE_PROD_SCALE)
     applyTick(frenzy, 1000, 1000, 0)
-    expect(frenzy.run.total).toBeCloseTo(30)
+    expect(frenzy.run.total).toBeCloseTo(30 * BASE_PROD_SCALE)
     stepGolden(frenzy.run, FRENZY_MS, () => 0)
     expect(frenzy.run.frenzyLeft).toBe(0)
 
@@ -51,8 +51,8 @@ describe('golden banh mi', () => {
     forceGolden(storm.run, 2)
     expect(clickGolden(storm.run, 0)).toBe(2)
     expect(storm.run.stormLeft).toBe(STORM_MS)
-    expect(clickPayoutBase(storm.run)).toBeCloseTo(2)
-    expect(clickPayout(storm.run)).toBeCloseTo(10)
+    expect(clickPayoutBase(storm.run)).toBeCloseTo(2 * BASE_PROD_SCALE)
+    expect(clickPayout(storm.run)).toBeCloseTo(10 * BASE_PROD_SCALE)
   })
 
   it('caps boost income and ignores boosts for the rate gate', () => {
@@ -68,16 +68,16 @@ describe('golden banh mi', () => {
     save.run.boostRoom = 5
     const before = save.run.total
     applyTick(save, 100, 100, 0)
-    expect(save.run.total - before).toBeCloseTo(105)
+    expect(save.run.total - before).toBeCloseTo(1000 * BASE_PROD_SCALE * 0.1 + 5)
     expect(save.run.frenzyLeft).toBe(0)
     expect(save.run.boostRoom).toBe(0)
-    expect(autoPayout(save.run)).toBeCloseTo(1000 * milkMult())
+    expect(autoPayout(save.run)).toBeCloseTo(1000 * BASE_PROD_SCALE * milkMult())
   })
 
   it('ends an active boost when the level advances', () => {
     const save = emptySave(true)
     save.hasRun = true
-    save.run.autoBps = targetOf(1)
+    save.run.autoBps = targetOf(1) / BASE_PROD_SCALE
     save.run.levelEarned = quotaOf(1)
     save.run.frenzyLeft = 8000
     save.run.boostRoom = 40

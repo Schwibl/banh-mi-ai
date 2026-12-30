@@ -48,7 +48,8 @@
   .total strong { font-size: 23px; }
   .progress-top { display: flex; flex-wrap: wrap; gap: 4px 8px; }
   .progress-panel { padding: 5px 10px; gap: 3px; }
-  .quota-row { font-size: 11px; }
+  .quota-row { font-size: 11px; white-space: nowrap; }
+  #quota { font-size: 10px; letter-spacing: -.06em; white-space: nowrap; }
   .brand { font-size: 18px; }
   .brand svg { width: 32px; height: 26px; }
   .hud { grid-template-columns: 1fr 1.35fr; margin-bottom: 4px; }

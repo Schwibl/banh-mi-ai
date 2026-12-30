@@ -49,8 +49,8 @@ export function canReboot(save: SaveState): boolean {
 }
 
 export const WEIGHT_KNEE = 10
-export const WEIGHT_STEP = 0.074
-export const WEIGHT_STEP_LATE = 0.002
+export const WEIGHT_STEP = 0.06
+export const WEIGHT_STEP_LATE = 0.0016
 
 export function weightMult(weights: number): number {
   const n = Math.max(0, weights)

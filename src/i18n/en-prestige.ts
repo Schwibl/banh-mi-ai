@@ -1,6 +1,6 @@
 import { WEIGHT_KNEE, WEIGHT_STEP, WEIGHT_STEP_LATE } from '../game/prestige'
 import { RECIPE_KEEP } from '../game/recipes'
-import { pctLabel } from './prestige-pct'
+import { pctLabel, pctNoun } from './prestige-pct'
 
 export const enPrestige = {
   reboot: 'Reboot the model',
@@ -10,7 +10,7 @@ export const enPrestige = {
   weights: 'Neural Weights',
   weightsShop: 'Weights shop',
   weightsHave: 'Unspent weights: {n}',
-  weightsBonus: 'Each of the first ' + WEIGHT_KNEE + ' weights adds ' + pctLabel(WEIGHT_STEP, false) + ' percent output. Each later weight adds ' + pctLabel(WEIGHT_STEP_LATE, false) + ' percent.',
+  weightsBonus: 'Each of the first ' + WEIGHT_KNEE + ' weights adds ' + pctLabel(WEIGHT_STEP, false) + ' ' + pctNoun(WEIGHT_STEP, false) + ' output. Each later weight adds ' + pctLabel(WEIGHT_STEP_LATE, false) + ' ' + pctNoun(WEIGHT_STEP_LATE, false) + '.',
   weightsGain: 'Weights: +{n}',
   perkBuy: 'Buy for {n}',
   perkOwned: 'Owned',
