@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clickMapMech, createMapMech, grantMapBonus, K_COUNCIL, K_DIPLO, K_FACTORY, K_ROCKET, K_SCOOT, K_WHISTLE, mechBonus } from '../src/game/map-mech'
+import { clickMapMech, createMapMech, grantMapBonus, hitMapMech, K_COUNCIL, K_DIPLO, K_FACTORY, K_ROCKET, K_SCOOT, K_WHISTLE, mechBonus } from '../src/game/map-mech'
+import { worldToScreen } from '../src/game/camera'
 import { syncMapMech } from '../src/game/map-mech-seed'
 import { stepMapMech } from '../src/game/map-mech-step'
 import { SAVE_VERSION_V8, decodeSaveV8, encodeSaveV8 } from '../src/game/save-v8'
@@ -92,6 +93,33 @@ describe('map mechanics', () => {
     stepMapMech(m, w, 0, 22000000, 0.016)
     expect(m.dyson).toBeGreaterThan(0.4)
     expect(m.dyson).toBeLessThanOrEqual(1)
+  })
+
+  it('skips a cooled scooter so the click can reach the world target', () => {
+    const m = createMapMech()
+    const w = createWorld(true, true)
+    resetWorld(w, 2)
+    syncMapMech(m, 2, 0)
+    const scoot = [...m.kind].indexOf(K_SCOOT)
+    m.cool[scoot] = 0
+    const p = worldToScreen(w, m.x[scoot], m.y[scoot], 390, 700)
+    expect(hitMapMech(m, w, p.x, p.y, 390, 700, true)).toBe(scoot)
+    m.cool[scoot] = 1.1
+    expect(hitMapMech(m, w, p.x, p.y, 390, 700, true)).toBe(-1)
+    expect(hitMapMech(m, w, p.x, p.y, 390, 700)).toBe(scoot)
+  })
+
+  it('throttles idle police and diplomat popups', () => {
+    const m = createMapMech()
+    const w = createWorld(true, true)
+    resetWorld(w, 5)
+    let cues = 0
+    for (let t = 0; t < 15; t += 0.05) {
+      stepMapMech(m, w, 0, 0, 0.05)
+      if (m.cue) cues++
+    }
+    expect(cues).toBeGreaterThan(0)
+    expect(cues).toBeLessThanOrEqual(6)
   })
 
   it('keeps version 8 saves readable after a map bonus', () => {

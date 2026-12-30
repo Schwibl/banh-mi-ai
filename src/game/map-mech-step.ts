@@ -8,6 +8,7 @@ import type { World } from './world'
 export function stepMapMech(m: MapMech, w: World, autoBps: number, earned: number, dt: number): void {
   syncMapMech(m, w.level, autoBps)
   m.cue = 0
+  m.idleCue = Math.max(0, m.idleCue - dt)
   if (w.level === 8) m.dyson = Math.min(1, earned / Math.max(1, quotaOf(8)))
   else m.dyson = 0
   const tx = w.level >= 8 ? SUN_X : EARTH_X
@@ -35,7 +36,12 @@ function stepScoot(m: MapMech, i: number, level: number, dt: number): void {
 function stepCue(m: MapMech, i: number, dt: number, cue: number): void {
   m.cool[i] -= dt
   if (m.cool[i] > 0 || m.cue !== 0) return
+  if (m.idleCue > 0) {
+    m.cool[i] = 0.3
+    return
+  }
   m.cool[i] = 2.6 + (i % 3) * 0.3
+  m.idleCue = 3.5
   m.cue = cue
   m.cueX = m.x[i]
   m.cueY = m.y[i]
@@ -58,7 +64,8 @@ function stepRocket(m: MapMech, i: number, dt: number, tx: number, ty: number): 
     if (dist < 118) {
       m.life[i] = 0.7
       m.cool[i] = 3.2
-      if (m.cue === 0) {
+      if (m.cue === 0 && m.idleCue <= 0) {
+        m.idleCue = 3.5
         m.cue = 1
         m.cueX = m.x[i]
         m.cueY = m.y[i]
