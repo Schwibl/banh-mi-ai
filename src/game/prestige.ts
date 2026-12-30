@@ -50,8 +50,8 @@ export function canReboot(save: SaveState): boolean {
 
 export function weightMult(weights: number): number {
   const n = Math.max(0, weights)
-  if (n <= 10) return 1 + 0.082 * n
-  return 1.82 + 0.015 * (n - 10)
+  if (n <= 10) return 1 + 0.074 * n
+  return 1.74 + 0.002 * (n - 10)
 }
 
 export function buyPerk(save: SaveState, bit: number): boolean {

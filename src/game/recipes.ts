@@ -25,17 +25,17 @@ export const RECIPES: RecipeDef[] = [
   { id: 'rec13', unlock: 5, cost: 720000, kind: 'unit', unit: 7, value: 2 },
   { id: 'rec14', unlock: 5, cost: 960000, kind: 'click', unit: -1, value: 1.6 },
   { id: 'rec15', unlock: 5, cost: 1240000, kind: 'synergy', unit: -1, value: 5 },
-  { id: 'rec16', unlock: 6, cost: 2940000, kind: 'unit', unit: 8, value: 2 },
-  { id: 'rec17', unlock: 6, cost: 3840000, kind: 'auto', unit: -1, value: 2 },
-  { id: 'rec18', unlock: 6, cost: 3800000, kind: 'click', unit: -1, value: 1.6 },
-  { id: 'rec19', unlock: 7, cost: 7040000, kind: 'unit', unit: 10, value: 2 },
-  { id: 'rec20', unlock: 7, cost: 8960000, kind: 'unit', unit: 9, value: 2 },
-  { id: 'rec21', unlock: 8, cost: 12800000, kind: 'auto', unit: -1, value: 2 },
-  { id: 'rec22', unlock: 8, cost: 16600000, kind: 'unit', unit: 11, value: 2 },
-  { id: 'rec23', unlock: 9, cost: 15000000, kind: 'click', unit: -1, value: 1.5 },
-  { id: 'rec24', unlock: 9, cost: 40000000, kind: 'auto', unit: -1, value: 2 },
-  { id: 'rec25', unlock: 10, cost: 18000000, kind: 'click', unit: -1, value: 2 },
-  { id: 'rec26', unlock: 10, cost: 70000000, kind: 'auto', unit: -1, value: 3 }
+  { id: 'rec16', unlock: 6, cost: 11000000, kind: 'unit', unit: 8, value: 2 },
+  { id: 'rec17', unlock: 6, cost: 12000000, kind: 'auto', unit: -1, value: 2 },
+  { id: 'rec18', unlock: 6, cost: 12000000, kind: 'click', unit: -1, value: 1.6 },
+  { id: 'rec19', unlock: 7, cost: 28000000, kind: 'unit', unit: 10, value: 2 },
+  { id: 'rec20', unlock: 7, cost: 32000000, kind: 'unit', unit: 9, value: 2 },
+  { id: 'rec21', unlock: 8, cost: 48000000, kind: 'auto', unit: -1, value: 2 },
+  { id: 'rec22', unlock: 8, cost: 56000000, kind: 'unit', unit: 11, value: 2 },
+  { id: 'rec23', unlock: 9, cost: 20000000, kind: 'click', unit: -1, value: 1.5 },
+  { id: 'rec24', unlock: 9, cost: 80000000, kind: 'auto', unit: -1, value: 2 },
+  { id: 'rec25', unlock: 10, cost: 90000000, kind: 'click', unit: -1, value: 2 },
+  { id: 'rec26', unlock: 10, cost: 140000000, kind: 'auto', unit: -1, value: 3 }
 ]
 
 export function recipeOwned(bits: number, index: number): boolean {
@@ -50,7 +50,7 @@ export function recipeCost(run: { recipes: number; perks: number; keptRecipes: n
   const base = RECIPES[index].cost
   if ((run.perks & 4) === 0) return base
   if (!recipeOwned(run.keptRecipes, index) || recipeOwned(run.recipes, index)) return base
-  return Math.ceil(base * 0.8)
+  return Math.ceil(base * 0.92)
 }
 
 export function grantRecipe(bits: number, index: number): number {

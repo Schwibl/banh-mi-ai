@@ -30,8 +30,8 @@ describe('prestige and offline', () => {
     expect(weightsFromLifetime(500e6)).toBe(26)
     expect(weightsFromLifetime(72e6)).toBeGreaterThanOrEqual(10)
     expect(weightsFromLifetime(72e6)).toBeLessThanOrEqual(30)
-    expect(weightMult(10)).toBeCloseTo(1.82)
-    expect(weightMult(20)).toBeCloseTo(1.82 + 0.015 * 10)
+    expect(weightMult(10)).toBeCloseTo(1.74)
+    expect(weightMult(20)).toBeCloseTo(1.74 + 0.002 * 10)
   })
 
   it('unlocks reboot after a win or from level 6', () => {
@@ -60,7 +60,7 @@ describe('prestige and offline', () => {
     expect(rebootRun(save, 1)).toBe(6)
     expect(save.meta.weightsTotal).toBe(12)
     expect(save.run.level).toBe(2)
-    expect(save.run.total).toBe(450)
+    expect(save.run.total).toBe(quotaOf(1))
     expect(save.run.upgrades[0]).toBe(4)
     expect(save.run.upgrades[1]).toBe(2)
     expect(save.run.recipes).toBe(0)

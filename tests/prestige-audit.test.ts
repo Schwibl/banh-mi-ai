@@ -34,8 +34,8 @@ describe('prestige audit fixes', () => {
     rebootRun(save, 1)
     expect(save.run.recipes).toBe(0)
     expect(save.run.keptRecipes).toBe(1)
-    expect(recipeCost(save.run, 0)).toBe(72)
-    save.run.total = 72
+    expect(recipeCost(save.run, 0)).toBe(83)
+    save.run.total = 83
     expect(buyRecipe(save, 0, 2)).not.toBeNull()
     expect(save.run.recipes).toBe(1)
   })
@@ -67,10 +67,10 @@ describe('prestige audit fixes', () => {
   })
 
   it('tapers the weight bonus after 10 weights', () => {
-    expect(weightMult(10)).toBeCloseTo(1.82)
-    expect(weightMult(15)).toBeCloseTo(1.82 + 0.015 * 5)
-    expect(weightMult(25)).toBeCloseTo(1.82 + 0.015 * 15)
-    expect(weightMult(25)).toBeLessThan(1 + 0.082 * 25)
+    expect(weightMult(10)).toBeCloseTo(1.74)
+    expect(weightMult(15)).toBeCloseTo(1.74 + 0.002 * 5)
+    expect(weightMult(25)).toBeCloseTo(1.74 + 0.002 * 15)
+    expect(weightMult(25)).toBeLessThan(1 + 0.074 * 25)
   })
 
   it('starts the headstart perk with level 1 cash', () => {
